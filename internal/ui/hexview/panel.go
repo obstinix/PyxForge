@@ -1,0 +1,259 @@
+package hexview
+
+import (
+	"bytes"
+	"encoding/binary"
+	"encoding/hex"
+	"errors"
+	"fmt"
+	"math"
+	"regexp"
+	"strconv"
+	"strings"
+	"sync/atomic"
+
+	"fyne.io/fyne/v2"
+	"fyne.io/fyne/v2/container"
+	"fyne.io/fyne/v2/layout"
+	"fyne.io/fyne/v2/widget"
+	"github.com/obstinix/PyxForge/internal/crash"
+	"github.com/obstinix/PyxForge/internal/inspect"
+	"github.com/obstinix/PyxForge/internal/ui/kit"
+	"github.com/obstinix/PyxForge/internal/ui/theme"
+)
+
+// Panel is a View with its tools (owner review F8): Go to (Ctrl+G), Find in hex or text
+// (Ctrl+F), the selection's size, and an "interpret as" strip that reads the bytes at the
+// cursor as integers of each width and order, as floats, and as one x86 instruction.
+type Panel struct {
+	View *View
+	// Mode is the processor mode the instruction is decoded in.
+	Mode inspect.Mode
+
+	goTo, find *widget.Entry
+	status     *kit.Text
+	ints       *kit.Text
+	floats     *kit.Text
+	insn       *kit.Text
+	box        fyne.CanvasObject
+	searches   atomic.Int64 // counts searches: a later one makes an earlier one stop
+}
+
+// NewPanel puts tools around v.
+func NewPanel(v *View) *Panel {
+	p := &Panel{View: v, Mode: 16}
+	p.goTo = widget.NewEntry()
+	p.goTo.SetPlaceHolder("Go to address (hex)")
+	p.goTo.OnSubmitted = func(s string) {
+		if err := p.GoTo(s); err != nil {
+			p.status.SetText(err.Error())
+			return
+		}
+		fyne.CurrentApp().Driver().CanvasForObject(v).Focus(v)
+	}
+	p.find = widget.NewEntry()
+	p.find.SetPlaceHolder(`Find: 55 aa, or "text"`)
+	p.find.OnSubmitted = func(s string) { p.Find(s) }
+	v.OnGoTo = func() { p.focus(p.goTo) }
+	v.OnFind = func() { p.focus(p.find) }
+	v.OnCursor, v.OnRead = p.sync, p.sync
+	small := func(r kit.Role) *kit.Text {
+		t := kit.NewText("", kit.Mono, r)
+		t.TextSize = theme.TextSmall
+		return t
+	}
+	p.status, p.ints, p.floats, p.insn = small(kit.Secondary), small(kit.Primary), small(kit.Primary), small(kit.Primary)
+	fields := container.New(layout.NewGridLayout(2), p.goTo, p.find)
+	head := container.NewVBox(container.NewPadded(fields), container.New(layout.NewCustomPaddedLayout(0, 0, theme.Space2, theme.Space2), p.status))
+	strip := container.New(layout.NewCustomPaddedLayout(theme.Space1, theme.Space2, theme.Space2, theme.Space2),
+		container.NewVBox(p.ints, p.floats, p.insn))
+	p.box = container.NewBorder(head, container.NewVBox(kit.NewRule(false), strip), nil, nil, v)
+	p.sync()
+	return p
+}
+
+// Widget is the panel to place.
+func (p *Panel) Widget() fyne.CanvasObject { return p.box }
+
+func (p *Panel) focus(e *widget.Entry) {
+	if c := fyne.CurrentApp().Driver().CanvasForObject(e); c != nil {
+		c.Focus(e)
+	}
+}
+
+// ParseAddress reads an address typed by the user: hexadecimal, with or without 0x or a
+// trailing h; "#123" is decimal.
+func ParseAddress(s string) (uint64, error) {
+	s = strings.ToLower(strings.TrimSpace(s))
+	if d, ok := strings.CutPrefix(s, "#"); ok {
+		return strconv.ParseUint(d, 10, 64)
+	}
+	s = strings.TrimSuffix(strings.TrimPrefix(s, "0x"), "h")
+	if s == "" {
+		return 0, errors.New("type an address")
+	}
+	a, err := strconv.ParseUint(strings.ReplaceAll(s, "_", ""), 16, 64)
+	if err != nil {
+		return 0, fmt.Errorf("%q is not a hexadecimal address", s)
+	}
+	return a, nil
+}
+
+// GoTo moves the cursor to a typed address.
+func (p *Panel) GoTo(s string) error {
+	a, err := ParseAddress(s)
+	if err != nil {
+		return err
+	}
+	v := p.View
+	if a < v.Base || a-v.Base >= uint64(v.size) {
+		return fmt.Errorf("%#x is outside %#x–%#x", a, v.Base, v.Base+uint64(max(v.size-1, 0)))
+	}
+	v.GoTo(int64(a - v.Base))
+	return nil
+}
+
+var hexBytes = regexp.MustCompile(`^\s*([0-9a-fA-F]{2}\s*)+$`)
+
+// Pattern is what a Find query looks for: pairs of hex digits as bytes, else the text itself
+// (quotes around it are dropped).
+func Pattern(q string) ([]byte, error) {
+	if hexBytes.MatchString(q) {
+		return hex.DecodeString(strings.Join(strings.Fields(q), ""))
+	}
+	q = strings.TrimSpace(q)
+	if len(q) >= 2 && q[0] == '"' && q[len(q)-1] == '"' {
+		q = q[1 : len(q)-1]
+	}
+	if q == "" {
+		return nil, errors.New("type bytes or text to find")
+	}
+	return []byte(q), nil
+}
+
+// Find looks for a query after the cursor, wrapping round once, on a worker; the match is
+// selected when found.
+func (p *Panel) Find(q string) {
+	pat, err := Pattern(q)
+	if err != nil {
+		p.status.SetText(err.Error())
+		return
+	}
+	v := p.View
+	gen := p.searches.Add(1)
+	from := v.cursor + 1
+	p.status.SetText("Searching…")
+	crash.Go("Hex search", func() {
+		at := p.search(pat, from, gen)
+		v.dispatch(func() {
+			if gen != p.searches.Load() {
+				return
+			}
+			if at < 0 {
+				p.status.SetText("Not found: " + q)
+				return
+			}
+			v.Select(at, at+int64(len(pat))-1)
+		})
+	})
+}
+
+// search finds pat at or after from, then from the start; -1 when it is nowhere or a later
+// search began.
+func (p *Panel) search(pat []byte, from, gen int64) int64 {
+	const chunk = 1 << 20
+	v := p.View
+	buf := make([]byte, chunk+len(pat)-1)
+	scan := func(start, end int64) int64 {
+		for off := start; off < end; off += chunk {
+			if gen != p.searches.Load() {
+				return -1
+			}
+			n, _ := v.ReadAt(buf, off)
+			if i := bytes.Index(buf[:n], pat); i >= 0 && off+int64(i) < end {
+				return off + int64(i)
+			}
+			if n < len(pat) {
+				break
+			}
+		}
+		return -1
+	}
+	if at := scan(from, v.size); at >= 0 {
+		return at
+	}
+	return scan(0, min(from, v.size))
+}
+
+// sync shows the cursor, the selection and the interpretations of the bytes at the cursor, from
+// the pages already read: nothing is read on the UI thread.
+func (p *Panel) sync() {
+	v := p.View
+	a, b := v.Selection()
+	at := fmt.Sprintf("%#x", v.Base+uint64(v.cursor))
+	if b > a {
+		p.status.SetText(fmt.Sprintf("Selected %d bytes, %#x–%#x · cursor %s", b-a+1, v.Base+uint64(a), v.Base+uint64(b), at))
+	} else {
+		p.status.SetText("Cursor " + at)
+	}
+	start := a
+	var buf []byte
+	for off := start; off < start+16 && off < v.size; off++ {
+		c, ok, err := v.pg.at(off)
+		if !ok || err != nil {
+			break
+		}
+		buf = append(buf, c)
+	}
+	p.ints.SetText(Integers(buf))
+	p.floats.SetText(Floats(buf))
+	p.insn.SetText(Instruction(buf, v.Base+uint64(start), p.Mode))
+}
+
+// Integers reads the first bytes of b as u8, i8 and u16–u64 in both orders.
+func Integers(b []byte) string {
+	if len(b) == 0 {
+		return "u8 …"
+	}
+	parts := []string{fmt.Sprintf("u8 %d  i8 %d", b[0], int8(b[0]))}
+	for _, n := range []int{2, 4, 8} {
+		if len(b) < n {
+			break
+		}
+		var le, be uint64
+		switch n {
+		case 2:
+			le, be = uint64(binary.LittleEndian.Uint16(b)), uint64(binary.BigEndian.Uint16(b))
+		case 4:
+			le, be = uint64(binary.LittleEndian.Uint32(b)), uint64(binary.BigEndian.Uint32(b))
+		case 8:
+			le, be = binary.LittleEndian.Uint64(b), binary.BigEndian.Uint64(b)
+		}
+		parts = append(parts, fmt.Sprintf("u%d LE %#x BE %#x", 8*n, le, be))
+	}
+	return strings.Join(parts, "  ·  ")
+}
+
+// Floats reads the first bytes of b as f32 and f64, little-endian.
+func Floats(b []byte) string {
+	if len(b) < 4 {
+		return "f32 …"
+	}
+	s := fmt.Sprintf("f32 LE %g", math.Float32frombits(binary.LittleEndian.Uint32(b)))
+	if len(b) >= 8 {
+		s += fmt.Sprintf("  ·  f64 LE %g", math.Float64frombits(binary.LittleEndian.Uint64(b)))
+	}
+	return s
+}
+
+// Instruction decodes one x86 instruction at the start of b.
+func Instruction(b []byte, addr uint64, mode inspect.Mode) string {
+	if len(b) == 0 {
+		return "x86 …"
+	}
+	ins := inspect.Disassemble(b, addr, mode, true)
+	if len(ins) == 0 {
+		return "x86 (not an instruction)"
+	}
+	return fmt.Sprintf("x86-%d %s", int(mode), ins[0].Text)
+}
