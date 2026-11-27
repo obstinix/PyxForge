@@ -1,6 +1,9 @@
-// Package hexview shows bytes as a hex dump, read a page at a time from an io.ReaderAt (owner
-// review F4). Nothing larger than one screen is ever held, so a file of gigabytes opens at once
-// and costs a few kilobytes: the view for binaries, and for files too large for the editor.
+// Package hexview shows bytes as a hex dump (owner review F4, F8): an offset column, sixteen
+// bytes a row in two groups of eight, and the same bytes as text, with one cursor and one
+// selection drawn in both. Bytes are read 64 KB at a time on a worker and the recent pages kept
+// (pages.go), so a file of gigabytes opens at once and costs about a megabyte, and the UI
+// thread never waits on a disk or a debugger. Zero bytes are dimmed and control bytes muted;
+// nothing else is coloured.
 package hexview
 
 import (
@@ -9,7 +12,6 @@ import (
 	"io"
 	"os"
 	"strings"
-	"sync"
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/canvas"
@@ -21,35 +23,52 @@ import (
 // Width is the number of bytes a row shows.
 const Width = 16
 
-// barWidth is the width of the scroll bar strip along the right edge.
+// barWidth is the width of the scroll strip along the right edge.
 const barWidth = 10
 
-// View is a scrolling hex dump: offset, sixteen bytes in hex, and the same bytes as text.
+// View is a scrolling hex dump with a cursor and a selection.
 type View struct {
 	widget.BaseWidget
 
-	src  io.ReaderAt
-	size int64
-
 	// Base is added to every offset shown: a memory dump's start address. 0 for a file.
 	Base uint64
+	// Dispatch runs a redraw on the UI thread when a page arrives; nil means fyne.Do.
+	Dispatch func(func())
+	// OnGoTo is called for Ctrl+G, to ask for an address (Panel shows its Go to field).
+	OnGoTo func()
+	// OnFind is called for Ctrl+F.
+	OnFind func()
+	// OnCursor is called when the cursor or the selection changes.
+	OnCursor func()
+	// OnRead is called, on the UI thread, when a page has been read.
+	OnRead func()
 
-	mu      sync.Mutex
+	pg      *pages
+	size    int64
 	top     int64 // the first row shown
 	rows    int   // rows that fit
-	page    []byte
-	pageAt  int64
-	err     error
+	cursor  int64
+	anchor  int64 // the selection runs from anchor to cursor, both included
 	focused bool
+	selDrag bool // a drag in the bytes is selecting (not on the scroll strip)
 	cellW   float32
 	cellH   float32
 }
 
 // New returns a view of size bytes read from src.
 func New(src io.ReaderAt, size int64) *View {
-	v := &View{src: src, size: size, pageAt: -1}
+	v := &View{size: size}
+	v.pg = newPages(src, size, func() {
+		v.dispatch(func() {
+			v.Refresh()
+			if v.OnRead != nil {
+				v.OnRead()
+			}
+		})
+	})
 	v.ExtendBaseWidget(v)
-	v.measure()
+	m := fyne.MeasureText("0", theme.TextCode, fyne.TextStyle{Monospace: true})
+	v.cellW, v.cellH = m.Width, m.Height+4
 	return v
 }
 
@@ -76,87 +95,93 @@ func (p fileAt) ReadAt(b []byte, off int64) (int, error) {
 	return f.ReadAt(b, off)
 }
 
+func (v *View) dispatch(f func()) {
+	if v.Dispatch != nil {
+		v.Dispatch(f)
+		return
+	}
+	fyne.Do(f)
+}
+
 // Len is how many bytes the view shows.
 func (v *View) Len() int64 { return v.size }
 
-func (v *View) measure() {
-	m := fyne.MeasureText("0", theme.TextCode, fyne.TextStyle{Monospace: true})
-	v.cellW, v.cellH = m.Width, m.Height+4
+// Reload drops the pages read, so the next draw reads the source again.
+func (v *View) Reload() {
+	v.pg.forget()
+	v.Refresh()
+}
+
+// ReadAt reads the source directly, for search and the interpret strip; not on the UI thread.
+func (v *View) ReadAt(b []byte, off int64) (int, error) { return v.pg.read(b, off) }
+
+// BytesRead is how much has been read from the source, for tests.
+func (v *View) BytesRead() int64 {
+	v.pg.mu.Lock()
+	defer v.pg.mu.Unlock()
+	return v.pg.reads
 }
 
 // totalRows is the number of rows the data needs.
 func (v *View) totalRows() int64 { return max((v.size+Width-1)/Width, 1) }
 
 // maxTop is the last first row that still fills the view.
-func (v *View) maxTop() int64 { return max(v.totalRows()-int64(v.rows), 0) }
+func (v *View) maxTop() int64 { return max(v.totalRows()-int64(max(v.rows, 1)), 0) }
 
 // Top is the first row shown.
-func (v *View) Top() int64 {
-	v.mu.Lock()
-	defer v.mu.Unlock()
-	return v.top
+func (v *View) Top() int64 { return v.top }
+
+// Pos is the offset the cursor is on.
+func (v *View) Pos() int64 { return v.cursor }
+
+// Selection is the selected bytes, start and end included.
+func (v *View) Selection() (int64, int64) { return min(v.anchor, v.cursor), max(v.anchor, v.cursor) }
+
+// GoTo moves the cursor to offset off, selecting nothing, and scrolls to it.
+func (v *View) GoTo(off int64) { v.Select(off, off) }
+
+// Select selects the bytes from a to b, both included, with the cursor at b, and scrolls to b.
+func (v *View) Select(a, b int64) {
+	last := max(v.size-1, 0)
+	v.anchor, v.cursor = min(max(a, 0), last), min(max(b, 0), last)
+	v.reveal()
+	v.changed()
 }
 
-// GoTo scrolls so that offset off is on the first row.
-func (v *View) GoTo(off int64) {
-	v.mu.Lock()
-	v.top = min(max(off/Width, 0), v.maxTop())
-	v.mu.Unlock()
+// move moves the cursor by n bytes; with extend the selection follows.
+func (v *View) move(n int64, extend bool) {
+	v.cursor = min(max(v.cursor+n, 0), max(v.size-1, 0))
+	if !extend {
+		v.anchor = v.cursor
+	}
+	v.reveal()
+	v.changed()
+}
+
+func (v *View) changed() {
 	v.Refresh()
+	if v.OnCursor != nil {
+		v.OnCursor()
+	}
 }
 
-// scroll moves the view by n rows.
+// reveal scrolls so the cursor's row shows.
+func (v *View) reveal() {
+	row := v.cursor / Width
+	rows := int64(max(v.rows, 1))
+	switch {
+	case row < v.top:
+		v.top = row
+	case row >= v.top+rows:
+		v.top = row - rows + 1
+	}
+	v.top = min(max(v.top, 0), v.maxTop())
+}
+
+// scroll moves the view by n rows, the cursor staying where it is.
 func (v *View) scroll(n int64) {
-	v.mu.Lock()
 	v.top = min(max(v.top+n, 0), v.maxTop())
-	v.mu.Unlock()
 	v.Refresh()
-}
-
-// rowsAt reads the bytes of the rows from top: one page, read again only when the view moves.
-func (v *View) rowsAt(top int64, rows int) []byte {
-	off := top * Width
-	n := int64(rows * Width)
-	if off >= v.size {
-		return nil
-	}
-	n = min(n, v.size-off)
-	if v.pageAt == off && int64(len(v.page)) == n {
-		return v.page
-	}
-	buf := make([]byte, n)
-	k, err := v.src.ReadAt(buf, off)
-	if err != nil && err != io.EOF {
-		v.err = err
-	} else {
-		v.err = nil
-	}
-	v.page, v.pageAt = buf[:k], off
-	return v.page
-}
-
-// Row formats one row as offset, hex and text.
-func Row(off uint64, b []byte) (string, string, string) {
-	var hex strings.Builder
-	for i := range Width {
-		if i < len(b) {
-			fmt.Fprintf(&hex, "%02x ", b[i])
-		} else {
-			hex.WriteString("   ")
-		}
-		if i == 7 {
-			hex.WriteByte(' ')
-		}
-	}
-	text := make([]byte, len(b))
-	for i, c := range b {
-		if c >= 0x20 && c <= 0x7e {
-			text[i] = c
-		} else {
-			text[i] = '.'
-		}
-	}
-	return fmt.Sprintf("%08x", off), hex.String(), string(text)
 }
 
 // Scrolled implements fyne.Scrollable: three rows a wheel step.
@@ -169,8 +194,43 @@ func (v *View) Scrolled(ev *fyne.ScrollEvent) {
 	}
 }
 
-// Tapped takes focus, so the keys scroll.
-func (v *View) Tapped(*fyne.PointEvent) {
+// hexSpan is the hex column's width in cells: three a byte and the gap between the groups.
+const hexSpan = 3*Width + 1
+
+func (v *View) offsetDigits() int {
+	return max(len(fmt.Sprintf("%x", v.Base+uint64(max(v.size-1, 0)))), 8)
+}
+
+func (v *View) xHex() float32  { return v.cellW * float32(v.offsetDigits()+3) }
+func (v *View) xText() float32 { return v.xHex() + v.cellW*float32(hexSpan+2) }
+
+// hexX is where byte i of a row starts in the hex column.
+func (v *View) hexX(i int) float32 { return v.xHex() + v.cellW*float32(3*i+i/8) }
+
+// byteAt is the offset under a point, and whether there is one.
+func (v *View) byteAt(p fyne.Position) (int64, bool) {
+	row := v.top + int64(p.Y/v.cellH)
+	var i int
+	switch {
+	case p.X >= v.xText() && p.X < v.xText()+v.cellW*Width:
+		i = int((p.X - v.xText()) / v.cellW)
+	case p.X >= v.xHex() && p.X < v.xHex()+v.cellW*hexSpan:
+		c := int((p.X - v.xHex()) / v.cellW)
+		if c >= 3*8 {
+			c-- // the gap between the groups
+		}
+		i = min(max(c/3, 0), Width-1)
+	default:
+		return 0, false
+	}
+	off := row*Width + int64(i)
+	if off < 0 || off >= v.size {
+		return 0, false
+	}
+	return off, true
+}
+
+func (v *View) focus() {
 	if c := fyne.CurrentApp(); c != nil {
 		if w := c.Driver().CanvasForObject(v); w != nil {
 			w.Focus(v)
@@ -178,21 +238,52 @@ func (v *View) Tapped(*fyne.PointEvent) {
 	}
 }
 
-// Dragged on the scroll bar strip moves the view to the pointer.
+// Tapped takes focus.
+func (v *View) Tapped(*fyne.PointEvent) { v.focus() }
+
+// MouseDown puts the cursor on the byte under the pointer; with Shift the selection extends.
+func (v *View) MouseDown(ev *desktop.MouseEvent) {
+	if ev.Button != desktop.MouseButtonPrimary {
+		return
+	}
+	off, ok := v.byteAt(ev.Position)
+	v.selDrag = ok
+	if !ok {
+		return
+	}
+	v.cursor = off
+	if ev.Modifier&fyne.KeyModifierShift == 0 {
+		v.anchor = off
+	}
+	v.changed()
+}
+
+// MouseUp implements desktop.Mouseable.
+func (v *View) MouseUp(*desktop.MouseEvent) {}
+
+// Dragged selects to the pointer, or, begun off the bytes (the scroll strip), scrolls to it.
 func (v *View) Dragged(ev *fyne.DragEvent) {
+	if v.selDrag {
+		p := ev.Position
+		p.Y = min(max(p.Y, 0), v.Size().Height-1)
+		if off, ok := v.byteAt(p); ok {
+			v.cursor = off
+			v.reveal()
+			v.changed()
+		}
+		return
+	}
 	h := v.Size().Height
 	if h <= 0 {
 		return
 	}
 	f := min(max(float64(ev.Position.Y/h), 0), 1)
-	v.mu.Lock()
 	v.top = int64(f * float64(v.maxTop()))
-	v.mu.Unlock()
 	v.Refresh()
 }
 
 // DragEnd implements fyne.Draggable.
-func (v *View) DragEnd() {}
+func (v *View) DragEnd() { v.selDrag = false }
 
 // FocusGained implements fyne.Focusable.
 func (v *View) FocusGained() { v.focused = true; v.Refresh() }
@@ -203,31 +294,99 @@ func (v *View) FocusLost() { v.focused = false; v.Refresh() }
 // TypedRune implements fyne.Focusable.
 func (v *View) TypedRune(rune) {}
 
-// TypedKey scrolls: arrows by a row, Page Up and Down by a screen, Home and End to the ends.
+// TypedKey moves the cursor: arrows by a byte or a row, Page Up and Down by a screen, Home and
+// End to the row's ends; with Shift the selection follows. Ctrl keys are in TypedShortcut.
 func (v *View) TypedKey(ev *fyne.KeyEvent) {
-	page := int64(max(v.rows-1, 1))
+	page := int64(max(v.rows-1, 1)) * Width
+	ext := v.shift()
 	switch ev.Name {
+	case fyne.KeyLeft:
+		v.move(-1, ext)
+	case fyne.KeyRight:
+		v.move(1, ext)
 	case fyne.KeyUp:
-		v.scroll(-1)
+		v.move(-Width, ext)
 	case fyne.KeyDown:
-		v.scroll(1)
+		v.move(Width, ext)
 	case fyne.KeyPageUp:
-		v.scroll(-page)
+		v.move(-page, ext)
 	case fyne.KeyPageDown:
-		v.scroll(page)
+		v.move(page, ext)
 	case fyne.KeyHome:
-		v.GoTo(0)
+		v.move(-(v.cursor % Width), ext)
 	case fyne.KeyEnd:
-		v.GoTo(v.size)
+		v.move(Width-1-v.cursor%Width, ext)
 	}
 }
 
-// Cursor is the arrow.
-func (v *View) Cursor() desktop.Cursor { return desktop.DefaultCursor }
+// shift reports whether Shift is held.
+func (v *View) shift() bool {
+	if a := fyne.CurrentApp(); a != nil {
+		if d, ok := a.Driver().(desktop.Driver); ok {
+			return d.CurrentKeyModifiers()&fyne.KeyModifierShift != 0
+		}
+	}
+	return false
+}
+
+// TypedShortcut takes Ctrl+G (go to), Ctrl+F (find), Ctrl+Home and Ctrl+End (the ends of the
+// data) and Ctrl+C (copy the selection as hex).
+func (v *View) TypedShortcut(sc fyne.Shortcut) {
+	switch s := sc.(type) {
+	case *fyne.ShortcutCopy:
+		v.copySelection(s.Clipboard)
+	case *desktop.CustomShortcut:
+		if s.Modifier&fyne.KeyModifierShortcutDefault == 0 {
+			return
+		}
+		ext := s.Modifier&fyne.KeyModifierShift != 0
+		switch s.KeyName {
+		case fyne.KeyG:
+			if v.OnGoTo != nil {
+				v.OnGoTo()
+			}
+		case fyne.KeyF:
+			if v.OnFind != nil {
+				v.OnFind()
+			}
+		case fyne.KeyHome:
+			v.move(-v.cursor, ext)
+		case fyne.KeyEnd:
+			v.move(v.size, ext)
+		}
+	}
+}
+
+// CopyText is the selection as hex pairs, as far as it has been read, at most 64 KB of it.
+func (v *View) CopyText() string {
+	a, b := v.Selection()
+	n := min(b-a+1, 64<<10)
+	var s strings.Builder
+	for off := a; off < a+n; off++ {
+		c, ok, err := v.pg.at(off)
+		if !ok || err != nil {
+			break
+		}
+		if s.Len() > 0 {
+			s.WriteByte(' ')
+		}
+		fmt.Fprintf(&s, "%02x", c)
+	}
+	return s.String()
+}
+
+func (v *View) copySelection(cb fyne.Clipboard) {
+	if cb != nil {
+		cb.SetContent(v.CopyText())
+	}
+}
+
+// Cursor is the text cursor.
+func (v *View) Cursor() desktop.Cursor { return desktop.TextCursor }
 
 // MinSize is a dump row wide and a few rows high.
 func (v *View) MinSize() fyne.Size {
-	return fyne.NewSize(v.cellW*(8+2+3*Width+1+2+Width)+barWidth+8, v.cellH*4)
+	return fyne.NewSize(v.xText()+v.cellW*(Width+1)+barWidth, v.cellH*4)
 }
 
 // CreateRenderer implements fyne.Widget.
@@ -248,6 +407,29 @@ func (r *renderer) MinSize() fyne.Size           { return r.v.MinSize() }
 func (r *renderer) Objects() []fyne.CanvasObject { return r.objects }
 func (r *renderer) Destroy()                     {}
 
+// class is how a byte is drawn: plain, a zero (dimmed), a control byte (muted), not read yet,
+// or unreadable.
+type class int
+
+const (
+	plain class = iota
+	zero
+	control
+	pending
+	failed
+	nClass
+)
+
+func classOf(c byte) class {
+	switch {
+	case c == 0:
+		return zero
+	case c < 0x20 || c >= 0x7f:
+		return control
+	}
+	return plain
+}
+
 func (r *renderer) Refresh() {
 	v := r.v
 	t := theme.Current()
@@ -255,54 +437,87 @@ func (r *renderer) Refresh() {
 	r.bg.FillColor = t.Surface.Base
 	r.bg.Resize(size)
 	objs := []fyne.CanvasObject{r.bg}
-
-	v.mu.Lock()
 	v.rows = max(int(size.Height/v.cellH), 1)
 	v.top = min(v.top, v.maxTop())
-	top := v.top
-	data := v.rowsAt(top, v.rows)
-	err := v.err
-	v.mu.Unlock()
 
+	colours := [nClass]color.NRGBA{t.Text.Primary, t.Text.Tertiary, t.Text.Secondary, t.Text.Tertiary, t.Status.Error}
 	text := func(s string, c color.NRGBA, x, y float32) {
+		if strings.TrimSpace(s) == "" {
+			return
+		}
 		tx := canvas.NewText(s, c)
 		tx.TextSize, tx.TextStyle = theme.TextCode, fyne.TextStyle{Monospace: true}
 		tx.Move(fyne.NewPos(x, y+2))
 		objs = append(objs, tx)
 	}
-	x0 := v.cellW
-	xHex := x0 + v.cellW*10
-	xText := xHex + v.cellW*(3*Width+2)
-	for i := 0; i*Width < len(data); i++ {
-		b := data[i*Width : min((i+1)*Width, len(data))]
-		off, hex, txt := Row(v.Base+uint64((top+int64(i))*Width), b)
+	rect := func(c color.Color, x, y, w, h float32) *canvas.Rectangle {
+		rc := canvas.NewRectangle(c)
+		rc.Move(fyne.NewPos(x, y))
+		rc.Resize(fyne.NewSize(w, h))
+		objs = append(objs, rc)
+		return rc
+	}
+	selA, selB := v.Selection()
+	digits := v.offsetDigits()
+	for i := 0; i < v.rows; i++ {
+		first := (v.top + int64(i)) * Width
+		if first >= v.size {
+			break
+		}
 		y := float32(i) * v.cellH
-		text(off, t.Text.Tertiary, x0, y)
-		text(hex, t.Text.Primary, xHex, y)
-		text(txt, t.Text.Secondary, xText, y)
+		// The selection and the cursor first, under the text, in both columns.
+		if selB > selA && selB >= first && selA < first+Width {
+			a, b := int(max(selA, first)-first), int(min(selB, first+Width-1)-first)
+			rect(t.Accent.Selection, v.hexX(a), y, v.hexX(b)+2*v.cellW-v.hexX(a), v.cellH)
+			rect(t.Accent.Selection, v.xText()+v.cellW*float32(a), y, v.cellW*float32(b-a+1), v.cellH)
+		}
+		if v.cursor >= first && v.cursor < first+Width {
+			c := int(v.cursor - first)
+			ring := t.Border.Strong
+			if v.focused {
+				ring = t.Accent.Primary
+			}
+			for _, box := range []*canvas.Rectangle{
+				rect(color.Transparent, v.hexX(c)-1, y, 2*v.cellW+2, v.cellH),
+				rect(color.Transparent, v.xText()+v.cellW*float32(c), y, v.cellW, v.cellH),
+			} {
+				box.StrokeColor, box.StrokeWidth = ring, 1
+			}
+		}
+		text(fmt.Sprintf("%0*x", digits, v.Base+uint64(first)), t.Text.Tertiary, v.cellW, y)
+		// One text per class for the hex and one for the characters, blanks elsewhere: the
+		// columns stay aligned, and a row costs at most a dozen texts.
+		var hex, chars [nClass][]byte
+		for k := range hex {
+			hex[k] = []byte(strings.Repeat(" ", hexSpan))
+			chars[k] = []byte(strings.Repeat(" ", Width))
+		}
+		for j := 0; j < Width && first+int64(j) < v.size; j++ {
+			c, ok, err := v.pg.at(first + int64(j))
+			k, h, ch := classOf(c), fmt.Sprintf("%02x", c), byte('.')
+			switch {
+			case !ok:
+				k, h, ch = pending, "··", ' '
+			case err != nil:
+				k, h, ch = failed, "??", ' '
+			case k == plain:
+				ch = c
+			}
+			copy(hex[k][3*j+j/8:], h)
+			chars[k][j] = ch
+		}
+		for k := range nClass {
+			text(string(hex[k]), colours[k], v.xHex(), y)
+			text(string(chars[k]), colours[k], v.xText(), y)
+		}
 	}
-	if err != nil {
-		text("Cannot read: "+err.Error(), t.Status.Error, x0, float32(len(data)/Width)*v.cellH)
-	}
-	// Scroll bar: a thumb the size of the screen's share of the data.
+	// The scroll strip: a thumb the size of the screen's share of the data.
 	if total := v.totalRows(); total > int64(v.rows) {
-		track := canvas.NewRectangle(t.Border.Hairline)
-		track.Move(fyne.NewPos(size.Width-barWidth+4, 0))
-		track.Resize(fyne.NewSize(1, size.Height))
-		frac := float32(v.rows) / float32(total)
-		th := max(size.Height*frac, 24)
-		pos := float32(float64(top) / float64(max(v.maxTop(), 1)))
-		thumb := canvas.NewRectangle(t.Border.Strong)
+		rect(t.Border.Hairline, size.Width-barWidth+4, 0, 1, size.Height)
+		th := max(size.Height*float32(v.rows)/float32(total), 24)
+		pos := float32(float64(v.top) / float64(max(v.maxTop(), 1)))
+		thumb := rect(t.Border.Strong, size.Width-barWidth+1, pos*(size.Height-th), barWidth-3, th)
 		thumb.CornerRadius = 3
-		thumb.Move(fyne.NewPos(size.Width-barWidth+1, pos*(size.Height-th)))
-		thumb.Resize(fyne.NewSize(barWidth-3, th))
-		objs = append(objs, track, thumb)
-	}
-	if v.focused {
-		ring := canvas.NewRectangle(color.Transparent)
-		ring.StrokeColor, ring.StrokeWidth = t.Accent.Primary, 1
-		ring.Resize(size)
-		objs = append(objs, ring)
 	}
 	r.objects = objs
 	r.bg.Refresh()

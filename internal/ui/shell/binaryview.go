@@ -79,5 +79,6 @@ func (s *Shell) binaryView(p string, st os.FileInfo, info textfile.Info, asText 
 	}
 	head := container.NewBorder(nil, nil, nil, container.NewCenter(actions), container.NewVBox(facts,
 		kit.NewText(title+" · "+detail, kit.Body, kit.Tertiary)))
-	return container.NewBorder(container.NewPadded(head), nil, nil, nil, hex)
+	hex.Dispatch = s.dispatch
+	return container.NewBorder(container.NewPadded(head), nil, nil, nil, hexview.NewPanel(hex).Widget())
 }
