@@ -58,6 +58,8 @@ type machine struct {
 	pc       uint64
 	lastStop gdb.Stop // the last stop GDB reported: where, why, and its source line if known
 	starting bool
+	crashed  bool // QEMU last ended on its own with an error, not stopped by the user
+	halting  bool // the user stopped it
 	gen      int // the session; events from older sessions are ignored
 	views    *machineViews
 
@@ -157,7 +159,11 @@ func (m *machine) sync() {
 }
 
 func (m *machine) setState(text string) {
+	if m.starting {
+		m.crashed = false
+	}
 	m.state.SetText(text)
+	defer m.s.syncHeader()
 	m.s.statusMachine.SetText(text)
 	if visible := m.inst != nil || m.starting; visible != m.s.statusMachine.Visible() {
 		if visible {
@@ -524,6 +530,8 @@ func (m *machine) exited(gen int, inst *qemu.Instance) {
 	if err := inst.Err(); err != nil {
 		msg += ": " + err.Error()
 	}
+	m.crashed = !m.halting && (inst.Err() != nil || inst.ExitCode() != 0)
+	m.halting = false
 	m.qemuOut.AddNow("==> " + msg)
 	m.endConsole(kindSerial, inst.ExitCode())
 	m.setState(msg)
@@ -544,6 +552,7 @@ func (m *machine) closeGDB() {
 func (m *machine) halt() {
 	inst := m.inst
 	m.gen++ // what the old session reports from now on is ignored
+	m.halting, m.crashed = true, false
 	m.inst, m.paused, m.debugOn, m.starting = nil, false, false, false
 	m.closeGDB()
 	if inst != nil {

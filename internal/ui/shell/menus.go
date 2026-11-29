@@ -54,7 +54,8 @@ func (s *Shell) buildMenuBar() fyne.CanvasObject {
 		row.Add(b)
 	}
 	s.menuBar = row
-	return container.New(layout.NewCustomPaddedVBoxLayout(0), kit.NewPane(kit.Raised, row), kit.NewRule(false))
+	bar := container.NewBorder(nil, nil, row, nil, s.buildHeaderExtras())
+	return container.New(layout.NewCustomPaddedVBoxLayout(0), kit.NewPane(kit.Raised, bar), kit.NewRule(false))
 }
 
 // showMenu opens a menu under its title. The menu sits on PyxForge's overlay material: on
