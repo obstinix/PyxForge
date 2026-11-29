@@ -1,11 +1,13 @@
 package shell
 
 import (
+	"fmt"
 	"slices"
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/container"
 
+	"github.com/obstinix/PyxForge/internal/ui/icons"
 	"github.com/obstinix/PyxForge/internal/ui/kit"
 	"github.com/obstinix/PyxForge/internal/ui/notifications"
 )
@@ -53,7 +55,52 @@ func (s *Shell) newGroup() *kit.Tabs {
 	}
 	g.OnClosed = s.tabClosed
 	g.OnContextMenu = s.showTabMenu
+	g.DocStyle = true
+	// Overflow: every tab of the group in a menu, for a row too long to show them all.
+	var more *kit.IconButton
+	more = headerButton(icons.ChevronDown, "Open Editors in This Group", func() {
+		var items []*fyne.MenuItem
+		for _, it := range g.Items {
+			mi := fyne.NewMenuItem(it.Text, func() { s.selectTab(it, true) })
+			mi.Checked = g.Selected() == it
+			items = append(items, mi)
+		}
+		d := fyne.CurrentApp().Driver()
+		s.showMenuAt(fyne.NewMenu("", items...), d.AbsolutePositionForObject(more).AddXY(0, more.Size().Height))
+	})
+	g.Trailing = more
+	// A tab dragged off its row onto another group moves there.
+	g.OnDragOut = func(it *container.TabItem, at fyne.Position, done bool) {
+		to := s.groupAt(at)
+		ok := to >= 0 && s.groups[to] != g
+		if done {
+			s.hideGhost()
+			if ok {
+				s.moveToGroup(it, to)
+			}
+			return
+		}
+		if at.X < 0 {
+			s.hideGhost()
+			return
+		}
+		label := it.Text
+		if ok {
+			label = fmt.Sprintf("Move %s to group %d", it.Text, to+1)
+		}
+		s.showGhost(label, at)
+	}
 	return g
+}
+
+// groupAt is the index of the editor group under an absolute position, or -1.
+func (s *Shell) groupAt(at fyne.Position) int {
+	for i, g := range s.groups {
+		if within(g, at) {
+			return i
+		}
+	}
+	return -1
 }
 
 // setActiveGroup makes g the group keyboard commands act on; it takes the editor region's

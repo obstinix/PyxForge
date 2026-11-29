@@ -2,6 +2,7 @@ package kit
 
 import (
 	"slices"
+	"strings"
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/canvas"
@@ -10,6 +11,7 @@ import (
 	fynetheme "fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
 	"github.com/obstinix/PyxForge/internal/ui/icons"
+	"github.com/obstinix/PyxForge/internal/ui/theme"
 )
 
 // Tabs is a row of tabs over the selected tab's content: the editor's, the dock's and the
@@ -45,6 +47,11 @@ type Tabs struct {
 	OnDragOut func(item *container.TabItem, at fyne.Position, done bool)
 	// Trailing sits at the right end of the tab row: a panel's actions, an overflow menu.
 	Trailing fyne.CanvasObject
+	// DocStyle draws editor tabs as Obsidian does (owner review F9): 30 px high on a sunken row,
+	// the selected tab on the editor's own surface so it runs into the file under it, no
+	// underline. A title ending in " ●" (unsaved) shows the dot where the close mark is, and the
+	// close mark when the pointer is on the tab.
+	DocStyle bool
 
 	closable bool
 	accent   bool
@@ -231,7 +238,7 @@ func (t *Tabs) button(item *container.TabItem) *tabButton {
 func (t *Tabs) CreateRenderer() fyne.WidgetRenderer {
 	t.ExtendBaseWidget(t)
 	r := &tabsRenderer{t: t, row: &fyne.Container{Layout: &tabRowLayout{}}, divider: canvas.NewRectangle(nil),
-		indicator: canvas.NewRectangle(nil)}
+		indicator: canvas.NewRectangle(nil), rowBg: canvas.NewRectangle(nil), merge: canvas.NewRectangle(nil)}
 	r.scroll = container.NewHScroll(r.row)
 	r.Refresh()
 	return r
@@ -239,7 +246,9 @@ func (t *Tabs) CreateRenderer() fyne.WidgetRenderer {
 
 type tabsRenderer struct {
 	t         *Tabs
-	row       *fyne.Container // the tab buttons, then the indicator
+	rowBg     *canvas.Rectangle // DocStyle: the sunken row
+	merge     *canvas.Rectangle // DocStyle: the selected tab's surface over the divider
+	row       *fyne.Container   // the tab buttons, then the indicator
 	scroll    *container.Scroll
 	divider   *canvas.Rectangle
 	indicator *canvas.Rectangle
@@ -262,7 +271,12 @@ func (r *tabsRenderer) Refresh() {
 	if t.accent {
 		r.indicator.FillColor = th.Color(fynetheme.ColorNamePrimary, v)
 	}
-	r.indicator.Hidden = t.Selected() == nil
+	r.indicator.Hidden = t.Selected() == nil || t.DocStyle
+	tk := theme.Current()
+	r.rowBg.FillColor, r.rowBg.Hidden = tk.Surface.Sunken, !t.DocStyle
+	r.merge.FillColor, r.merge.Hidden = tk.Surface.Base, !t.DocStyle || t.Selected() == nil
+	r.rowBg.Refresh()
+	r.merge.Refresh()
 	r.row.Objects = append(objs, r.indicator)
 	r.row.Layout.(*tabRowLayout).selected = t.current
 	r.row.Refresh()
@@ -321,6 +335,13 @@ func (r *tabsRenderer) Layout(s fyne.Size) {
 	sep := th.Size(fynetheme.SizeNameSeparatorThickness)
 	r.divider.Move(fyne.NewPos(0, bar))
 	r.divider.Resize(fyne.NewSize(s.Width, sep))
+	r.rowBg.Move(fyne.NewPos(0, 0))
+	r.rowBg.Resize(fyne.NewSize(s.Width, bar))
+	if sel := r.t.Selected(); sel != nil && r.t.DocStyle {
+		b := r.t.button(sel)
+		r.merge.Move(fyne.NewPos(b.Position().X-r.scroll.Offset.X, bar))
+		r.merge.Resize(fyne.NewSize(b.Size().Width, sep))
+	}
 	if r.content != nil {
 		top := bar + th.Size(fynetheme.SizeNamePadding)
 		r.content.Move(fyne.NewPos(0, top))
@@ -346,7 +367,7 @@ func (r *tabsRenderer) MinSize() fyne.Size {
 }
 
 func (r *tabsRenderer) Objects() []fyne.CanvasObject {
-	objs := []fyne.CanvasObject{r.scroll, r.divider}
+	objs := []fyne.CanvasObject{r.rowBg, r.scroll, r.divider, r.merge}
 	if r.t.Trailing != nil {
 		objs = append(objs, r.t.Trailing)
 	}
@@ -547,9 +568,16 @@ func (r *tabButtonRenderer) Refresh() {
 	r.bg.FillColor = th.Color(fynetheme.ColorNameHover, v)
 	r.bg.CornerRadius = th.Size(fynetheme.SizeNameSelectionRadius)
 	r.bg.Hidden = !b.hovered
-	r.bg.Refresh()
 	selected := b.tabs.Selected() == b.item
-	r.label.Text = b.item.Text
+	if b.tabs.DocStyle && selected { // the selected tab on the editor's surface, square below
+		r.bg.FillColor, r.bg.Hidden = theme.Current().Surface.Base, false
+	}
+	r.bg.Refresh()
+	title, dirty := strings.CutSuffix(b.item.Text, " ●")
+	if !b.tabs.DocStyle {
+		title, dirty = b.item.Text, false
+	}
+	r.label.Text = title
 	r.label.TextSize = th.Size(fynetheme.SizeNameText)
 	r.label.Color = th.Color(fynetheme.ColorNameForeground, v)
 	if selected && b.tabs.accent {
@@ -562,7 +590,10 @@ func (r *tabButtonRenderer) Refresh() {
 		if pinned {
 			r.close.Name = icons.Pin // always shown: it is how a pinned tab is told apart
 		}
-		show := b.hovered || selected || pinned
+		show := b.hovered || selected || pinned || dirty
+		if dirty && !b.hovered && !pinned {
+			r.close.Name = icons.Circle // unsaved: a dot, which becomes × under the pointer
+		}
 		r.close.Hidden = !show
 		r.close.IconSize = th.Size(fynetheme.SizeNameInlineIcon) * 0.75
 		r.close.Role = Secondary
@@ -597,6 +628,9 @@ func (r *tabButtonRenderer) MinSize() fyne.Size {
 	pad := th.Size(fynetheme.SizeNameInnerPadding)
 	text := r.label.MinSize()
 	w, h := text.Width+2*pad, text.Height+2*pad
+	if r.b.tabs.DocStyle {
+		h = docTabHeight
+	}
 	if r.close != nil {
 		w += th.Size(fynetheme.SizeNameInlineIcon) + pad/2
 	}
@@ -612,3 +646,6 @@ func (r *tabButtonRenderer) Objects() []fyne.CanvasObject {
 }
 
 func (r *tabButtonRenderer) Destroy() {}
+
+// docTabHeight is an editor tab's height (owner review F9).
+const docTabHeight float32 = 30
