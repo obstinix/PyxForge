@@ -1,6 +1,6 @@
 # PyxForge: status and roadmap
 
-As of 2026-11-28, `main` after Phase 7 of the 3.1 owner review.
+As of 2026-11-29, `main` after Phase 8 of the 3.1 owner review.
 
 PyxForge is a native, offline desktop environment for systems work. It has its own editor and
 terminal, builds, Git, QEMU and GDB debugging, a project graph and notes, all in one Go program.
@@ -37,6 +37,7 @@ terminal, builds, Git, QEMU and GDB debugging, a project graph and notes, all in
 | Systems tools: QEMU, GDB, registers, memory, disassembly, boot-sector map, snapshots | Debugging bare-metal code is the product's reason to exist |
 | 3.1 Phases 1–6: component kit, Settings modal, Liquid Glass (opt-in), terminal rework, Graph view, Forge Notes | The identity prompt |
 | **Phase 7, stability** (owner review F1, F2, F4, F5, F6): Explorer clicks, a graph that draws in milliseconds, large files, work off the UI thread, crash logs, the broad-folder question, Welcome pins, Explorer drag and drop, Settings > Files & Explorer | The owner's hand test found freezes and crashes; [`docs/audits/phase-07-results.md`](docs/audits/phase-07-results.md) has the numbers |
+| **Phase 8, workbench** (F7, F8, F9 layout): a ribbon like the Settings navigation, movable panels in three areas, saved layouts, Search, Outline, Bookmarks, Breakpoints, Watch, the Inspector split into panels, a hex view with paging and interpretation, the header row with the machine pill, Obsidian-style tabs, everything in the palette | The side panel looked thin and did little, and the Inspector was cramped; [`docs/audits/phase-08-results.md`](docs/audits/phase-08-results.md) |
 
 ## Progress
 
@@ -45,25 +46,22 @@ The weights are the owner's estimate of each part's share of 3.1, not a measured
 | Part | Weight | Status |
 |---|---|---|
 | Phases 1–6 | 62 % | Done |
-| Phase 7: stability | 10 % | Done; awaiting the owner's review |
-| Phase 8: workbench | 13 % | Next |
+| Phase 7: stability | 10 % | Done |
+| Phase 8: workbench | 13 % | Done; awaiting the owner's review |
 | Phase 9: look (glass by default, fonts, themes) | 8 % | Pending |
 | Phase 10: terminal skin, WSL profiles | 4 % | Pending |
 | Phase 11: README, screenshots | 3 % | Pending |
 
 ## Next
 
-1. **Phase 8, workbench:** ribbon and sidebars in the Settings style, Outline, Bookmarks, saved
-   layouts, a machine status pill, the Inspector in panels with a hex view, headers, tabs and
-   the command palette.
-2. **Phase 9, look:** glass on by default with plates under text (D26), a font picker, new
+1. **Phase 9, look:** glass on by default with plates under text (D26), a font picker, new
    themes, procedural ambience, status dots with shapes as well as colours.
-3. **Phase 10:** a terminal skin, WSL distribution profiles, a prompt preset.
-4. **Phase 11:** README "Why PyxForge" and screenshots.
+2. **Phase 10:** a terminal skin, WSL distribution profiles, a prompt preset.
+3. **Phase 11:** README "Why PyxForge" and screenshots.
 
 ## Known gaps
 
-- Owner review findings F3 and F7–F13 are open, for Phases 8–11.
-- Phases 4–7 have not yet been tried by hand in the packaged app.
+- Owner review findings F1–F13 open (see the Phase 7–10 prompt): F1–F8 are fixed, F9's type part
+  and F10–F13 remain, for Phases 9 and 10.
 - Symbol links through a language server are untested (none installed here).
 - With the Crimson accent, a running session's dot is hard to tell from a failed one's (Phase 9).

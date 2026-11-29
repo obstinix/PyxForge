@@ -54,9 +54,9 @@ func TestCommandsAreReachable(t *testing.T) {
 	if !s.Palette().Visible() || len(s.Palette().Results()) != len(s.Commands().All()) {
 		t.Errorf("palette shows %d of %d commands", len(s.Palette().Results()), len(s.Commands().All()))
 	}
-	test.Type(s.win.Canvas().Focused(), "toggle insp")
-	if r := s.Palette().Results(); len(r) == 0 || r[0].Title != "Toggle Inspector" {
-		t.Errorf("search for 'toggle insp' gave %v", r)
+	test.Type(s.win.Canvas().Focused(), "toggle right")
+	if r := s.Palette().Results(); len(r) == 0 || r[0].Title != "Toggle Right Sidebar" {
+		t.Errorf("search for 'toggle right' gave %v", r)
 	}
 	s.Palette().Hide()
 }

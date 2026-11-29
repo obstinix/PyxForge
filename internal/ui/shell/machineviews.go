@@ -468,7 +468,14 @@ func (v *machineViews) apply(snap machineRead, pc uint64) {
 	}
 	v.disasm.set(fmt.Sprintf("Live code from 0x%x, %s mode", snap.start, modeName(mode)), codeRows)
 
-	// Memory: the hex view reads the stopped machine afresh, at the stack if it follows it.
+	v.applyStack(snap.frames)
+
+	// Memory: the hex view reads the stopped machine afresh, at the stack if it follows it. With
+	// no debugger there is nothing to read.
+	v.stackAt = snap.memAt
+	if v.s.mach.dbg == nil {
+		return
+	}
 	v.memSrc.dbg.Store(v.s.mach.dbg)
 	if v.memView == nil {
 		v.memView = hexview.New(v.memSrc, 1<<32)
@@ -481,7 +488,6 @@ func (v *machineViews) apply(snap machineRead, pc uint64) {
 	} else {
 		v.memView.SetSize(want)
 	}
-	v.stackAt = snap.memAt
 	v.memHead.SetText(fmt.Sprintf("Stack at 0x%x", snap.memAt))
 	if len(v.memBody.Objects) != 1 || v.memBody.Objects[0] == v.memEmpty {
 		head := container.New(layout.NewCustomPaddedLayout(theme.Space1, 0, theme.Space2, theme.Space2),
@@ -491,7 +497,6 @@ func (v *machineViews) apply(snap machineRead, pc uint64) {
 	}
 	v.memView.Reload()
 	v.followStack()
-	v.applyStack(snap.frames)
 }
 
 // applyStack lists the call stack, innermost first: each frame's function and source line,
