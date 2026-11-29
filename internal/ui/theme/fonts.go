@@ -174,6 +174,9 @@ func LoadFontDir(dir string) []string {
 		families = append(families, f)
 		ids = append(ids, f.ID)
 	}
+	if len(ids) > 0 {
+		fontsSet = [3]string{} // an ID that was unknown may name one of these now
+	}
 	return ids
 }
 
@@ -200,9 +203,18 @@ var (
 
 func init() { SetFonts(DefaultUIFont, DefaultCodeFont, DefaultCodeFont) }
 
+// fontsSet are the IDs SetFonts last put in force.
+var fontsSet [3]string
+
 // SetFonts chooses the interface's, the editor's and the terminal's typefaces by ID; an
-// unknown ID keeps the default. The display face stays Geist SemiBold.
+// unknown ID keeps the default. The display face stays Geist SemiBold. Asking for the faces
+// already in force changes nothing: a new window does that on every start.
 func SetFonts(ui, editor, terminal string) {
+	if want := [3]string{ui, editor, terminal}; want == fontsSet {
+		return
+	} else {
+		fontsSet = want
+	}
 	u := FamilyByID(ui)
 	if u == nil {
 		u = Inter

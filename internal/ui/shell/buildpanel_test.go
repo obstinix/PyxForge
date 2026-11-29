@@ -48,6 +48,7 @@ func TestMain(m *testing.M) {
 	// opens would capture the window in software for the refraction band. The glass tests
 	// that measure what the glass shows turn it back on.
 	kit.SkipRefraction = true
+	backdropNeedsQueue = true
 	os.Exit(m.Run())
 }
 

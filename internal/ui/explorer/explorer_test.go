@@ -98,36 +98,43 @@ func TestWatchCreateExpandReveal(t *testing.T) {
 		t.Fatal(err)
 	}
 	e := New(root)
-	posted := make(chan func(), 16)
-	if err := e.Watch(func(f func()) { posted <- f }); err != nil {
+	// Everything the explorer does on the UI thread comes through posted and runs here: a
+	// listing slower than syncWait (likely under the race detector) included.
+	posted := make(chan func(), 64)
+	e.Dispatch = func(f func()) { posted <- f }
+	if err := e.Watch(e.Dispatch); err != nil {
 		t.Fatal(err)
 	}
 	defer e.Close()
-	e.childUIDs("")
-	e.childUIDs("src")
+	pump := func(what string, cond func() bool) {
+		t.Helper()
+		for deadline := time.Now().Add(5 * time.Second); !cond(); {
+			select {
+			case f := <-posted:
+				f()
+			case <-time.After(time.Until(deadline)):
+				t.Fatalf("waited 5 s for %s", what)
+			}
+		}
+	}
+	listed := func(id, want string) func() bool {
+		return func() bool { return slices.Contains(e.childUIDs(id), want) }
+	}
+	pump("the root's listing", listed("", "src"))
+	pump("src's listing", listed("src", "src/kernel"))
 
 	// A file written by another program appears once the change settles.
 	if err := os.WriteFile(filepath.Join(root, "src", "boot.asm"), []byte("x"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	select {
-	case f := <-posted:
-		f()
-	case <-time.After(5 * time.Second):
-		t.Fatal("no refresh after a file was created on disk")
-	}
-	if got := e.childUIDs("src"); !slices.Contains(got, "src/boot.asm") {
-		t.Errorf("src lists %v", got)
-	}
+	pump("a refresh after a file was created on disk", listed("src", "src/boot.asm"))
 
 	// Create makes files and folders, parents included, and refuses bad names.
 	p, err := e.Create("src/drivers/vga.c", false)
 	if err != nil || p != filepath.Join(root, "src", "drivers", "vga.c") {
 		t.Fatalf("Create = %q, %v", p, err)
 	}
-	if !slices.Contains(e.childUIDs("src"), "src/drivers") {
-		t.Error("the new folder is not listed")
-	}
+	pump("the new folder in src", listed("src", "src/drivers"))
 	if _, err := e.Create("docs", true); err != nil {
 		t.Error(err)
 	}
@@ -160,7 +167,9 @@ func TestWatchCreateExpandReveal(t *testing.T) {
 	}
 	opened := ""
 	e.OnOpen = func(p string) { opened = p }
-	if !e.Reveal(filepath.Join(root, "src", "drivers", "vga.c")) || opened != "" || !e.tree.IsBranchOpen("src/drivers") {
+	revealed := e.Reveal(filepath.Join(root, "src", "drivers", "vga.c"))
+	pump("drivers' listing", listed("src/drivers", "src/drivers/vga.c"))
+	if !revealed || opened != "" || !e.tree.IsBranchOpen("src/drivers") {
 		t.Errorf("Reveal: opened %q, drivers open %v", opened, e.tree.IsBranchOpen("src/drivers"))
 	}
 	if e.Reveal(filepath.Join(t.TempDir(), "x.c")) {
