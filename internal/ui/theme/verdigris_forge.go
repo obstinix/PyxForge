@@ -21,19 +21,19 @@ var VerdigrisForge = Palette{
 		Disabled:  hex("#4e786b"), // VF:203 placeholder
 	},
 	Border: Borders{
-		Hairline: rgba(244, 237, 226, 0.08), // rule: Text.Primary at 8 %
+		Hairline: rgba(244, 237, 226, 0.09), // Phase 9: the shared ladder
 		Strong:   hex("#2d5a4c"),            // VF:158 division lines
 	},
 	State: States{
-		Hover:    rgba(244, 237, 226, 0.04), // rule
-		Pressed:  rgba(244, 237, 226, 0.12), // rule
-		Selected: rgba(244, 237, 226, 0.08), // rule
-		Focus:    rgba(244, 237, 226, 0.16), // rule: focus wash
+		Hover:    rgba(244, 237, 226, 0.05), // Phase 9: the shared ladder
+		Pressed:  rgba(244, 237, 226, 0.12), // Phase 9: the shared ladder
+		Selected: rgba(244, 237, 226, 0.09), // Phase 9: the shared ladder
+		Focus:    rgba(244, 237, 226, 0.16), // Phase 9: the shared ladder
 	},
 	Float: Float{
-		Rim:           rgba(244, 237, 226, 0.12),    // rule
-		Scrim:         rgba(0, 0, 0, 0.45),          // rule: dark scrim
-		Shadow:        rgba(0, 0, 0, 0.6),           // rule: dark shadow
+		Rim:           rgba(244, 237, 226, 0.18),    // Phase 9: the shared ladder
+		Scrim:         rgba(0, 0, 0, 0.45),          // Phase 9: the shared ladder
+		Shadow:        rgba(0, 0, 0, 0.55),          // Phase 9: the shared ladder
 		ShadowBlur:    32,                           // rule
 		ShadowOffsetY: 12,                           // rule
 		GlassTint:     rgba(0x14, 0x28, 0x22, 0.62), // D21: Overlay (#142822) at 62 %

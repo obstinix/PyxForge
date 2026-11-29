@@ -22,19 +22,19 @@ var SmokedKraft = Palette{
 		Disabled:  hex("#54514c"), // SK:239 placeholder
 	},
 	Border: Borders{
-		Hairline: rgba(232, 230, 225, 0.08), // SK:216
-		Strong:   rgba(232, 230, 225, 0.18), // SK:217 rim
+		Hairline: rgba(232, 230, 225, 0.09), // Phase 9: the shared ladder
+		Strong:   rgba(232, 230, 225, 0.20), // Phase 9: the shared ladder
 	},
 	State: States{
-		Hover:    rgba(232, 230, 225, 0.04), // SK:251
-		Pressed:  rgba(232, 230, 225, 0.12), // SK:182 chalk wash
-		Selected: rgba(232, 230, 225, 0.08), // SK:251
-		Focus:    rgba(232, 230, 225, 0.16), // rule: focus wash
+		Hover:    rgba(232, 230, 225, 0.05), // Phase 9: the shared ladder
+		Pressed:  rgba(232, 230, 225, 0.12), // Phase 9: the shared ladder
+		Selected: rgba(232, 230, 225, 0.09), // Phase 9: the shared ladder
+		Focus:    rgba(232, 230, 225, 0.16), // Phase 9: the shared ladder
 	},
 	Float: Float{
-		Rim:           rgba(232, 230, 225, 0.18),    // SK:217
-		Scrim:         rgba(0, 0, 0, 0.45),          // rule: dark scrim
-		Shadow:        rgba(0, 0, 0, 0.65),          // SK:217
+		Rim:           rgba(232, 230, 225, 0.18),    // Phase 9: the shared ladder
+		Scrim:         rgba(0, 0, 0, 0.45),          // Phase 9: the shared ladder
+		Shadow:        rgba(0, 0, 0, 0.55),          // Phase 9: the shared ladder
 		ShadowBlur:    36,                           // SK:217
 		ShadowOffsetY: 16,                           // SK:217
 		GlassTint:     rgba(0x22, 0x1e, 0x1a, 0.62), // D21: Overlay (#221e1a) at 62 %
