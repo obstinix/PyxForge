@@ -30,7 +30,7 @@ func welcomeLink(label string, run func()) *widget.Hyperlink {
 }
 
 func (s *Shell) welcomeView() fyne.CanvasObject {
-	title := s.brandRow(52, theme.TextHeading*2, true)
+	title := s.brandRow(52, theme.TextDisplay, true)
 	subtitle := kit.NewText("Write, run and ship code in one place", kit.Body, kit.Secondary)
 	start := container.NewVBox(kit.Title("Start"),
 		welcomeLink("New File", s.newUntitled),

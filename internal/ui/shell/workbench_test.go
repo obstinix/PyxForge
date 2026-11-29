@@ -1,10 +1,13 @@
 package shell
 
 import (
+	"os"
+	"path/filepath"
 	"testing"
 
 	"fyne.io/fyne/v2/test"
 
+	"github.com/obstinix/PyxForge/internal/ui/theme"
 	"github.com/obstinix/PyxForge/internal/workspace"
 )
 
@@ -145,5 +148,45 @@ func TestPaletteReachesEverything(t *testing.T) {
 	}
 	if !s.Commands().Run("settings.page.files") || s.settingsUI == nil || s.settingsUI.current != "files" {
 		t.Error("the Files & Explorer page command did not open it")
+	}
+}
+
+// TestFontsApplyLive: choosing another interface or editor font, or line height, applies at
+// once, without a restart (owner review F11).
+func TestFontsApplyLive(t *testing.T) {
+	s, root, _ := newEditorShell(t)
+	if theme.FontUI != theme.Inter.Regular || theme.FontMono != theme.JetBrainsMono.Regular {
+		t.Fatal("the defaults are not Inter and JetBrains Mono")
+	}
+	p := filepath.Join(root, "a.c")
+	write(t, p, "int x;\n")
+	s.OpenFile(p)
+	ed := s.activeDoc().ed
+	if got := ed.LineHeight; got != theme.EditorLineHeight {
+		t.Fatalf("editor line height %v", got)
+	}
+	s.app.Preferences().SetString(prefUIFont, "geist")
+	s.app.Preferences().SetFloat(prefEditorLineHigh, 1.8)
+	s.applyFonts()
+	if theme.FontUI != theme.Geist.Regular {
+		t.Error("the interface font did not change")
+	}
+	if ed.LineHeight != 1.8 {
+		t.Errorf("the open editor's line height is %v", ed.LineHeight)
+	}
+	s.app.Preferences().SetString(prefUIFont, theme.DefaultUIFont)
+	s.app.Preferences().SetFloat(prefEditorLineHigh, theme.EditorLineHeight)
+	s.applyFonts()
+}
+
+func TestLoadFontDir(t *testing.T) {
+	dir := t.TempDir()
+	for _, n := range []string{"Iosevka-Regular.ttf", "Iosevka-Bold.ttf", "notes.txt"} {
+		os.WriteFile(filepath.Join(dir, n), theme.JetBrainsMono.Regular.Content(), 0o644)
+	}
+	ids := theme.LoadFontDir(dir)
+	f := theme.FamilyByID("user:iosevka")
+	if len(ids) != 1 || f == nil || f.Bold == nil || !f.User {
+		t.Fatalf("loaded %v, family %+v", ids, f)
 	}
 }

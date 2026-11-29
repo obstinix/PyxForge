@@ -36,24 +36,33 @@ const (
 	RadiusOverlay float32 = 8
 )
 
-// Type scale. Nothing in the interface is set under 12: labels and captions were 11, which
-// is small on an ordinary display and smaller still beside 13-unit body text.
+// Type scale (Phase 9, owner review F9 and F11): 11 / 12 / 13 / 15 / 20 / 28, in weights 400,
+// 500 and 600 only. Inter sets the interface, Geist SemiBold the display titles, JetBrains Mono
+// the code.
 //
-//	TextCaption  12  section labels, key hints, counts (Geist Medium)
+//	TextMicro    11  counts and badges only, never a sentence
+//	TextCaption  12  section labels, key hints (Inter Medium)
 //	TextSmall    12  secondary lines in lists and panels
-//	TextBody     13  the interface: menus, trees, buttons, dialogs
-//	TextLarge    14  emphasised lines
-//	TextHeading  16  view and dialog headings (Geist SemiBold)
-//	TextCode     13  the editor and the terminal by default (JetBrains Mono); the user's
-//	                 own sizes for each are in Settings
+//	TextBody     13  the interface: menus, trees, buttons, dialogs, panel titles
+//	TextLarge    15  dialog titles and emphasised lines
+//	TextHeading  20  page titles: Settings pages, the empty editor (Geist SemiBold)
+//	TextDisplay  28  the Welcome page's name
+//	TextCode     14  the editor by default (JetBrains Mono, line height 1.5)
+//	TextTerminal 13.5 the terminal by default
 const (
-	TextCaption float32 = 12
-	TextSmall   float32 = 12
-	TextBody    float32 = 13
-	TextLarge   float32 = 14
-	TextHeading float32 = 16
-	TextCode    float32 = 13
+	TextMicro    float32 = 11
+	TextCaption  float32 = 12
+	TextSmall    float32 = 12
+	TextBody     float32 = 13
+	TextLarge    float32 = 15
+	TextHeading  float32 = 20
+	TextDisplay  float32 = 28
+	TextCode     float32 = 14
+	TextTerminal float32 = 13.5
 )
+
+// EditorLineHeight is the editor's default line height, a multiple of its text size.
+const EditorLineHeight = 1.5
 
 // Motion: color and focus transitions only, never longer than this (Section 11.8).
 const TransitionMillis = 120

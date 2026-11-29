@@ -110,10 +110,11 @@ func (f *Fyne) Font(s fyne.TextStyle) fyne.Resource {
 		return FontMonoItalic
 	case s.Monospace:
 		return FontMono
-	case s.Bold:
+	case s.Bold: // the scale's weights are 400, 500 and 600: bold is the semibold
 		return FontUIStrong
+	case s.Italic:
+		return FontUIItalic
 	}
-	// Geist ships no italic; UI text never relies on italics.
 	return FontUI
 }
 

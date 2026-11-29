@@ -330,6 +330,7 @@ func NewWithOptions(a fyne.App, root string, opts Options) *Shell {
 	kit.ReduceMotion = func() bool { return ReduceMotion(a) }
 	s.sel = loadSelection(a.Preferences())
 	loadMaterial(a.Preferences())
+	LoadFonts(a.Preferences())
 	a.Settings().SetTheme(theme.NewFyne(s.sel))
 	s.win = opts.window
 	if s.win == nil {
@@ -419,6 +420,7 @@ func (s *Shell) onAppearance(f func()) { s.settingsHooks = append(s.settingsHook
 // ApplyAppearance gives the app the user's theme and returns its tokens, so what is drawn
 // before the main window (the start-up screen) already looks like it.
 func ApplyAppearance(a fyne.App) theme.Tokens {
+	LoadFonts(a.Preferences())
 	a.Settings().SetTheme(theme.NewFyne(loadSelection(a.Preferences())))
 	return theme.Current()
 }

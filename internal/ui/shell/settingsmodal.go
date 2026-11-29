@@ -362,6 +362,7 @@ func (m *settingsModal) appearancePage() *settingsPage {
 			m.row(p, PrefReduceMotion, "Reduce motion", "Switches, glass surfaces and the start-up screen change at once instead of moving. Windows' own Animation effects setting does the same for the start-up screen.",
 				motion, "animation"),
 		),
+		kit.NewSettingGroup("Fonts", m.fontRows(p)...),
 		kit.NewSettingGroup("Material", m.materialRows(p)...),
 	)
 	return p

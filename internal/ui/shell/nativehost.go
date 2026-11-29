@@ -162,6 +162,7 @@ func (h *nativeHost) newUntitled() {
 func (h *nativeHost) add(buf *textbuf.Buffer, path string, mtime time.Time) *nativeDoc {
 	s := h.s
 	ed := codeedit.New(buf, path)
+	ed.LineHeight = s.editorLineHeight()
 	ed.SetTextSize(s.textSize(prefEditorTextSize))
 	ed.ShellTakes = s.takesFromEditor
 	ed.OnShortcut = s.runChord

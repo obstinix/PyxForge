@@ -3,6 +3,7 @@ package codeedit
 import (
 	"image/color"
 	"maps"
+	"math"
 	"strconv"
 	"strings"
 	"time"
@@ -64,6 +65,9 @@ type Editor struct {
 	OnKey func(key fyne.KeyName, mod fyne.KeyModifier) bool
 	// Dispatch runs work on the UI thread; nil means fyne.Do.
 	Dispatch func(func())
+	// LineHeight is the line height as a multiple of the text size; 0 means 1.5.
+	LineHeight float32
+	textOff    float32 // the text's offset from the top of its line
 	// Large is large-file mode (owner review F4): no colouring, and the host attaches no
 	// language server. New sets it for a file over LargeFileBytes.
 	Large bool
@@ -160,7 +164,20 @@ func (e *Editor) Language() string {
 
 func (e *Editor) measure() {
 	m := fyne.MeasureText("M", e.textSize, fyne.TextStyle{Monospace: true})
-	e.cellW, e.cellH = m.Width, m.Height+2
+	lh := e.LineHeight
+	if lh <= 0 {
+		lh = theme.EditorLineHeight
+	}
+	e.cellW = m.Width
+	e.cellH = max(float32(math.Round(float64(e.textSize*lh))), m.Height+2)
+	e.textOff = (e.cellH - m.Height) / 2 // the text centred in its line
+}
+
+// SetLineHeight changes the line height, a multiple of the text size (1.5 by default).
+func (e *Editor) SetLineHeight(lh float32) {
+	e.LineHeight = lh
+	e.measure()
+	e.Refresh()
 }
 
 // SetTextSize changes the font size of the text.

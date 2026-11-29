@@ -245,7 +245,7 @@ func (c *CodeSegment) Visual() fyne.CanvasObject {
 	if h != nil {
 		spans = h.Lines(c.Code)
 	}
-	size := theme.TextCode
+	size := theme.TextBody
 	cell := fyne.MeasureText("M", size, fyne.TextStyle{Monospace: true})
 	var rows []fyne.CanvasObject
 	for i, line := range strings.Split(c.Code, "\n") {
