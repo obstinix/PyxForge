@@ -308,6 +308,16 @@ func (s *Session) ReadMemory(ctx context.Context, addr uint64, n int) ([]byte, e
 	return out, nil
 }
 
+// Evaluate returns the value of a C expression in the stopped program, as GDB prints it (the
+// Watch panel).
+func (s *Session) Evaluate(ctx context.Context, expr string) (string, error) {
+	rec, err := s.Run(ctx, "-data-evaluate-expression "+quote(expr))
+	if err != nil {
+		return "", err
+	}
+	return Str(rec.Results, "value"), nil
+}
+
 // Instruction is one disassembled instruction.
 type Instruction struct {
 	Addr uint64

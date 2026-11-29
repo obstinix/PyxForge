@@ -483,6 +483,7 @@ func (m *machine) execEvent(gen int, r gdb.Record) {
 		}
 		m.setState(fmt.Sprintf("Paused at 0x%x · %s", st.Addr, reason))
 		m.views.refresh()
+		m.s.refreshWatch()
 		file, line := st.File, st.Line
 		if file == "" { // a flat binary: its listing may know the line
 			if f, l, ok := m.listingLine(st.Addr); ok {
