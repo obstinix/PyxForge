@@ -58,6 +58,9 @@ func Resolve(s Scheme, t theme.Tokens) Colours {
 		if light {
 			deep = theme.Over(color.NRGBA{A: 0xe6}, t.Text.Primary)
 		}
+		if deep == t.Surface.Base { // Pure Black is as deep as it goes: night blue instead
+			deep = color.NRGBA{R: 0x07, G: 0x09, B: 0x18, A: 0xff}
+		}
 		c.Background, c.Edge, c.Label = deep, withAlpha(t.Accent.Muted, 0xff), color.NRGBA{0xe8, 0xe6, 0xf0, 0xff}
 		c.Edge = mix(deep, c.Label, 0.35)
 		c.Nodes = hues(12, 0.82, 0.12, 260)

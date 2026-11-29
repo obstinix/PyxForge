@@ -141,23 +141,30 @@ Measured by `TestContrastReport` (2026-10-08), tightest cases:
 
 ## 7. Typography
 
-| Role | Family | Size / weight | Where | Source |
-|---|---|---|---|---|
-| UI body | Geist Regular | 13 px | labels, tree rows, menus | Section 11.3; SK:100 body-md |
-| UI strong | Geist SemiBold | 13 px | Fyne bold, emphasis | Section 11.3 |
-| Label | Geist Medium | 11 px, +0.04 em, uppercase for section labels only | dock tab captions, section labels | SK:124–135 |
-| Heading | Geist SemiBold | 16 px | settings headings | SK:88 title-md |
-| Display | Syne SemiBold | 13–16 px, uppercase, +0.06 em for panel titles; 16 px sentence case for dialog titles | panel and dialog titles only | Section 11.3; SK:192 |
-| Code and data | JetBrains Mono | 13 px; bold for keywords; italic for comments | editor, terminal, registers, hex | Section 11.3; SK:194 |
+Phase 9 (owner review F11) set the faces and one scale; Settings › Appearance › Fonts changes
+the UI, editor and terminal faces live, and lists any `.ttf` in PyxForge's `fonts` folder.
 
-Rules: no functional text below 11 px (Impeccable `undersized-ui-text`); wide tracking only on
-short uppercase labels (`wide-tracking`); body line height at least 1.3 (`tight-leading`).
-Fyne's `canvas.Text` has no letter-spacing control, so the tracking values above are not rendered
-in 3.0: panel titles are uppercase Syne without added tracking. Geist
-has no italic: UI text never relies on italics. Syne is applied per text object through
-`canvas.Text.FontSource` (Fyne 2.5+), so the theme's single regular font stays Geist.
+| Role | Family | Size / weight | Where |
+|---|---|---|---|
+| UI body | Inter Regular | 13 px, 400 | labels, tree rows, menus |
+| UI medium | Inter Medium | 13 px, 500 | tab captions, buttons |
+| UI strong | Inter SemiBold | 13 px, 600 | panel and dialog titles, emphasis |
+| Micro / caption / small | Inter | 11 / 12 / 12 px | badges, captions, status bar |
+| Large | Inter SemiBold | 15 px | dialog titles |
+| Heading | Geist SemiBold | 20 px | Settings and Welcome headings |
+| Display | Geist SemiBold | 28 px | the start screen's title |
+| Code | JetBrains Mono | 14 px, line height 1.5 | editor |
+| Terminal | JetBrains Mono | 13.5 px | terminal, registers, hex |
 
-The reference concepts never rendered Syne, Geist or JetBrains Mono (`SOURCES.md`). The Phase 1
+Scale: 11 / 12 / 13 / 15 / 20 / 28; weights 400, 500 and 600 only. Rules: no functional text
+below 11 px (Impeccable `undersized-ui-text`); wide tracking only on short uppercase labels
+(`wide-tracking`); body line height at least 1.3 (`tight-leading`). Fyne's `canvas.Text` has no
+letter-spacing control, and its shaper exposes no OpenType features, so tracking is not
+rendered and JetBrains Mono's ligatures cannot be switched off. Geist SemiBold and the medium and
+semibold weights are applied per text object through `canvas.Text.FontSource`, so the theme's
+regular font stays the UI face. Syne, the display face until Phase 9, is no longer bundled.
+
+Before Phase 1 the reference concepts never rendered Syne, Geist or JetBrains Mono (`SOURCES.md`). The Phase 1
 review renders are the first time this pairing is actually seen; see `PHASE1_REVIEW.md`.
 
 ## 8. Spacing, sizing, radii

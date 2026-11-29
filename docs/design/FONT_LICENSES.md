@@ -9,9 +9,8 @@ Downloaded 2026-10-08; SHA-256 of each bundled file below.
 | Family | Files | Role | Source | License |
 |---|---|---|---|---|
 | Inter 4.1 | `Inter-Regular.ttf`, `Inter-Medium.ttf`, `Inter-SemiBold.ttf`, `Inter-Bold.ttf`, `Inter-Italic.ttf` | UI text (Phase 9 default) | `github.com/rsms/inter` release v4.1, `Inter-4.1.zip` (33,707,794 bytes; GitHub publishes no digest; SHA-256 computed on download `9883fdd4a49d4fb66bd8177ba6625ef9a64aa45899767dde3d36aa425756b11e`), files from `extras/ttf/` | SIL OFL 1.1, `Inter-OFL.txt` |
-| Geist 1.7.2 | `Geist-Regular.ttf`, `Geist-Medium.ttf`, `Geist-SemiBold.ttf` | UI text; Fyne regular and bold | `github.com/vercel/geist-font` release v1.7.2, archive SHA-256 `7fc800d2…b04e2` matched GitHub's published digest | SIL OFL 1.1, `Geist-OFL.txt` |
+| Geist 1.7.2 | `Geist-Regular.ttf`, `Geist-Medium.ttf`, `Geist-SemiBold.ttf` | display titles (SemiBold); UI text when chosen in Settings | `github.com/vercel/geist-font` release v1.7.2, archive SHA-256 `7fc800d2…b04e2` matched GitHub's published digest | SIL OFL 1.1, `Geist-OFL.txt` |
 | JetBrains Mono 2.304 | `JetBrainsMono-Regular.ttf`, `-Bold.ttf`, `-Italic.ttf` | code, data, terminal; Fyne monospace | `github.com/JetBrains/JetBrainsMono` release v2.304 (the release predates GitHub digests; archive SHA-256 `6f6376c6…7bbf` recorded) | SIL OFL 1.1, `JetBrainsMono-OFL.txt` |
-| Syne | `Syne-SemiBold.ttf` (static 600 instance) | display: panel and dialog titles | Google Fonts static instance (`fonts.gstatic.com/s/syne/v24/…`); license from `github.com/google/fonts` `ofl/syne/OFL.txt` | SIL OFL 1.1, `Syne-OFL.txt` |
 
 | File | SHA-256 |
 |---|---|
@@ -26,7 +25,9 @@ Downloaded 2026-10-08; SHA-256 of each bundled file below.
 | JetBrainsMono-Regular.ttf | `a0bf60ef0f83c5ed4d7a75d45838548b1f6873372dfac88f71804491898d138f` |
 | JetBrainsMono-Bold.ttf | `5590990c82e097397517f275f430af4546e1c45cff408bde4255dad142479dcb` |
 | JetBrainsMono-Italic.ttf | `9d0a1f7a708e6af183f1193b7e81d40da294f5c67682c085d8401c60aac8ded4` |
-| Syne-SemiBold.ttf | `97b5b68a4ef5bd771287825879378e1fba6c08e690a35fb4845935396f5663dd` |
+
+Syne, the display face until Phase 9, is no longer bundled: its file, licence and
+`third_party/syne` were removed when Geist SemiBold took the display titles (owner review F11).
 
 The OFL allows bundling with software of any license, including Apache-2.0, provided the fonts
 are not sold on their own and keep their license and reserved names. Apple's SF fonts are never

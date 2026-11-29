@@ -66,7 +66,7 @@ func (s *Shell) confirmBroad(dir, what string, open func()) {
 		"which can take minutes and a lot of memory. Open a project folder inside it instead.", dir, what))
 	text.Wrapping = fyne.TextWrapWord
 	content := container.NewBorder(nil, container.NewHBox(cancel, anyway), nil, nil, text)
-	d = dialog.NewCustomWithoutButtons("Open "+what+"?", content, s.win)
+	d = newPyxDialog("Open "+what+"?", content, s.win)
 	d.Resize(fyne.NewSize(480, content.MinSize().Height+80))
 	s.present(d, func() { d.Hide() }) // Enter cancels
 	s.lastDialog = d

@@ -1,6 +1,6 @@
 # PyxForge: status and roadmap
 
-As of 2026-11-29, `main` after Phase 8 of the 3.1 owner review.
+As of 2026-11-29, `main` during Phase 9 of the 3.1 owner review.
 
 PyxForge is a native, offline desktop environment for systems work. It has its own editor and
 terminal, builds, Git, QEMU and GDB debugging, a project graph and notes, all in one Go program.
@@ -47,15 +47,15 @@ The weights are the owner's estimate of each part's share of 3.1, not a measured
 |---|---|---|
 | Phases 1–6 | 62 % | Done |
 | Phase 7: stability | 10 % | Done |
-| Phase 8: workbench | 13 % | Done; awaiting the owner's review |
-| Phase 9: look (glass by default, fonts, themes) | 8 % | Pending |
+| Phase 8: workbench | 13 % | Done; approved by the owner |
+| Phase 9: look (glass by default, fonts, themes) | 8 % | In progress: type, themes, glass and ambience, dialogs and empty states built; the gate is next |
 | Phase 10: terminal skin, WSL profiles | 4 % | Pending |
 | Phase 11: README, screenshots | 3 % | Pending |
 
 ## Next
 
-1. **Phase 9, look:** glass on by default with plates under text (D26), a font picker, new
-   themes, procedural ambience, status dots with shapes as well as colours.
+1. **Phase 9, look:** finish the gate (renders in every theme, race on Windows and WSL,
+   launch, memory, stalls and idle CPU with glass on).
 2. **Phase 10:** a terminal skin, WSL distribution profiles, a prompt preset.
 3. **Phase 11:** README "Why PyxForge" and screenshots.
 
@@ -64,4 +64,5 @@ The weights are the owner's estimate of each part's share of 3.1, not a measured
 - Owner review findings F1–F13 open (see the Phase 7–10 prompt): F1–F8 are fixed, F9's type part
   and F10–F13 remain, for Phases 9 and 10.
 - Symbol links through a language server are untested (none installed here).
-- With the Crimson accent, a running session's dot is hard to tell from a failed one's (Phase 9).
+- Fixed in Phase 9: a running session's dot under Crimson is now a filled dot, a failed one a
+  cross, a finished one a check.

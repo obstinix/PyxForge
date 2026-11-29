@@ -404,12 +404,16 @@ func writeNotices(stage string) error {
 		".\nGit is licensed under the GNU General Public License version 2; the full text is in\n"+
 		`git\LICENSE.txt, and the licenses of the libraries it includes are under git\ucrt64\share\licenses.`+"\n"+
 		"Its complete corresponding source code is at "+g.Source+".")
-	for _, f := range []struct{ title, path string }{
+	files := []struct{ title, path string }{
+		{"Inter font", "internal/ui/theme/fonts/Inter-OFL.txt"},
 		{"Geist font", "internal/ui/theme/fonts/Geist-OFL.txt"},
 		{"JetBrains Mono font", "internal/ui/theme/fonts/JetBrainsMono-OFL.txt"},
-		{"Syne font", "internal/ui/theme/fonts/Syne-OFL.txt"},
 		{"Lucide icons", "internal/ui/icons/LICENSE"},
-	} {
+	}
+	for _, p := range themePalettes() {
+		files = append(files, struct{ title, path string }(p))
+	}
+	for _, f := range files {
 		text, err := os.ReadFile(filepath.FromSlash(f.path))
 		if err != nil {
 			return err
@@ -664,4 +668,21 @@ func fileSum(p string) (string, error) {
 		return "", err
 	}
 	return hex.EncodeToString(h.Sum(nil)), nil
+}
+
+// palette is a community theme's palette and the licence it came under (docs/THIRD_PARTY.md).
+type palette struct{ title, path string }
+
+// themePalettes lists the community theme palettes under third_party, whose licences ship in
+// the notices; the fonts' and icons' licences are listed from their own folders.
+func themePalettes() []palette {
+	skip := map[string]bool{"inter": true, "geist": true, "jetbrainsmono": true, "lucide": true}
+	entries, _ := os.ReadDir("third_party")
+	var out []palette
+	for _, e := range entries {
+		if e.IsDir() && !skip[e.Name()] {
+			out = append(out, palette{e.Name() + " theme palette", "third_party/" + e.Name() + "/LICENSE"})
+		}
+	}
+	return out
 }

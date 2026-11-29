@@ -273,8 +273,8 @@ func (r *tabsRenderer) Refresh() {
 	}
 	r.indicator.Hidden = t.Selected() == nil || t.DocStyle
 	tk := theme.Current()
-	r.rowBg.FillColor, r.rowBg.Hidden = tk.Surface.Sunken, !t.DocStyle
-	r.merge.FillColor, r.merge.Hidden = tk.Surface.Base, !t.DocStyle || t.Selected() == nil
+	r.rowBg.FillColor, r.rowBg.Hidden = theme.Pane(tk.Surface.Sunken), !t.DocStyle // glass under D26
+	r.merge.FillColor, r.merge.Hidden = theme.Plate(tk.Surface.Base), !t.DocStyle || t.Selected() == nil
 	r.rowBg.Refresh()
 	r.merge.Refresh()
 	r.row.Objects = append(objs, r.indicator)
@@ -570,7 +570,7 @@ func (r *tabButtonRenderer) Refresh() {
 	r.bg.Hidden = !b.hovered
 	selected := b.tabs.Selected() == b.item
 	if b.tabs.DocStyle && selected { // the selected tab on the editor's surface, square below
-		r.bg.FillColor, r.bg.Hidden = theme.Current().Surface.Base, false
+		r.bg.FillColor, r.bg.Hidden = theme.Plate(theme.Current().Surface.Base), false
 	}
 	r.bg.Refresh()
 	title, dirty := strings.CutSuffix(b.item.Text, " ●")

@@ -6,7 +6,10 @@ import (
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/canvas"
 	"fyne.io/fyne/v2/container"
+	"fyne.io/fyne/v2/dialog"
+	"fyne.io/fyne/v2/storage"
 
+	"github.com/obstinix/PyxForge/internal/ui/ambience"
 	"github.com/obstinix/PyxForge/internal/ui/kit"
 	"github.com/obstinix/PyxForge/internal/ui/theme"
 )
@@ -34,12 +37,15 @@ func glassBlurStep(p fyne.Preferences) int {
 }
 
 // loadMaterial gives the theme the material in the user's preferences.
+// Glass is the default (D26, Phase 9): a preference with no material set gets Glass; an
+// explicit Flat is kept.
 func loadMaterial(p fyne.Preferences) {
-	m := theme.Flat
-	if p.String(prefMaterial) == "glass" {
-		m = theme.Glass
+	m := theme.Glass
+	if p.String(prefMaterial) == "flat" {
+		m = theme.Flat
 	}
 	theme.SetMaterial(m, blurRadii[glassBlurStep(p)])
+	loadGlassLook(p)
 }
 
 // setMaterial saves a material and blur strength and redraws everything that floats.
@@ -86,10 +92,54 @@ func (m *settingsModal) materialRows(p *settingsPage) []*kit.SettingRow {
 	if !glass {
 		blur.Disable()
 	}
+	tint := kit.NewSlider("Glass intensity", float64(theme.GlassIntensityMin), float64(theme.GlassIntensityMax), 0.01,
+		float64(theme.GlassIntensity()), func(v float64) {
+			pr.SetFloat(prefGlassTint, v)
+			s.applyGlassLook()
+		})
+	edge := kit.NewSlider("Highlight", 0, 1, 0.05, float64(theme.GlassHighlight()), func(v float64) {
+		pr.SetFloat(prefGlassEdge, v)
+		s.applyGlassLook()
+	})
+	names := []string{}
+	for _, a := range ambience.Presets {
+		names = append(names, a.Name)
+	}
+	custom := "Custom image"
+	names = append(names, custom)
+	current := ambience.ByID(pr.StringWithFallback(prefAmbience, ambience.Default)).Name
+	if pr.String(prefAmbienceImage) != "" {
+		current = custom
+	}
+	amb := kit.NewDropdown(names, current, func(v string) {
+		if v == custom {
+			s.chooseAmbienceImage()
+			return
+		}
+		for _, a := range ambience.Presets {
+			if a.Name == v {
+				pr.SetString(prefAmbience, a.ID)
+			}
+		}
+		pr.SetString(prefAmbienceImage, "")
+		s.backdrop.redraw()
+	})
+	amb.Label = "Ambience"
+	drift := kit.NewSwitch(pr.Bool(prefAmbienceDrift), func(on bool) {
+		pr.SetBool(prefAmbienceDrift, on)
+		s.backdrop.setDrift(on)
+	})
+	drift.Label = "Drift"
 	return []*kit.SettingRow{
-		m.row(p, prefMaterial, "Material", "What the palette, Settings, notifications, tooltips and completion boxes are made of. Liquid Glass blurs what is behind them; lists and descriptions stay on a solid plate so they read as well as on Flat.",
+		m.row(p, prefMaterial, "Material", "Liquid Glass, the default, makes the sidebars, dock, header, tab rows and editor glass over a quiet low-poly backdrop, and blurs what is behind floating surfaces; code, the terminal, lists and descriptions keep a near-solid plate. Flat makes everything opaque.",
 			material, "glass", "liquid", "blur", "translucent", "flat"),
 		m.row(p, prefGlassBlur, "Blur strength", "How much the glass blurs what is behind it.", blur, "glass", "blur"),
+		m.row(p, prefGlassTint, "Glass intensity", "How much of each pane's own colour covers the backdrop: more is calmer.", tint, "glass", "opacity", "tint"),
+		m.row(p, prefGlassEdge, "Highlight", "The fine light and shade on the edges of each glass pane.", edge, "glass", "edge", "border"),
+		m.row(p, prefAmbience, "Ambience", "The backdrop under the glass: a low-poly field tinted toward the theme (Aurora by default), none, or a picture of your own, blurred the same way.",
+			amb, "background", "backdrop", "wallpaper", "aurora", "image"),
+		m.row(p, prefAmbienceDrift, "Drift", "The backdrop's facets move very slowly, at most ten times a second, never while PyxForge is in the background or with Reduce Motion on. Off by default.",
+			drift, "animation", "motion"),
 		kit.NewSettingRow("Preview", "Glass over a sample of code, as the current setting draws it.", newMaterialPreview(s)),
 	}
 }
@@ -152,4 +202,27 @@ func (previewLayout) MinSize([]fyne.CanvasObject) fyne.Size { return fyne.Size{}
 // Strong), as Settings › Appearance does.
 func (s *Shell) SetMaterial(glass bool, step int) {
 	s.setMaterial(glass, min(max(step, 0), len(blurRadii)-1))
+}
+
+// applyGlassLook puts the saved glass intensity and highlight in force and redraws the panes.
+func (s *Shell) applyGlassLook() {
+	loadGlassLook(s.app.Preferences())
+	s.content.Refresh()
+	for _, f := range s.settingsHooks {
+		f()
+	}
+}
+
+// chooseAmbienceImage asks for a picture to use as the backdrop.
+func (s *Shell) chooseAmbienceImage() {
+	d := dialog.NewFileOpen(func(r fyne.URIReadCloser, err error) {
+		if err != nil || r == nil {
+			return
+		}
+		r.Close()
+		s.app.Preferences().SetString(prefAmbienceImage, r.URI().Path())
+		s.backdrop.redraw()
+	}, s.win)
+	d.SetFilter(storage.NewExtensionFileFilter([]string{".png", ".jpg", ".jpeg"}))
+	d.Show()
 }

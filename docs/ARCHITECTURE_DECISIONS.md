@@ -65,10 +65,51 @@ Where things stand is in [`PROJECT_STATE.md`](PROJECT_STATE.md).
 - **Trade-offs.** Text between 50 and 512 MB is in memory whole; (a) would page it.
 - **Revisit when** files over 512 MB need editing as text.
 
-## D26 — reserved for Glass on by default (Phase 9)
+## D26 — Glass on by default, over a low-poly ambience (supersedes D21's opt-in, revises D18)
 
-The owner's prompt calls this decision D22; D22–D25 were taken, so it is D26 and is written in
-Phase 9, when it is built.
+- **Date:** 2026-11-29. **Status:** Done (Phase 9, owner review F10, F12). The owner's prompt
+  calls it D22; D22–D25 were taken.
+- **Problem.** Opt-in glass on floating surfaces only (D21) left the workbench itself flat and
+  plain; the owner wants the material to be PyxForge's look, on by default, without costing text
+  its contrast.
+- **Options.** (a) Keep D21. (b) Glass on every surface over a photograph or gradient. (c) Glass
+  on the docked surfaces over a quiet procedural backdrop, with text on plates.
+- **Selected.** (c).
+  - **Where.** The sidebars, the ribbon, the bottom dock, the header and menu bar, the tab bar
+    and the status bar are panes of tinted glass: their surface colour at the glass intensity
+    (0.55–0.75, default 0.62) with a 1 px highlight on the top and left edges and a 1 px shade on
+    the bottom and right (strength from the Highlight setting). The editor's, the terminal's
+    and the hex view's text sit on a plate of the base colour at 0.88. Floating surfaces keep
+    D21's recipe.
+  - **Behind.** A procedural low-poly field (`internal/ui/ambience`): a jittered grid split into
+    triangles, each the theme's base tinted 26 % toward a preset's two hues and shaded by its
+    tilt, blurred. It is drawn on a worker at a quarter of the window's size, cached, and drawn
+    again 150 ms after the last resize or theme change; the old image is stretched meanwhile.
+    Presets: Aurora (default), Nebula, Dusk, Deep Sea, Ember, Moss, Regolith, Frost, Midnight,
+    None, or a custom image through the same tint, limit and blur. Drift is off by default; on,
+    it redraws at most 10 times a second and stops while the window is in the background or
+    Reduce Motion is on. No image is bundled.
+  - **Contrast.** The field is held within a limit per theme (`ambience.Room`): the furthest a
+    grey can go toward the text before any text colour, on any pane at the weakest tint (0.55),
+    falls under 4.6:1. Facets go three quarters of the way there, at most 24 levels on a dark
+    theme and 40 on a light one; the tint keeps the base's lightness, so the facets' shading is
+    all the light and dark there is. `TestAmbienceKeepsContrast` draws every preset under every
+    theme and checks text on panes and code on the plate against the darkest and lightest pixel.
+    Built themes thicken their floating glass's tint until primary text keeps 4.6:1 over a
+    bright backdrop: 0.62 to 0.82 on dark themes (Nord 0.78, Gruvbox Material and Everforest
+    0.82), 0.72 to 0.78 on light ones. The house themes keep D21's tints.
+  - **Migration.** A config with no material key gets glass; an explicit Flat is kept. The 2.x
+    glass key is still dropped (D21).
+  - **Settings.** Appearance › Material (Flat or Liquid Glass), Blur strength, Glass intensity,
+    Highlight, Ambience, Drift.
+- **Unchanged from D18.** No glows, no neon, no gradient meshes; the field is flat-shaded
+  facets, blurred.
+- **Trade-offs.** On dark themes the facets are a few grey levels apart through the glass: a
+  texture, not a picture. A light theme has more room and shows more. The backdrop costs one
+  window-sized image in memory (a quarter-size one stretched) and a few milliseconds a redraw.
+  Opening a glass float captures the window for its refraction band.
+- **Revisit when** idle CPU with glass exceeds 2 %, or a surface must sit over content the
+  theme does not control.
 
 ## D25 — Forge Notes: research notes inside the project
 
@@ -192,7 +233,8 @@ Phase 9, when it is built.
 ## D21 — Liquid Glass as an opt-in material on floating surfaces (revises D18)
 
 - **Date:** 2026-11-27, contrast rule revised the same day by the owner. **Status:** Done
-  (identity prompt Phase 3); the floating-chrome variant is PLANNED.
+  (identity prompt Phase 3); its opt-in and floating-only scope superseded by D26 (glass on by
+  default, docked surfaces included). The floating recipe and the plate rule stand.
 - **Problem.** The owner wants a distinctive material. D18 removed glass because translucent
   panes under text, with accent glows behind them, looked generic.
 - **Options.** (a) Stay flat. (b) Glass everywhere again. (c) Glass only where things float,
@@ -269,7 +311,8 @@ Phase 9, when it is built.
 ## D18 — Flat visual language: no glass, no glow, no gradients
 
 - **Date:** 2026-11-24. **Status:** Accepted; revised by D21 (glass as an opt-in material on
-  floating surfaces only; the workspace stays flat).
+  floating surfaces only; the workspace stays flat) and by D26 (glass on by default over a
+  low-poly ambience; still no glows, neon or gradient meshes).
 - **Problem.** The owner judged the interface generic and "AI-looking": a workspace backdrop
   with two accent radial gradients (`kit.Backdrop`), translucent panes over it
   (`kit.PaneFill`, glass on by default), blurred translucent overlays, and an Ink & Glass

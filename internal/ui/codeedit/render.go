@@ -100,11 +100,11 @@ func (r *renderer) Refresh() {
 	t := theme.Current()
 	e.highlight()
 	size := e.Size()
-	r.bg.FillColor = t.Surface.Base
+	r.bg.FillColor = theme.Plate(t.Surface.Base) // the text's near-solid plate under glass (D26)
 	r.bg.Resize(size)
 	objs := []fyne.CanvasObject{r.bg}
 	gw := e.gutterWidth()
-	objs = append(objs, rect(t.Surface.Base, 0, 0, gw, size.Height))
+	objs = append(objs, rect(theme.Plate(t.Surface.Base), 0, 0, gw, size.Height))
 	lines := e.VisibleLines(e.top, e.rows+1)
 	sel := e.Selection()
 	_, match, hasMatch := e.MatchBracket(e.Cur)

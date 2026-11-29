@@ -111,7 +111,7 @@ jobs:
 
       - name: Test
         shell: bash
-        run: set -o pipefail; go test -count=1 -json ./... | go run ./tools/testsummary
+        run: set -o pipefail; go test -count=1 -timeout 20m -json ./... | go run ./tools/testsummary
 
       - name: Build the installer and the portable archive
         shell: bash

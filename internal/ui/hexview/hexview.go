@@ -458,7 +458,7 @@ func (r *renderer) Refresh() {
 	v := r.v
 	t := theme.Current()
 	size := v.Size()
-	r.bg.FillColor = t.Surface.Base
+	r.bg.FillColor = theme.Plate(t.Surface.Base)
 	r.bg.Resize(size)
 	objs := []fyne.CanvasObject{r.bg}
 	v.rows = max(int(size.Height/v.cellH), 1)

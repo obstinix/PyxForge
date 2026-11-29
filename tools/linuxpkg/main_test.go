@@ -100,7 +100,8 @@ func TestPackages(t *testing.T) {
 		t.Errorf("program: %+v", h)
 	}
 	for _, p := range []string{"./usr/share/applications/" + appID + ".desktop", "./usr/share/icons/hicolor/256x256/apps/" + appID + ".png",
-		"./usr/share/doc/pyxforge/copyright", "./usr/share/doc/pyxforge/Syne-OFL.txt"} {
+		"./usr/share/doc/pyxforge/copyright", "./usr/share/doc/pyxforge/Inter-OFL.txt",
+		"./usr/share/doc/pyxforge/palette-tokyonight-LICENSE"} {
 		if data[p] == nil {
 			t.Errorf("the package has no %s", p)
 		}

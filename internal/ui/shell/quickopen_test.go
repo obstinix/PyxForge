@@ -20,6 +20,9 @@ func TestQuickOpenListsOffTheUIThread(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+	// Glass captures the window when the palette opens; the test driver does that in software
+	// (about 100 ms) where GL reads the framebuffer. The walk is what is timed here.
+	s.setMaterial(false, 0)
 	start := time.Now()
 	s.QuickOpen()
 	if d := time.Since(start); d > 50*time.Millisecond && !raceEnabled {

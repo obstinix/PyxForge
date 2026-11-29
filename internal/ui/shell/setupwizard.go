@@ -103,7 +103,7 @@ func (s *Shell) openSetupWizard() {
 	head := container.NewVBox(container.NewBorder(nil, nil, w.title, nil, w.count), kit.NewRule(false))
 	foot := container.NewVBox(kit.NewRule(false), container.NewHBox(skip, layout.NewSpacer(), w.back, w.next))
 	content := container.NewBorder(head, foot, nil, nil, scroll)
-	w.d = dialog.NewCustomWithoutButtons("Set Up PyxForge", content, s.win)
+	w.d = newPyxDialog("Set Up PyxForge", content, s.win)
 	w.d.Resize(fyne.NewSize(760, 560))
 	s.presentWithClosed(w.d, func() { w.go_(w.step + 1) }, func() {
 		s.app.Preferences().SetBool(prefSetupDone, true) // closed is dismissed: not again at start-up

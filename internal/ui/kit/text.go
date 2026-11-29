@@ -27,7 +27,7 @@ func NewText(s string, f Face, r Role) *Text {
 	return t
 }
 
-// Title returns an uppercase Syne panel title (DESIGN_SYSTEM.md §7).
+// Title returns an uppercase panel title in the display face, Geist SemiBold (DESIGN_SYSTEM.md §7).
 func Title(s string) *Text {
 	t := NewText(s, Display, Secondary)
 	t.Upper = true

@@ -88,7 +88,7 @@ func (s *Shell) askTrust(dir, action string, commands [][]string, run func()) {
 	})
 	body := container.NewVBox(intro, container.NewPadded(list), note)
 	content := container.NewBorder(nil, container.NewHBox(cancel, trust), nil, nil, body)
-	d = dialog.NewCustomWithoutButtons("Trust "+filepath.Base(dir)+"?", content, s.win)
+	d = newPyxDialog("Trust "+filepath.Base(dir)+"?", content, s.win)
 	d.Resize(fyne.NewSize(560, content.MinSize().Height+80))
 	s.present(d, nil) // Enter does not trust: that takes the button
 	s.lastDialog = d

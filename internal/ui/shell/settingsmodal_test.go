@@ -161,6 +161,7 @@ func TestEverySettingHasARow(t *testing.T) {
 		"prefSetupOffered": "the toolchain offer was made", "prefUpdateLastCheck": "when updates were last checked",
 		"prefBuildPick":     "the build profile chosen in the Build tab",
 		"prefPinnedFolders": "the folders pinned on the Welcome page",
+		"prefAmbienceImage": "the picture chosen under Ambience",
 	}
 	decl := regexp.MustCompile(`(?m)^\s*((?:p|P)ref[A-Za-z]+)\s*=\s*"([^"]+)"`)
 	files, _ := filepath.Glob("*.go")

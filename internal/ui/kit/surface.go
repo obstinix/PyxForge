@@ -15,8 +15,9 @@ type Surface struct {
 	widget.BaseWidget
 	Role    SurfaceRole
 	Content fyne.CanvasObject
-	// Pane marks a pane of the workspace's frame (explorer, panel, bars) rather than the
-	// editor. Both are opaque; the flag is kept for layout code that tells them apart.
+	// Pane marks a pane of the workbench (ribbon, sidebars, dock, header, status bar, editor
+	// area). With the Glass material it is the backdrop seen through a tint of its colour, with a
+	// 1 px highlight on its top and left edges and a shade on its bottom and right (D26).
 	Pane bool
 	// ClearOnGlass leaves the surface unpainted when the Liquid Glass material is chosen, for
 	// a region of a glass surface that shows the glass (the Settings page list).
@@ -39,21 +40,48 @@ func NewSurface(r SurfaceRole, content fyne.CanvasObject) *Surface {
 
 func (s *Surface) CreateRenderer() fyne.WidgetRenderer {
 	r := &surfaceRenderer{s: s, bg: canvas.NewRectangle(nil)}
+	for i := range r.edges {
+		r.edges[i] = canvas.NewRectangle(color.Transparent)
+	}
 	r.Refresh()
 	return r
 }
 
 type surfaceRenderer struct {
-	s  *Surface
-	bg *canvas.Rectangle
+	s     *Surface
+	bg    *canvas.Rectangle
+	edges [4]*canvas.Rectangle // top, left (highlight), bottom, right (shade)
 }
 
 func (r *surfaceRenderer) Refresh() {
-	r.bg.FillColor = r.s.Role.color(theme.Current())
+	t := theme.Current()
+	fill := r.s.Role.color(t)
+	glass := r.s.Pane && theme.GlassOn()
+	if glass {
+		fill = theme.Pane(fill)
+	}
+	r.bg.FillColor = fill
 	if r.s.ClearOnGlass && theme.GlassOn() {
 		r.bg.FillColor = color.Transparent
 	}
 	r.bg.Refresh()
+	h := float64(theme.GlassHighlight())
+	var hi, sh color.NRGBA // transparent unless the pane is glass
+	if glass && h > 0 {
+		hi = alpha(t.Text.Primary, 0.10*h)
+		sh = alpha(color.NRGBA{A: 0xff}, 0.28*h)
+		if t.Polarity == theme.Light {
+			hi = alpha(color.NRGBA{R: 0xff, G: 0xff, B: 0xff, A: 0xff}, 0.70*h)
+			sh = alpha(color.NRGBA{A: 0xff}, 0.08*h)
+		}
+	}
+	for i, e := range r.edges {
+		e.FillColor = hi
+		if i >= 2 {
+			e.FillColor = sh
+		}
+		e.Refresh()
+	}
 	if r.s.Content != nil {
 		r.s.Content.Refresh()
 	}
@@ -61,6 +89,14 @@ func (r *surfaceRenderer) Refresh() {
 
 func (r *surfaceRenderer) Layout(sz fyne.Size) {
 	r.bg.Resize(sz)
+	r.edges[0].Move(fyne.NewPos(0, 0))
+	r.edges[0].Resize(fyne.NewSize(sz.Width, 1))
+	r.edges[1].Move(fyne.NewPos(0, 0))
+	r.edges[1].Resize(fyne.NewSize(1, sz.Height))
+	r.edges[2].Move(fyne.NewPos(0, sz.Height-1))
+	r.edges[2].Resize(fyne.NewSize(sz.Width, 1))
+	r.edges[3].Move(fyne.NewPos(sz.Width-1, 0))
+	r.edges[3].Resize(fyne.NewSize(1, sz.Height))
 	if r.s.Content != nil {
 		r.s.Content.Resize(sz)
 	}
@@ -74,10 +110,11 @@ func (r *surfaceRenderer) MinSize() fyne.Size {
 }
 
 func (r *surfaceRenderer) Objects() []fyne.CanvasObject {
-	if r.s.Content == nil {
-		return []fyne.CanvasObject{r.bg}
+	objs := []fyne.CanvasObject{r.bg}
+	if r.s.Content != nil {
+		objs = append(objs, r.s.Content)
 	}
-	return []fyne.CanvasObject{r.bg, r.s.Content}
+	return append(objs, r.edges[0], r.edges[1], r.edges[2], r.edges[3])
 }
 
 func (r *surfaceRenderer) Destroy() {}
@@ -127,3 +164,8 @@ func (rr *ruleRenderer) MinSize() fyne.Size {
 
 func (rr *ruleRenderer) Objects() []fyne.CanvasObject { return []fyne.CanvasObject{rr.line} }
 func (rr *ruleRenderer) Destroy()                     {}
+
+func alpha(c color.NRGBA, a float64) color.NRGBA {
+	c.A = uint8(a*255 + 0.5)
+	return c
+}

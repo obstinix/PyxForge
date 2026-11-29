@@ -355,7 +355,7 @@ func (s *Shell) sectionHead(p *panel) fyne.CanvasObject {
 		d := fyne.CurrentApp().Driver()
 		s.showMenuAt(s.panelMenu(p), d.AbsolutePositionForObject(h).AddXY(0, h.Size().Height))
 	}))
-	bg := canvas.NewRectangle(theme.Current().Surface.Raised)
+	bg := canvas.NewRectangle(theme.Pane(theme.Current().Surface.Raised))
 	h.box = container.NewVBox(container.NewStack(bg, container.New(layout.NewCustomPaddedLayout(0, 0, theme.Space2, theme.Space1),
 		kit.Row(panelHeaderHeight, row))), kit.NewRule(false))
 	h.ExtendBaseWidget(h)

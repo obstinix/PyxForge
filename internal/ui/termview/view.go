@@ -661,7 +661,7 @@ func (r *renderer) Refresh() {
 	t := theme.Current()
 	size := v.Size()
 	cs := colours{fg: theme.Over(t.Text.Primary, t.Surface.Base), bg: t.Surface.Base, pal: Palette(t)}
-	r.bg.FillColor = cs.bg
+	r.bg.FillColor = theme.Plate(cs.bg) // near-solid under glass: the terminal is text (D26)
 	r.bg.Resize(size)
 	objs := []fyne.CanvasObject{r.bg}
 	if v.screen == nil {

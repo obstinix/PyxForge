@@ -10,7 +10,6 @@ import (
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/container"
-	"fyne.io/fyne/v2/dialog"
 	"fyne.io/fyne/v2/widget"
 	"github.com/obstinix/PyxForge/internal/git"
 	"github.com/obstinix/PyxForge/internal/templates"
@@ -162,7 +161,8 @@ func (s *Shell) cloneAt(remote, dest string) {
 		cancelButton.Disable()
 	}
 	content := container.NewBorder(nil, container.NewCenter(cancelButton), nil, nil, progress)
-	d := dialog.NewCustomWithoutButtons("Cloning repository", content, s.win)
+	d := newPyxDialog("Cloning repository", content, s.win)
+	d.SetCloseable(false) // the clone runs to its end or its error
 	d.Resize(fyne.NewSize(480, 150))
 	s.cloneDialog = d
 	s.presentWithClosed(d, nil, func() {
