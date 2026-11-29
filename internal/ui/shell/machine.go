@@ -60,7 +60,7 @@ type machine struct {
 	starting bool
 	crashed  bool // QEMU last ended on its own with an error, not stopped by the user
 	halting  bool // the user stopped it
-	gen      int // the session; events from older sessions are ignored
+	gen      int  // the session; events from older sessions are ignored
 	views    *machineViews
 
 	// Editor breakpoints in this GDB session: "file:line" (relative to the project) → GDB's
