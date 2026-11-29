@@ -45,6 +45,9 @@ type machine struct {
 	monitor   *widget.Entry
 	gdbInput  *widget.Entry
 	controls  *fyne.Container   // the bar holding the buttons, laid out again as they show and hide
+	resetBtn  *kit.IconButton
+	facts     *fyne.Container // the [qemu] settings (machinepanel.go)
+	reply     *widget.Label   // the QEMU monitor's last reply
 	setupView fyne.CanvasObject // Set Up Machine…, in place of the output while there is no machine
 	prev      *qemu.Instance    // the QEMU last stopped, which a new launch waits for
 
@@ -99,7 +102,8 @@ func (s *Shell) buildMachine() (*container.TabItem, *container.TabItem) {
 	m.pause = kit.NewIconButton(icons.Pause, "Pause", m.togglePause)
 	m.step = kit.NewIconButton(icons.StepForward, "Step instruction (Ctrl+Shift+F11)", m.stepInstruction)
 	m.stop = kit.NewIconButton(icons.Square, "Stop QEMU", m.halt)
-	m.controls = container.NewHBox(m.state, layout.NewSpacer(), m.run, m.debug, m.pause, m.step, m.stop)
+	m.resetBtn = kit.NewIconButton(icons.Refresh, "Reset the Machine", m.reset)
+	m.controls = container.NewHBox(m.state, layout.NewSpacer(), m.run, m.debug, m.pause, m.step, m.resetBtn, m.stop)
 	bar := kit.Row(theme.TabBarHeight, m.controls)
 	top := container.NewVBox(container.New(layout.NewCustomPaddedLayout(0, 0, theme.Space2, theme.Space1), bar), kit.NewRule(false))
 
@@ -110,7 +114,7 @@ func (s *Shell) buildMachine() (*container.TabItem, *container.TabItem) {
 	m.setupView = container.NewVScroll(placeholderAction(icons.CPU, "No machine set up",
 		"Run and Debug in QEMU boot this project from the [qemu] table of "+config.FileName+".",
 		"Set Up Machine…", m.setup))
-	body := container.NewStack(m.qemuOut.Widget(), m.setupView)
+	body := container.NewStack(m.machineSummary(), m.setupView)
 	m.qemuTab = container.NewTabItem("QEMU", container.NewBorder(top, container.NewPadded(m.monitor), nil, nil, body))
 	m.showSetup()
 
@@ -138,6 +142,7 @@ func (m *machine) sync() {
 	show(m.pause, running)
 	show(m.step, running && m.debugOn)
 	show(m.stop, running)
+	show(m.resetBtn, m.inst != nil)
 	if m.paused {
 		m.pause.Icon, m.pause.Label = icons.Play, "Continue (Ctrl+Shift+F5)"
 	} else {
@@ -708,7 +713,9 @@ func (m *machine) runMonitor(line string) {
 			out = err.Error()
 		}
 		m.s.dispatch(func() {
-			m.qemuOut.AddNow(strings.Split(strings.TrimRight(strings.ReplaceAll(out, "\r\n", "\n"), "\n"), "\n")...)
+			text := strings.TrimRight(strings.ReplaceAll(out, "\r\n", "\n"), "\n")
+			m.qemuOut.AddNow(strings.Split(text, "\n")...)
+			m.reply.SetText("(qemu) " + line + "\n" + text)
 		})
 	}()
 }
