@@ -31,6 +31,7 @@ func (s *Shell) captureState() workspace.State {
 	}
 	st.ExplorerWidth, st.DockHeight, st.InspectorWidth = s.bench.explorerW, s.bench.dockH, s.bench.inspectorW
 	st.Breakpoints = keptBreakpoints(s.breakpoints)
+	st.Bookmarks, st.Watch = keptBreakpoints(s.bookmarks), s.watches
 	if s.graphState != nil {
 		st.Graph, _ = json.Marshal(s.graphState)
 	}
@@ -163,6 +164,9 @@ func (s *Shell) restoreState() {
 	}
 	s.explorer.Expand(st.Expanded)
 	s.breakpoints = restoredBreakpoints(st.Breakpoints) // given to the editor when it starts
+	s.bookmarks, s.watches = restoredBreakpoints(st.Bookmarks), st.Watch
+	s.syncBookmarks()
+	s.syncBreakpointList()
 	if len(st.Files) > 0 {
 		s.openFiles(st.Files, st.Active)
 		if len(st.Groups) == len(st.Files) {

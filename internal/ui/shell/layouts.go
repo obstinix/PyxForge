@@ -22,6 +22,7 @@ import (
 
 // buildWorkbenchPanels registers the panels new in Phase 8.
 func (s *Shell) buildWorkbenchPanels() {
+	s.buildWorkbenchExtras()
 	s.layoutList = container.NewVBox()
 	save := kit.NewButtonWithIcon("Save Current Layout…", icons.Save, s.saveLayoutAs)
 	reset := kit.NewButtonWithIcon("Reset Layout", icons.Refresh, s.resetLayout)

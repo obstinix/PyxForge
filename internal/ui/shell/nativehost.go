@@ -208,6 +208,7 @@ func (h *nativeHost) add(buf *textbuf.Buffer, path string, mtime time.Time) *nat
 func (h *nativeHost) edited(d *nativeDoc) {
 	h.title(d)
 	h.syncStatus()
+	h.s.outlineSoon()
 	if f := h.s.forge; f != nil && f.previews[d.path] != nil {
 		f.refreshPreview(d.path) // its Markdown preview follows the text
 	}
@@ -839,6 +840,13 @@ func (h *nativeHost) marks(d *nativeDoc) {
 	// the file, which took a minute on a 100 MB log (owner review F4).
 	t := theme.Current()
 	m := map[int]color.NRGBA{}
+	for _, b := range h.s.bookmarks { // under the breakpoints, which take the line when both are set
+		if d.path != "" && sameFile(b.File, d.path) {
+			for _, l := range b.Lines {
+				m[l-1] = t.Text.Tertiary
+			}
+		}
+	}
 	for _, b := range h.s.breakpoints {
 		if d.path != "" && sameFile(b.File, d.path) {
 			for _, l := range b.Lines {

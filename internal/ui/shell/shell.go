@@ -150,6 +150,20 @@ type Shell struct {
 	ribbonRun    map[string]ribbonEntry
 	restoring    bool // a layout is being applied: panels are placed, their onShow not run
 
+	// Phase 8's panels (workbenchpanels.go).
+	search         *searchPanel
+	outline        *rowList
+	outlineItems   []outlineItem
+	outlineFor     string // the file and version the outline lists
+	outlineTimer   *time.Timer
+	bookmarks      []Breakpoint
+	bookmarkList   *rowList
+	bookmarkRows   []bookmarkRow
+	breakpointList *rowList
+	breakpointRows []bookmarkRow
+	watches        []string
+	watchList      *rowList
+
 	statusBranch, statusEditor *statusItem
 	statusMachine              *statusItem // QEMU's state while it runs
 	statusTheme                *statusAction
@@ -562,6 +576,7 @@ func (s *Shell) buildEditor() fyne.CanvasObject {
 func (s *Shell) syncEditor() {
 	s.explorer.SetActive(s.activeFile())
 	s.graphs.syncLocal() // the Local Graph follows the active file
+	s.syncOutline()      // and so does the Outline
 	if len(s.allTabs()) == 0 {
 		s.editorPane.Hide()
 		s.editorEmpty.Show()
