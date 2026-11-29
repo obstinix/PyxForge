@@ -7,22 +7,12 @@ import (
 	"fyne.io/fyne/v2/canvas"
 	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/driver/desktop"
-	"fyne.io/fyne/v2/layout"
 	fynetheme "fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
 	"github.com/obstinix/PyxForge/internal/ui/icons"
 	"github.com/obstinix/PyxForge/internal/ui/kit"
 	"github.com/obstinix/PyxForge/internal/ui/theme"
 )
-
-// header is a panel title row on the tab-bar grid: a title and optional actions.
-func header(title string, actions ...fyne.CanvasObject) fyne.CanvasObject {
-	row := container.NewHBox(kit.Title(title), layout.NewSpacer())
-	for _, a := range actions {
-		row.Add(a)
-	}
-	return container.NewVBox(kit.Row(theme.TabBarHeight, row), kit.NewRule(false))
-}
 
 // placeholder is an empty state: a low-poly medallion with the panel's icon (Phase 9), what is
 // missing, and what would fill it.

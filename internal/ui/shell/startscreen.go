@@ -82,11 +82,13 @@ func ReopenFolder(a fyne.App) string {
 	if !p.Bool(prefReopenLast) {
 		return ""
 	}
-	for _, d := range p.StringList(prefRecentFolders) {
-		if fi, err := os.Stat(d); err == nil && fi.IsDir() {
-			return d
-		}
-		break // only the last one: an older one was not what the user left
+	recent := p.StringList(prefRecentFolders)
+	if len(recent) == 0 {
+		return ""
+	}
+	// Only the last one: an older one was not what the user left.
+	if fi, err := os.Stat(recent[0]); err == nil && fi.IsDir() {
+		return recent[0]
 	}
 	return ""
 }
