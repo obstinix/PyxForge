@@ -56,7 +56,9 @@ func TestLargeFiles(t *testing.T) {
 	}{
 		{log, 1500 * time.Millisecond, 160 << 20},
 		{line, 300 * time.Millisecond, 24 << 20},
-		{bin, 200 * time.Millisecond, 8 << 20},
+		// The hex panel's fields and fonts cost about 14 MB once, whatever the file's size;
+		// paging through 4 GB adds about 1 MB (hexview.TestFourGigabytesScroll).
+		{bin, 200 * time.Millisecond, 24 << 20},
 	} {
 		// The first open of a file just written waits for the virus scanner (4.6 s for the
 		// JSON file under Windows Defender): that is not PyxForge's time, so it is spent first.

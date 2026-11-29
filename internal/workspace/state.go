@@ -37,6 +37,24 @@ type State struct {
 	// The Graph view's settings and its saved views (presets), as the view stores them.
 	Graph        json.RawMessage            `json:"graph,omitempty"`
 	GraphPresets map[string]json.RawMessage `json:"graphPresets,omitempty"`
+	// Where the workbench's panels are (Phase 8), and the layouts saved by name.
+	Layout  *Layout           `json:"layout,omitempty"`
+	Layouts map[string]Layout `json:"layouts,omitempty"`
+}
+
+// Layout is where the workbench's panels are: each area's panels in order, the one showing in
+// the left sidebar and the bottom dock, the right sidebar's open sections, whether each area
+// is shown, and the sizes dragged to (0 for the default).
+type Layout struct {
+	Areas        map[string][]string `json:"areas"`            // "left", "right", "bottom": panel IDs
+	Active       map[string]string   `json:"active,omitempty"` // by area
+	Open         []string            `json:"open,omitempty"`   // right-sidebar sections open
+	Left         *bool               `json:"left,omitempty"`
+	Right        *bool               `json:"right,omitempty"`
+	Bottom       *bool               `json:"bottom,omitempty"`
+	LeftWidth    float32             `json:"leftWidth,omitempty"`
+	RightWidth   float32             `json:"rightWidth,omitempty"`
+	BottomHeight float32             `json:"bottomHeight,omitempty"`
 }
 
 // Breakpoint is one file's breakpoints.

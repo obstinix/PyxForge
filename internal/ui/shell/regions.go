@@ -1,6 +1,8 @@
 package shell
 
 import (
+	"slices"
+
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/widget"
@@ -114,12 +116,6 @@ func (s *Shell) showDockTab(i int) {
 	s.FocusPanel()
 }
 
-// showInspectorTab opens the inspector on one of its tabs.
-func (s *Shell) showInspectorTab(i int) {
-	s.inspectorTabs.SelectIndex(i)
-	s.FocusInspector()
-}
-
 // cycleTab moves to the next (step 1) or previous (step -1) tab of the active region, wrapping.
 // The explorer has no tabs, so there it cycles the editor's.
 func (s *Shell) cycleTab(step int) {
@@ -127,8 +123,18 @@ func (s *Shell) cycleTab(step int) {
 	switch s.active {
 	case regionPanel:
 		s.dock.SelectIndex(next(s.dock.SelectedIndex(), len(s.dock.Items)))
-	case regionInspector:
-		s.inspectorTabs.SelectIndex(next(s.inspectorTabs.SelectedIndex(), len(s.inspectorTabs.Items)))
+	case regionInspector: // the right sidebar's sections: open the next one alone
+		a := s.areas[areaRight]
+		if ps := a.panels; len(ps) > 0 {
+			cur := slices.Index(ps, a.active)
+			if cur < 0 {
+				cur = -step // the first (or, going back, the last) is next
+			}
+			for _, p := range ps {
+				p.open = false
+			}
+			a.show(ps[next(cur, len(ps))])
+		}
 	default:
 		if n := len(s.editors.Items); n > 0 {
 			s.editors.SelectIndex(next(s.editors.SelectedIndex(), n))

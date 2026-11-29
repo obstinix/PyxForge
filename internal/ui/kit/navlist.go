@@ -3,6 +3,7 @@ package kit
 import (
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/canvas"
+	"fyne.io/fyne/v2/driver/desktop"
 	"fyne.io/fyne/v2/widget"
 	"github.com/obstinix/PyxForge/internal/ui/icons"
 	"github.com/obstinix/PyxForge/internal/ui/theme"
@@ -27,10 +28,60 @@ type NavList struct {
 	widget.BaseWidget
 	Items      []NavItem
 	OnSelected func(id string)
+	// Compact draws icons only, each with its label as a tooltip beside it, and no headings
+	// but a rule in their place: the workbench's ribbon when collapsed.
+	Compact bool
 
 	selected, cursor int
 	hovered          int
 	focused          bool
+	r                *navListRenderer
+}
+
+var _ desktop.Hoverable = (*NavList)(nil)
+
+// Mark shows id as selected without reporting it: the list follows a choice made elsewhere.
+// "" marks nothing.
+func (l *NavList) Mark(id string) {
+	l.selected = -1
+	for i, it := range l.Items {
+		if it.ID == id && id != "" && !it.Heading {
+			l.selected = i
+		}
+	}
+	l.Refresh()
+}
+
+// MouseIn implements desktop.Hoverable.
+func (l *NavList) MouseIn(e *desktop.MouseEvent) { l.MouseMoved(e) }
+
+// MouseMoved washes the row under the pointer and, compact, shows its label.
+func (l *NavList) MouseMoved(e *desktop.MouseEvent) {
+	i := l.rowAt(e.Position.Y)
+	if i == l.hovered {
+		return
+	}
+	l.hovered = i
+	l.Refresh()
+	if r := l.r; r != nil && l.Compact {
+		for _, row := range r.rows {
+			if row.icon != nil {
+				Unhover(row.icon)
+			}
+		}
+		if i >= 0 && r.rows[i].icon != nil {
+			HoverBeside(r.rows[i].icon, l.Items[i].Label)
+		}
+	}
+}
+
+// MouseOut implements desktop.Hoverable.
+func (l *NavList) MouseOut() {
+	if r := l.r; r != nil && l.hovered >= 0 && l.hovered < len(r.rows) && r.rows[l.hovered].icon != nil {
+		Unhover(r.rows[l.hovered].icon)
+	}
+	l.hovered = -1
+	l.Refresh()
 }
 
 var (
@@ -131,6 +182,7 @@ func (l *NavList) CreateRenderer() fyne.WidgetRenderer {
 		}
 		r.rows = append(r.rows, row)
 	}
+	l.r = r
 	r.Refresh()
 	return r
 }
@@ -153,7 +205,7 @@ func (r *navListRenderer) Refresh() {
 	r.fill.StrokeColor, r.fill.StrokeWidth = t.Border.Hairline, 1
 	r.fill.Hidden = l.selected < 0
 	r.wash.FillColor, r.wash.CornerRadius = t.State.Hover, theme.RadiusControl
-	r.wash.Hidden = !(l.focused && l.cursor != l.selected)
+	r.wash.Hidden = !(l.focused && l.cursor != l.selected) && !(l.hovered >= 0 && l.hovered != l.selected)
 	styleRing(r.ring, t)
 	r.ring.Hidden = !l.focused
 	for i, row := range r.rows {
@@ -193,11 +245,27 @@ func (r *navListRenderer) Layout(s fyne.Size) {
 		rect.Resize(fyne.NewSize(s.Width, navRowHeight-4))
 	}
 	at(r.fill, r.l.selected)
-	at(r.wash, r.l.cursor)
+	washAt := r.l.cursor
+	if !r.l.focused && r.l.hovered >= 0 {
+		washAt = r.l.hovered
+	}
+	at(r.wash, washAt)
 	at(r.ring, r.l.cursor)
 	for i, row := range r.rows {
 		y := float32(i) * navRowHeight
 		x := theme.Space3
+		if r.l.Compact {
+			row.label.Hide()
+			if r.l.Items[i].Heading {
+				continue
+			}
+			if row.icon != nil {
+				row.icon.Move(fyne.NewPos((s.Width-theme.IconSize)/2, y+(navRowHeight-theme.IconSize)/2))
+				row.icon.Resize(fyne.NewSquareSize(theme.IconSize))
+			}
+			continue
+		}
+		row.label.Show()
 		if row.icon != nil {
 			row.icon.Move(fyne.NewPos(x, y+(navRowHeight-theme.IconSize)/2))
 			row.icon.Resize(fyne.NewSquareSize(theme.IconSize))
@@ -216,6 +284,9 @@ func (r *navListRenderer) Layout(s fyne.Size) {
 }
 
 func (r *navListRenderer) MinSize() fyne.Size {
+	if r.l.Compact {
+		return fyne.NewSize(theme.IconSize+2*theme.Space3, float32(len(r.rows))*navRowHeight)
+	}
 	w := float32(0)
 	for _, row := range r.rows {
 		w = max(w, row.label.MinSize().Width+theme.IconSize+3*theme.Space3)

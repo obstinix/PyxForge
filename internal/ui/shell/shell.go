@@ -81,6 +81,8 @@ type Shell struct {
 	forge           *notesHost // Forge Notes (noteshost.go)
 	graphState      *graphview.Settings
 	graphPresetsRaw map[string]json.RawMessage
+	layouts         map[string]workspace.Layout // saved layouts (layouts.go)
+	layoutList      *fyne.Container             // the Layouts panel's list
 	// termProblems are what Send to Problems took from terminal blocks, by command.
 	termProblems map[string][]problem
 	// noBlocksNoted: the cmd.exe note about command blocks was dismissed.
@@ -98,8 +100,7 @@ type Shell struct {
 	updates     *updater                                                            // Check for Updates, while it is open
 	// startInstaller starts a downloaded update's installer; nil means os/exec. Tests replace it.
 	startInstaller func(path string) error
-	machineTabs    []*container.TabItem // QEMU, GDB, Snapshots: in the panel for projects that use them
-	machineShown   bool
+	machineShown   bool // the machine's panels are in their areas (machinetools.go)
 
 	// settingsHooks refresh the open Settings view after an appearance change. They are
 	// rebuilt with the view, so reopening Settings never keeps the old view's widgets alive.
@@ -132,17 +133,26 @@ type Shell struct {
 	settingsUI  *settingsModal                // Settings while it is open (settingsmodal.go)
 	themeCards  []*themeCard
 
-	dock          *kit.Tabs
-	logLines      []string
-	logList       *logList
-	logFrame      *kit.FocusFrame
-	logTab        *container.TabItem
-	inspectorTabs *kit.Tabs
+	dock     *kit.Tabs
+	logLines []string
+	logList  *logList
+	logFrame *kit.FocusFrame
+	logTab   *container.TabItem
 
-	railExplorer, railInspector, railDock *kit.IconButton
-	statusBranch, statusEditor            *statusItem
-	statusMachine                         *statusItem // QEMU's state while it runs
-	statusTheme                           *statusAction
+	// The panels and the three areas they sit in (dockpanels.go), and the ribbon (ribbon.go).
+	panels       map[string]*panel
+	panelOrder   []string
+	areas        [areaCount]*area
+	ribbon       fyne.CanvasObject
+	ribbonTop    *kit.NavList
+	ribbonFoot   *kit.NavList
+	ribbonToggle *kit.IconButton
+	ribbonRun    map[string]ribbonEntry
+	restoring    bool // a layout is being applied: panels are placed, their onShow not run
+
+	statusBranch, statusEditor *statusItem
+	statusMachine              *statusItem // QEMU's state while it runs
+	statusTheme                *statusAction
 
 	// The editor (D16), started on the first open.
 	nat           *nativeHost // the editor (D16)
@@ -474,8 +484,16 @@ func (s *Shell) build() *fyne.Container {
 		}
 	}
 
-	inspector := s.buildInspector()
-	s.bench = &workbench{explorerOn: true, dockOn: true, inspectorOn: s.machineProject(), inspector: inspector}
+	s.panels = map[string]*panel{}
+	for a := areaID(0); a < areaCount; a++ {
+		s.areas[a] = newArea(s, a)
+	}
+	reload := headerButton(icons.Refresh, "Reload Explorer", s.explorer.Reload)
+	s.registerPanel(&panel{id: "explorer", group: "Workspace", icon: icons.FolderTree, home: areaLeft,
+		item: container.NewTabItem("Explorer", s.explorerFrame), actions: []fyne.CanvasObject{reload}}, false)
+	inspector := s.areas[areaRight].box.(*sidePanel)
+	s.bench = &workbench{explorerOn: true, dockOn: true, inspectorOn: s.machineProject(), inspector: inspector,
+		empty: func(a areaID) bool { return len(s.areas[a].panels) == 0 }}
 	// Below the breakpoint the inspector collapses; if that was automatic, it comes back when
 	// the window widens again. Fyne lays out at transient sizes during start-up, so a one-way
 	// collapse would lose the inspector at full size. An explicit toggle always wins.
@@ -492,16 +510,15 @@ func (s *Shell) build() *fyne.Container {
 		s.syncRail()
 	}
 
-	reload := kit.NewIconButton(icons.Refresh, "Reload Explorer", s.explorer.Reload)
-	reload.Side = 24
 	objs := make([]fyne.CanvasObject, objCount)
-	objs[objRail] = s.buildRail()
 	objs[objRailRule] = kit.NewRule(true)
-	objs[objExplorer] = kit.NewPane(kit.Base,
-		container.NewBorder(header("Explorer", reload), nil, nil, nil, s.explorerFrame))
+	objs[objExplorer] = s.areas[areaLeft].box
 	objs[objEditor] = s.buildEditor()
+	s.buildInspector() // the machine views first: the machine reports to them
 	objs[objDock] = s.buildDock()
+	s.buildWorkbenchPanels()
 	objs[objInspector] = inspector
+	objs[objRail] = s.buildRibbon()
 	// Dragging a sash resizes its panel; a double click gives it its default size back.
 	sash := func(vertical bool, resize func(d float32), reset func()) *kit.Sash {
 		sh := kit.NewSash(vertical, func(d float32) { resize(d); s.layoutOnly() })
@@ -523,32 +540,8 @@ func (s *Shell) build() *fyne.Container {
 	return container.New(s.bench, objs...)
 }
 
-func (s *Shell) buildRail() fyne.CanvasObject {
-	btn := func(n icons.Name, label string, run func()) *kit.IconButton {
-		b := kit.NewIconButton(n, label, run)
-		b.Side, b.IconSize = 40, theme.IconSizeLarge
-		return b
-	}
-	s.railExplorer = btn(icons.FolderTree, "Explorer", s.ToggleExplorer)
-	s.railInspector = btn(icons.CPU, "Inspector", s.ToggleInspector)
-	s.railDock = btn(icons.PanelBottom, "Panel", s.ToggleDock)
-	for _, b := range []*kit.IconButton{s.railExplorer, s.railInspector, s.railDock} {
-		b.Marker = kit.LeadingMarker
-	}
-	s.syncRail()
-	top := container.NewVBox(s.railExplorer, btn(icons.Search, "Go to File", s.QuickOpen),
-		btn(icons.Network, "Graph View", s.openGraph), s.railInspector, s.railDock)
-	bottom := container.NewVBox(btn(icons.Settings, "Settings", s.OpenSettings))
-	pad := layout.NewCustomPaddedLayout(theme.Space1, theme.Space1, 0, 0)
-	return kit.NewPane(kit.Raised, container.NewBorder(
-		container.New(pad, top), container.New(pad, bottom), nil, nil))
-}
-
-func (s *Shell) syncRail() {
-	s.railExplorer.SetSelected(s.bench.explorerOn)
-	s.railInspector.SetSelected(s.bench.inspectorOn)
-	s.railDock.SetSelected(s.bench.dockOn)
-}
+// syncRail marks the ribbon's entry for the left sidebar's panel.
+func (s *Shell) syncRail() { s.ribbonMark() }
 
 func (s *Shell) buildEditor() fyne.CanvasObject {
 	g := s.newGroup()
@@ -749,59 +742,60 @@ func (s *Shell) buildDock() fyne.CanvasObject {
 	s.logList.ExtendBaseWidget(s.logList)
 	s.logFrame = kit.NewFocusFrame(s.logList)
 	s.logTab = container.NewTabItem("Log", s.logFrame)
-	qemuTab, gdbTab := s.buildMachine()
-	s.machineTabs = []*container.TabItem{qemuTab, gdbTab, s.buildSnapshots()}
-	s.dock = kit.NewTabs(
-		s.buildTerminal(),
-		s.buildBuildPanel(),
-		s.buildProblems(),
-		s.buildGitPanel(),
-		s.logTab,
-	)
+	qemuTab, _ := s.buildMachine() // GDB's console is a terminal session (Phase 4); no tab of its own
+	qemuTab.Text = "Machine"
+	snaps := s.buildSnapshots()
+	bottom := func(id string, icon icons.Name, group string, it *container.TabItem, onShow func(), parked bool) {
+		s.registerPanel(&panel{id: id, icon: icon, group: group, home: areaBottom, item: it, onShow: onShow, parked: parked}, parked)
+	}
+	bottom("terminal", icons.Terminal, "", s.buildTerminal(), func() { s.term.start(); s.term.focus() }, false)
+	bottom("build", icons.Hammer, "Build & Run", s.buildBuildPanel(), func() {
+		if !s.buildp.running {
+			s.buildp.reload()
+		}
+	}, false)
+	bottom("problems", icons.TriangleAlert, "Build & Run", s.buildProblems(), nil, false)
+	bottom("git", icons.GitBranch, "Workspace", s.buildGitPanel(), func() { s.gitp.refresh() }, false)
+	bottom("machine", icons.Server, "Build & Run", qemuTab, nil, true)
+	bottom("snapshots", icons.Camera, "Build & Run", snaps, func() { s.snaps.refresh() }, true)
+	bottom("log", icons.List, "", s.logTab, nil, false)
+	s.dock = s.areas[areaBottom].tabs
 	if s.machineProject() { // machinetools.go: an editor first, machine tools where a project uses them
 		s.showMachineTools()
 	}
-	s.dock.OnSelected = func(it *container.TabItem) {
-		s.activate(regionPanel)
-		switch it {
-		case s.term.tab:
-			s.term.start()
-			s.term.focus()
-		case s.buildp.tab:
-			if !s.buildp.running {
-				s.buildp.reload()
-			}
-		case s.gitp.tab:
-			s.gitp.refresh()
-		case s.snaps.tab:
-			s.snaps.refresh()
-		}
-	}
-	return kit.NewPane(kit.Sunken,
-		newRegionArea(s.regionTabs(regionPanel, s.dock), func() { s.activate(regionPanel) }))
+	s.dock.SelectIndex(0)
+	return s.areas[areaBottom].box
 }
 
-func (s *Shell) buildInspector() *sidePanel {
-	s.inspectorTabs = kit.NewTabs(append(s.buildMachineViews(), s.buildLocalGraph(), s.buildBacklinks())...)
-	s.inspectorTabs.OnSelected = func(it *container.TabItem) {
-		s.activate(regionInspector)
-		if it == s.graphs.localTab {
-			s.graphs.localFor = ""
-			s.graphs.syncLocal()
-		}
-		if it == s.forge.backTab {
-			s.forge.backFor = ""
-			s.forge.syncBacklinks()
-		}
-		if (it.Text == "Hex" || it.Text == "Map" || it.Text == "Disasm") && !s.mach.paused {
+// buildInspector registers the panels that were the Inspector's tabs (owner review F8): each
+// machine view its own panel, stacked in the right sidebar, with the Local Graph and Backlinks.
+func (s *Shell) buildInspector() {
+	views := s.buildMachineViews()
+	right := func(id, title string, icon icons.Name, group string, it *container.TabItem, onShow func(), parked, open bool) {
+		it.Text = title
+		s.registerPanel(&panel{id: id, icon: icon, group: group, home: areaRight, item: it, onShow: onShow,
+			parked: parked, open: open, openByDefault: open}, parked)
+	}
+	image := func() {
+		if !s.mach.paused {
 			s.mviews.loadImage() // the image may have been rebuilt since
 		}
 	}
-	hide := kit.NewIconButton(icons.X, "Hide Inspector", s.ToggleInspector)
-	hide.Side = 24
-	body := container.NewBorder(header("Inspector", hide), nil, nil, nil,
-		s.regionTabs(regionInspector, s.inspectorTabs))
-	return newSidePanel(newRegionArea(body, func() { s.activate(regionInspector) }))
+	right("registers", "Registers", icons.CPU, "Debug", views[0], nil, true, true)
+	right("flags", "Flags", icons.Flag, "Debug", views[1], nil, true, false)
+	right("memory", "Memory", icons.MemoryStick, "Debug", views[5], nil, true, true)
+	right("hex", "Image Bytes", icons.Binary, "Debug", views[2], image, true, false)
+	right("map", "Boot-sector Map", icons.Hash, "Debug", views[3], image, true, false)
+	right("disasm", "Disassembly", icons.List, "Debug", views[4], image, true, false)
+	right("stack", "Call Stack", icons.ListTree, "Debug", views[6], nil, true, false)
+	right("localGraph", "Local Graph", icons.Network, "Views", s.buildLocalGraph(), func() {
+		s.graphs.localFor = ""
+		s.graphs.syncLocal()
+	}, false, false)
+	right("backlinks", "Backlinks", icons.FileText, "Workspace", s.buildBacklinks(), func() {
+		s.forge.backFor = ""
+		s.forge.syncBacklinks()
+	}, false, false)
 }
 
 func (s *Shell) buildStatus() fyne.CanvasObject {
@@ -915,7 +909,9 @@ func (s *Shell) afterToggle(shown bool, r region) {
 
 func (s *Shell) relayout() {
 	s.syncRail()
-	s.content.Refresh()
+	if s.content != nil { // nil while the window is being built
+		s.content.Refresh()
+	}
 }
 
 // layoutOnly places the panels again without refreshing their content, for a sash drag.

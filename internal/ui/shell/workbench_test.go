@@ -1,0 +1,114 @@
+package shell
+
+import (
+	"testing"
+
+	"fyne.io/fyne/v2/test"
+
+	"github.com/obstinix/PyxForge/internal/workspace"
+)
+
+// TestRibbonHasNoDeadEntries walks every ribbon entry: each opens a working panel, or runs
+// what it names (owner review gate 8).
+func TestRibbonHasNoDeadEntries(t *testing.T) {
+	root := t.TempDir()
+	machineToml(t, root)
+	q := make(queue, 1024)
+	s := NewWithOptions(test.NewTempApp(t), root, Options{Editor: true, Dispatch: q.post})
+	noToastExpiry(s)
+	t.Cleanup(func() { s.stopEditor(); s.term.stop() })
+	entries := s.ribbonEntries()
+	if len(entries) < 10 {
+		t.Fatalf("only %d ribbon entries", len(entries))
+	}
+	for _, e := range entries {
+		switch {
+		case e.panel != "":
+			if s.panelShown(e.panel) && s.panels[e.panel].where.id == areaLeft {
+				s.ToggleExplorer() // a second click would hide it: start hidden
+			}
+			s.ribbonPick(e.id)
+			if !s.panelShown(e.panel) {
+				t.Errorf("ribbon %q did not show the %s panel", e.label, e.panel)
+			}
+			if c := s.panels[e.panel].item.Content; c == nil {
+				t.Errorf("ribbon %q shows a panel with nothing in it", e.label)
+			}
+		case e.run == nil:
+			t.Errorf("ribbon %q neither shows a panel nor runs anything", e.label)
+		}
+	}
+	// The actions: the Graph opens its tab, Dev Log a note, Settings the Settings window.
+	before := len(s.allTabs())
+	s.ribbonPick("graph")
+	if len(s.allTabs()) != before+1 {
+		t.Error("the Graph entry opened no tab")
+	}
+	s.ribbonPick("settings")
+	if s.settingsUI == nil {
+		t.Error("the Settings entry did not open Settings")
+	}
+}
+
+// TestPanelsMoveAndPersist: a panel moved to another area stays there in the next session,
+// and a saved layout survives a restart; Reset Layout puts everything home.
+func TestPanelsMoveAndPersist(t *testing.T) {
+	a := test.NewTempApp(t)
+	root := t.TempDir()
+	store := &workspace.StateStore{Dir: t.TempDir()}
+	s := NewWithOptions(a, root, Options{State: store})
+	noToastExpiry(s)
+	s.movePanel("problems", areaRight)
+	if p := s.panels["problems"]; p.where == nil || p.where.id != areaRight || !s.panelShown("problems") {
+		t.Fatal("Problems did not move to the right sidebar")
+	}
+	if !s.Commands().Run("panel.git.to.left") || s.panels["git"].where.id != areaLeft || !s.panelShown("git") {
+		t.Fatal("Move Git to the Left Sidebar did not")
+	}
+	s.saveLayout("review")
+	s.resetLayout()
+	if s.panels["problems"].where.id != areaBottom || s.panels["git"].where.id != areaBottom {
+		t.Fatal("Reset Layout left panels away from home")
+	}
+	s.useLayout("review")
+	if s.panels["problems"].where.id != areaRight {
+		t.Fatal("the saved layout did not put Problems back on the right")
+	}
+	s.saveState()
+
+	r := NewWithOptions(a, root, Options{State: store})
+	noToastExpiry(r)
+	if p := r.panels["problems"]; p.where == nil || p.where.id != areaRight {
+		t.Fatalf("after a restart Problems is in %v", p.where)
+	}
+	if _, ok := r.savedLayouts()["review"]; !ok {
+		t.Fatal("the saved layout did not survive a restart")
+	}
+	r.hidePanel("problems")
+	if r.panels["problems"].where != nil || r.panelShown("problems") {
+		t.Fatal("Hide left the panel in place")
+	}
+	r.Commands().Run("panel.problems")
+	if !r.panelShown("problems") {
+		t.Fatal("Show Problems did not bring a hidden panel back")
+	}
+}
+
+// TestDragPanelToAnotherArea: a panel's tab dragged off its row and let go over another area
+// moves there; let go over its own, it stays.
+func TestDragPanelToAnotherArea(t *testing.T) {
+	s, _ := newTestShell(t)
+	p := s.panels["log"]
+	s.dragPanel(p, s.areaCentre(areaBottom), true)
+	if p.where.id != areaBottom {
+		t.Fatal("a drop on its own area moved it")
+	}
+	s.dragPanel(p, s.areaCentre(areaLeft), false)
+	if s.ghost == nil || !s.ghost.Visible() {
+		t.Fatal("no label while dragging a panel")
+	}
+	s.dragPanel(p, s.areaCentre(areaLeft), true)
+	if p.where.id != areaLeft || s.ghost.Visible() {
+		t.Fatalf("the drop left Log in %v", p.where.id)
+	}
+}

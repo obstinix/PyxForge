@@ -120,14 +120,14 @@ func TestKeyboardPolicy(t *testing.T) {
 func TestTogglesAndRail(t *testing.T) {
 	s, _ := newTestShell(t)
 	s.ToggleExplorer()
-	if s.bench.explorerOn || s.railExplorer.Selected {
+	if s.bench.explorerOn || s.ribbonTop.Selected() == "explorer" {
 		t.Error("explorer still on after toggle")
 	}
-	if !s.Commands().Run("view.explorer") || !s.bench.explorerOn || !s.railExplorer.Selected {
+	if !s.Commands().Run("view.explorer") || !s.bench.explorerOn || s.ribbonTop.Selected() != "explorer" {
 		t.Error("explorer command did not toggle it back")
 	}
 	s.ToggleDock()
-	if s.bench.dockOn || s.railDock.Selected {
+	if s.bench.dockOn {
 		t.Error("dock still on")
 	}
 }
@@ -148,7 +148,7 @@ func TestInspectorFloatsWhenNarrow(t *testing.T) {
 		t.Error("inspector docked at 1024 px")
 	}
 	// Narrowing collapses it; reopening shows it floating over the editor.
-	if s.bench.inspectorOn || s.railInspector.Selected {
+	if s.bench.inspectorOn {
 		t.Error("inspector did not collapse when the window narrowed")
 	}
 	// Widening restores an automatically collapsed inspector, docked.
@@ -237,6 +237,12 @@ func TestAccentFollowsTheActiveRegion(t *testing.T) {
 	}
 	only := func(want region) {
 		t.Helper()
+		if want == regionInspector { // the right sidebar's sections have headers, not a tab bar
+			if got := accented(); len(got) != 0 || s.active != want {
+				t.Errorf("accented %v, active %v; want none, active %v", got, s.active, want)
+			}
+			return
+		}
 		if got := accented(); len(got) != 1 || got[0] != want || s.active != want {
 			t.Errorf("accented %v, active %v; want only %v", got, s.active, want)
 		}
@@ -275,13 +281,14 @@ func TestAccentFollowsTheActiveRegion(t *testing.T) {
 	s.Commands().Run("inspector.hex")
 	only(regionInspector)
 	s.Commands().Run("view.nextTab")
-	if got := s.inspectorTabs.Selected().Text; got != "Map" { // Registers, Flags, Hex, Map, Disasm, Memory
-		t.Errorf("Next Tab in the inspector selected %q", got)
+	// The right sidebar's sections: Registers, Flags, Memory, Image Bytes, Map, Disassembly…
+	if !s.panelShown("map") || s.panelShown("hex") {
+		t.Errorf("Next Tab in the right sidebar did not open the Map alone")
 	}
 	s.Commands().Run("view.previousTab")
 	s.Commands().Run("view.previousTab")
-	if got := s.inspectorTabs.Selected().Text; got != "Flags" {
-		t.Errorf("Previous Tab twice selected %q", got)
+	if !s.panelShown("memory") || s.panelShown("map") {
+		t.Errorf("Previous Tab twice did not open Memory alone")
 	}
 	s.ToggleInspector()
 	only(regionEditor)
@@ -327,7 +334,7 @@ func TestKeyboardReachesEveryControl(t *testing.T) {
 	if accents != len(theme.Accents) || s.Selection().AccentID != theme.Amber.ID {
 		t.Errorf("Tab reached %d accent cards; Enter on Amber gave %q", accents, s.Selection().AccentID)
 	}
-	if seen[s.statusTheme] || seen[s.railExplorer] {
+	if seen[s.statusTheme] || seen[s.ribbonTop] {
 		t.Error("Tab left the Settings modal for the workspace behind it")
 	}
 	s.closeSettings()
@@ -338,7 +345,7 @@ func TestKeyboardReachesEveryControl(t *testing.T) {
 		c.FocusNext()
 		seen[c.Focused()] = true
 	}
-	if !seen[s.statusTheme] || !seen[s.railExplorer] {
+	if !seen[s.statusTheme] || !seen[s.ribbonTop] {
 		t.Error("Tab never reaches the status-bar theme item or the rail")
 	}
 	c.Focus(s.statusTheme)

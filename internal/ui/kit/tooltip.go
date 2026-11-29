@@ -26,8 +26,9 @@ type Tooltips struct {
 	Dispatch func(func())
 	Delay    time.Duration
 
-	mu    sync.Mutex
-	owner fyne.CanvasObject // the control whose tooltip is pending or showing
+	mu     sync.Mutex
+	owner  fyne.CanvasObject // the control whose tooltip is pending or showing
+	beside bool              // the pending tooltip goes to the right of its control
 }
 
 // active is the window's tooltips, used by the controls that have one.
@@ -60,6 +61,14 @@ func (t *Tooltips) Text() string {
 // an empty label, nothing shows.
 func Hover(o fyne.CanvasObject, label string) {
 	if active != nil && label != "" {
+		active.hover(o, label)
+	}
+}
+
+// HoverBeside is Hover with the tooltip to the right of o, for a narrow column of icons.
+func HoverBeside(o fyne.CanvasObject, label string) {
+	if active != nil && label != "" {
+		active.beside = true
 		active.hover(o, label)
 	}
 }
@@ -118,6 +127,10 @@ func (t *Tooltips) show(o fyne.CanvasObject, label string) {
 	y := at.Y + o.Size().Height + theme.Space1
 	if y+size.Height > t.layer.Size().Height { // no room below: above
 		y = at.Y - size.Height - theme.Space1
+	}
+	if t.beside {
+		t.beside = false
+		x, y = at.X+o.Size().Width+theme.Space2, at.Y+(o.Size().Height-size.Height)/2
 	}
 	t.tip.Move(fyne.NewPos(max(x, 0), max(y, 0)))
 	t.tip.Resize(size)

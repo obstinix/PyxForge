@@ -38,6 +38,13 @@ type Tabs struct {
 	OnContextMenu func(item *container.TabItem, at fyne.Position)
 	// OnMoved runs after a drag moved a tab to another place.
 	OnMoved func(*container.TabItem)
+	// OnDragOut runs while a tab is dragged with the pointer off the tab row (more than half a
+	// row above or below it), with the pointer's absolute position, and once more with done
+	// set when it is let go there: to move the tab somewhere else (another editor group, another
+	// panel area). Within the row a drag reorders, as before.
+	OnDragOut func(item *container.TabItem, at fyne.Position, done bool)
+	// Trailing sits at the right end of the tab row: a panel's actions, an overflow menu.
+	Trailing fyne.CanvasObject
 
 	closable bool
 	accent   bool
@@ -303,8 +310,14 @@ func (r *tabsRenderer) barHeight() float32 { return r.row.MinSize().Height }
 func (r *tabsRenderer) Layout(s fyne.Size) {
 	th := r.t.Theme()
 	bar := r.barHeight()
+	trail := float32(0)
+	if tr := r.t.Trailing; tr != nil && tr.Visible() {
+		trail = tr.MinSize().Width
+		tr.Move(fyne.NewPos(s.Width-trail, 0))
+		tr.Resize(fyne.NewSize(trail, bar))
+	}
 	r.scroll.Move(fyne.NewPos(0, 0))
-	r.scroll.Resize(fyne.NewSize(s.Width, bar))
+	r.scroll.Resize(fyne.NewSize(max(s.Width-trail, 0), bar))
 	sep := th.Size(fynetheme.SizeNameSeparatorThickness)
 	r.divider.Move(fyne.NewPos(0, bar))
 	r.divider.Resize(fyne.NewSize(s.Width, sep))
@@ -324,12 +337,19 @@ func (r *tabsRenderer) MinSize() fyne.Size {
 			content = content.Max(it.Content.MinSize())
 		}
 	}
-	return fyne.NewSize(max(content.Width, r.scroll.MinSize().Width),
+	trail := float32(0)
+	if r.t.Trailing != nil {
+		trail = r.t.Trailing.MinSize().Width
+	}
+	return fyne.NewSize(max(content.Width, r.scroll.MinSize().Width+trail),
 		r.barHeight()+th.Size(fynetheme.SizeNamePadding)+content.Height)
 }
 
 func (r *tabsRenderer) Objects() []fyne.CanvasObject {
 	objs := []fyne.CanvasObject{r.scroll, r.divider}
+	if r.t.Trailing != nil {
+		objs = append(objs, r.t.Trailing)
+	}
 	if r.content != nil {
 		objs = append(objs, r.content)
 	}
@@ -380,6 +400,8 @@ type tabButton struct {
 	hovered   bool
 	overClose bool
 	dragged   bool // a drag in progress has moved the tab
+	out       bool // the pointer left the row during this drag
+	outAt     fyne.Position
 }
 
 var (
@@ -435,6 +457,19 @@ func (b *tabButton) TappedSecondary(e *fyne.PointEvent) {
 // Dragged moves the tab along the row as the pointer passes over the other tabs.
 func (b *tabButton) Dragged(e *fyne.DragEvent) {
 	t := b.tabs
+	if t.OnDragOut != nil {
+		rowY := fyne.CurrentApp().Driver().AbsolutePositionForObject(b).Y
+		h := b.Size().Height
+		if e.AbsolutePosition.Y < rowY-h/2 || e.AbsolutePosition.Y > rowY+h*1.5 {
+			b.out, b.outAt = true, e.AbsolutePosition
+			t.OnDragOut(b.item, e.AbsolutePosition, false)
+			return
+		}
+		if b.out { // back on the row: no longer leaving
+			b.out = false
+			t.OnDragOut(b.item, fyne.NewPos(-1, -1), false)
+		}
+	}
 	// The row's origin on the canvas: this button's, less its place in the row.
 	rowX := fyne.CurrentApp().Driver().AbsolutePositionForObject(b).X - b.Position().X
 	x := e.AbsolutePosition.X - rowX
@@ -450,6 +485,12 @@ func (b *tabButton) Dragged(e *fyne.DragEvent) {
 
 // DragEnd reports a move the drag made.
 func (b *tabButton) DragEnd() {
+	if b.out {
+		b.out = false
+		b.tabs.OnDragOut(b.item, b.outAt, true)
+		b.dragged = false
+		return
+	}
 	if b.dragged && b.tabs.OnMoved != nil {
 		b.tabs.OnMoved(b.item)
 	}

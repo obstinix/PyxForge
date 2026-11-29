@@ -43,9 +43,15 @@ const (
 // Panels are flush and separated by 1 px rules (DESIGN_SYSTEM.md §8); the rules beside the
 // explorer, the dock and the inspector are sashes the user drags to resize them.
 type workbench struct {
+	// Whether each area is shown (Phase 8: the left sidebar, the bottom dock, the right
+	// sidebar). An area with no panels is not laid out whatever its flag says.
 	explorerOn, dockOn, inspectorOn bool
 	inspector                       *sidePanel
-	width                           float32 // last laid-out width, for the narrow rule
+	// empty reports an area with no panels in it.
+	empty func(areaID) bool
+	// railW is the ribbon's width; 0 means icons only (theme.RailWidth).
+	railW float32
+	width float32 // last laid-out width, for the narrow rule
 	// onBreakpoint runs when the window crosses DockBreakpoint, before the inspector is placed:
 	// docks collapse below the breakpoint and reopen as overlays (Section 11.6).
 	onBreakpoint func(narrow bool)
@@ -65,8 +71,17 @@ func orDefault(v, d float32) float32 {
 	return v
 }
 
+func (l *workbench) rail() float32 { return orDefault(l.railW, theme.RailWidth) }
+
+// shown reports whether an area is laid out: on, and holding a panel.
+func (l *workbench) shown(a areaID) bool {
+	on := [...]bool{l.explorerOn, l.inspectorOn, l.dockOn}[a]
+	return on && (l.empty == nil || !l.empty(a))
+}
+
 func (l *workbench) Layout(o []fyne.CanvasObject, s fyne.Size) {
 	l.width = s.Width
+	explorerOn, dockOn, inspectorOn := l.shown(areaLeft), l.shown(areaBottom), l.shown(areaRight)
 	show := func(i int, x, y, w, h float32) {
 		o[i].Move(fyne.NewPos(x, y))
 		o[i].Resize(fyne.NewSize(w, h))
@@ -85,17 +100,17 @@ func (l *workbench) Layout(o []fyne.CanvasObject, s fyne.Size) {
 		l.inspector.floating = floating
 		l.inspector.Refresh()
 	}
-	docked := l.inspectorOn && !floating
+	docked := inspectorOn && !floating
 	iw := float32(0)
-	if l.inspectorOn {
+	if inspectorOn {
 		iw = clamp(orDefault(l.inspectorW, theme.InspectorWidth), minInspector, maxInspector)
 	}
 
 	x := float32(0)
-	show(objRail, x, 0, theme.RailWidth, h)
-	show(objRailRule, theme.RailWidth, 0, 1, h)
-	x = theme.RailWidth + 1
-	if l.explorerOn {
+	show(objRail, x, 0, l.rail(), h)
+	show(objRailRule, l.rail(), 0, 1, h)
+	x = l.rail() + 1
+	if explorerOn {
 		room := s.Width - x - 1 - minEditorW // the explorer's rule takes a pixel
 		if docked {
 			room -= iw
@@ -112,7 +127,7 @@ func (l *workbench) Layout(o []fyne.CanvasObject, s fyne.Size) {
 
 	right := s.Width
 	switch {
-	case !l.inspectorOn:
+	case !inspectorOn:
 		o[objInspector].Hide()
 		o[objInspectorRule].Hide()
 	case floating:
@@ -128,7 +143,7 @@ func (l *workbench) Layout(o []fyne.CanvasObject, s fyne.Size) {
 	}
 
 	w := right - x
-	if l.dockOn {
+	if dockOn {
 		dock := clamp(orDefault(l.dockH, theme.DockHeight), minDock, max(minDock, h-1-minEditorH))
 		l.laidDock = dock
 		show(objEditor, x, 0, w, h-dock-1)
@@ -142,8 +157,8 @@ func (l *workbench) Layout(o []fyne.CanvasObject, s fyne.Size) {
 }
 
 func (l *workbench) MinSize([]fyne.CanvasObject) fyne.Size {
-	w := theme.RailWidth + 1 + 420
-	if l.explorerOn {
+	w := l.rail() + 1 + 420
+	if l.shown(areaLeft) {
 		w += minExplorer + 1
 	}
 	return fyne.NewSize(w, 400)
