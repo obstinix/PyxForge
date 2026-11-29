@@ -56,3 +56,32 @@ func Contrast(fg, bg color.NRGBA) float64 {
 	}
 	return (l1 + 0.05) / (l2 + 0.05)
 }
+
+// DeltaE is the CIE76 distance between two opaque sRGB colours in CIELAB (D65).
+func DeltaE(a, b color.NRGBA) float64 {
+	la, aa, ba := lab(a)
+	lb, ab, bb := lab(b)
+	return math.Sqrt((la-lb)*(la-lb) + (aa-ab)*(aa-ab) + (ba-bb)*(ba-bb))
+}
+
+func lab(c color.NRGBA) (l, a, b float64) {
+	lin := func(v uint8) float64 {
+		f := float64(v) / 255
+		if f <= 0.04045 {
+			return f / 12.92
+		}
+		return math.Pow((f+0.055)/1.055, 2.4)
+	}
+	r, g, bl := lin(c.R), lin(c.G), lin(c.B)
+	x := (0.4124*r + 0.3576*g + 0.1805*bl) / 0.95047
+	y := 0.2126*r + 0.7152*g + 0.0722*bl
+	z := (0.0193*r + 0.1192*g + 0.9505*bl) / 1.08883
+	f := func(t float64) float64 {
+		if t > 216.0/24389 {
+			return math.Cbrt(t)
+		}
+		return (24389.0/27*t + 16) / 116
+	}
+	fx, fy, fz := f(x), f(y), f(z)
+	return 116*fy - 16, 500 * (fx - fy), 200 * (fy - fz)
+}

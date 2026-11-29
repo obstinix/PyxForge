@@ -130,8 +130,8 @@ func (m *settingsModal) fontRows(p *settingsPage) []*kit.SettingRow {
 		m.row(p, prefEditorFont, "Editor font", "The code in the editor. JetBrains Mono by default.",
 			s.fontPicker(prefEditorFont, true, theme.DefaultCodeFont, "mov ax, 0x7c00 ; boot"), "typeface", "monospace", "code"),
 		m.row(p, prefTerminalFont, "Terminal font", "Text in the terminal; it can differ from the editor's.",
-			s.fontPicker(prefTerminalFont, true, theme.DefaultCodeFont, "$ make -j8 && qemu-system-i386"), "typeface", "monospace", "shell"),
-		m.row(p, prefEditorLineHigh, "Editor line height", fmt.Sprintf("Space between lines of code, as a multiple of the text size; %.1f by default.", theme.EditorLineHeight),
+			s.fontPicker(prefTerminalFont, true, theme.DefaultCodeFont, "$ make -j8 && qemu-system-i386"), "typeface", "monospace", "console"),
+		m.row(p, prefEditorLineHigh, "Editor line height", fmt.Sprintf("Space between lines of code, as a multiple of the font's size; %.1f by default.", theme.EditorLineHeight),
 			lh, "spacing", "leading"),
 	}
 }

@@ -3,7 +3,6 @@ package theme
 import (
 	"fmt"
 	"image/color"
-	"math"
 	"testing"
 
 	fynetheme "fyne.io/fyne/v2/theme"
@@ -26,9 +25,10 @@ func everyCombination() []Tokens {
 }
 
 func TestRegistryIsConsistent(t *testing.T) {
-	// D2 asked for five themes; D18 retired Ink & Glass, leaving four, each with both accents.
-	if len(Palettes) != 4 || len(Accents) != 2 {
-		t.Fatalf("D18 keeps 4 themes and 2 accents, have %d and %d", len(Palettes), len(Accents))
+	// D18 left four house themes with both accents; Phase 9 adds three contrast themes and 17
+	// community themes, each of those with its own accent (owner review F12).
+	if len(House) != 4 || len(Accents) != 2 || len(Palettes) != 24 {
+		t.Fatalf("have %d house themes, %d accents, %d themes in all", len(House), len(Accents), len(Palettes))
 	}
 	seen := map[string]bool{}
 	for _, p := range Palettes {
@@ -192,10 +192,10 @@ func TestFocusIsNotSelection(t *testing.T) {
 	for _, tk := range everyCombination() {
 		s := tk.Surface
 		focus, sel := Over(tk.State.Focus, s.Base), Over(tk.Accent.Selection, s.Base)
-		if deltaE(focus, sel) < 8 {
-			t.Errorf("%s+%s: focus wash and selection are %.1f ΔE apart", tk.ID, tk.AccentID, deltaE(focus, sel))
+		if DeltaE(focus, sel) < 8 {
+			t.Errorf("%s+%s: focus wash and selection are %.1f ΔE apart", tk.ID, tk.AccentID, DeltaE(focus, sel))
 		}
-		if deltaE(focus, Over(tk.State.Hover, s.Base)) < 3 {
+		if DeltaE(focus, Over(tk.State.Hover, s.Base)) < 3 {
 			t.Errorf("%s: focus wash is indistinguishable from hover", tk.ID)
 		}
 		if r := Contrast(tk.Text.Primary, focus); r < textAA {
@@ -209,46 +209,24 @@ func TestFocusIsNotSelection(t *testing.T) {
 // Monochrome read as the same theme). The sum of CIE76 ΔE over base, raised and sunken must
 // reach 15: about three just-noticeable differences per surface.
 func TestPalettesAreDistinct(t *testing.T) {
-	for i, a := range Palettes {
-		for _, b := range Palettes[i+1:] {
-			if a.Polarity != b.Polarity {
-				continue
+	// PyxForge's own and the contrast themes; a community theme is its authors' design.
+	var ours []Palette
+	for _, p := range Palettes {
+		if p.Fixed == nil {
+			ours = append(ours, p)
+		}
+	}
+	for i, a := range ours {
+		for _, b := range ours[i+1:] {
+			if a.Polarity != b.Polarity || a.Family != b.Family {
+				continue // a contrast theme is told from a house theme by its contrast, not its hue
 			}
-			d := deltaE(a.Surface.Base, b.Surface.Base) + deltaE(a.Surface.Raised, b.Surface.Raised) +
-				deltaE(a.Surface.Sunken, b.Surface.Sunken)
+			d := DeltaE(a.Surface.Base, b.Surface.Base) + DeltaE(a.Surface.Raised, b.Surface.Raised) +
+				DeltaE(a.Surface.Sunken, b.Surface.Sunken)
 			t.Logf("%-16s %-16s ΔE %.1f", a.ID, b.ID, d)
 			if d < 15 {
 				t.Errorf("%s and %s surfaces are only %.1f ΔE apart", a.Name, b.Name, d)
 			}
 		}
 	}
-}
-
-// deltaE is the CIE76 distance between two opaque sRGB colours in CIELAB (D65).
-func deltaE(a, b color.NRGBA) float64 {
-	la, aa, ba := lab(a)
-	lb, ab, bb := lab(b)
-	return math.Sqrt((la-lb)*(la-lb) + (aa-ab)*(aa-ab) + (ba-bb)*(ba-bb))
-}
-
-func lab(c color.NRGBA) (l, a, b float64) {
-	lin := func(v uint8) float64 {
-		f := float64(v) / 255
-		if f <= 0.04045 {
-			return f / 12.92
-		}
-		return math.Pow((f+0.055)/1.055, 2.4)
-	}
-	r, g, bl := lin(c.R), lin(c.G), lin(c.B)
-	x := (0.4124*r + 0.3576*g + 0.1805*bl) / 0.95047
-	y := 0.2126*r + 0.7152*g + 0.0722*bl
-	z := (0.0193*r + 0.1192*g + 0.9505*bl) / 1.08883
-	f := func(t float64) float64 {
-		if t > 216.0/24389 {
-			return math.Cbrt(t)
-		}
-		return (24389.0/27*t + 16) / 116
-	}
-	fx, fy, fz := f(x), f(y), f(z)
-	return 116*fy - 16, 500 * (fx - fy), 200 * (fy - fz)
 }

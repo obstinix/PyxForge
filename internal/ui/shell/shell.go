@@ -150,7 +150,8 @@ type Shell struct {
 	ribbonTopBox  *fyne.Container
 	ribbonFootBox *fyne.Container
 	ribbonRun     map[string]ribbonEntry
-	restoring     bool // a layout is being applied: panels are placed, their onShow not run
+	restoring     bool             // a layout is being applied: panels are placed, their onShow not run
+	previewFrom   *theme.Selection // the theme chosen before a theme card previewed another (themepicker.go)
 	memoryTab     *container.TabItem
 	crumb         *kit.Text   // the header's breadcrumb (headerrow.go)
 	pill          *kit.Button // the machine's state
@@ -398,13 +399,21 @@ func (s *Shell) Selection() theme.Selection { return s.sel }
 
 // SetSelection applies, persists and announces a new appearance.
 func (s *Shell) SetSelection(sel theme.Selection) {
+	s.previewFrom = nil
+	s.applySelection(sel, true)
+}
+
+// applySelection puts a theme in force; with keep it is saved, else it is a preview.
+func (s *Shell) applySelection(sel theme.Selection, keep bool) {
+	if keep {
+		p := s.app.Preferences()
+		p.SetString(prefPalette, sel.PaletteID)
+		p.SetString(prefAccent, sel.AccentID)
+	}
 	if sel == s.sel {
 		return
 	}
 	s.sel = sel
-	p := s.app.Preferences()
-	p.SetString(prefPalette, sel.PaletteID)
-	p.SetString(prefAccent, sel.AccentID)
 	s.app.Settings().SetTheme(theme.NewFyne(sel))
 	s.term.syncTheme()
 	for _, f := range s.settingsHooks {

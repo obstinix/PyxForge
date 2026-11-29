@@ -152,7 +152,31 @@ func (row *railRow) shown() (bool, bool) {
 	return false, false
 }
 
-// statusDot is a session's dot: the accent while it runs, success for exit 0, error for
+// sessionShape is how a session's state is drawn, in shape as well as colour, so no accent can
+// make two states look alike (owner review: the Crimson gap): a filled dot while it runs, a
+// check for exit 0, a cross for another status, a hollow ring for a console no longer attached.
+type sessionShape int
+
+const (
+	shapeRunning sessionShape = iota
+	shapeSucceeded
+	shapeFailed
+	shapeDetached
+)
+
+func statusShape(ts *termSession) sessionShape {
+	switch {
+	case !ts.done:
+		return shapeRunning
+	case ts.kind == kindSerial || ts.kind == kindGDB:
+		return shapeDetached
+	case ts.status == 0:
+		return shapeSucceeded
+	}
+	return shapeFailed
+}
+
+// statusDot is a session's colour: the accent while it runs, success for exit 0, error for
 // another status, tertiary for a console no longer attached.
 func statusDot(t theme.Tokens, ts *termSession) color.NRGBA {
 	switch {
@@ -169,7 +193,8 @@ func statusDot(t theme.Tokens, ts *termSession) color.NRGBA {
 func (row *railRow) CreateRenderer() fyne.WidgetRenderer {
 	rr := &railRowRenderer{row: row, bg: canvas.NewRectangle(color.Transparent), dot: canvas.NewCircle(color.Transparent),
 		icon: kit.NewIcon(row.ts.kind.icon(), kit.Secondary), name: kit.NewText("", kit.Body, kit.Secondary),
-		state: kit.NewText("", kit.Label, kit.Tertiary), mark: canvas.NewRectangle(color.Transparent)}
+		state: kit.NewText("", kit.Label, kit.Tertiary), mark: canvas.NewRectangle(color.Transparent),
+		glyph: kit.NewIcon(icons.Check, kit.Secondary)}
 	rr.Refresh()
 	return rr
 }
@@ -178,6 +203,7 @@ type railRowRenderer struct {
 	row         *railRow
 	bg, mark    *canvas.Rectangle
 	dot         *canvas.Circle
+	glyph       *kit.Icon // the check or the cross of an ended session
 	icon        *kit.Icon
 	name, state *kit.Text
 }
@@ -200,7 +226,22 @@ func (rr *railRowRenderer) Refresh() {
 	if shown {
 		rr.mark.FillColor = t.Accent.Primary
 	}
-	rr.dot.FillColor = statusDot(t, row.ts)
+	c := statusDot(t, row.ts)
+	shape := statusShape(row.ts)
+	rr.dot.FillColor, rr.dot.StrokeColor, rr.dot.StrokeWidth = c, color.Transparent, 0
+	rr.dot.Hidden = shape == shapeSucceeded || shape == shapeFailed
+	if shape == shapeDetached {
+		rr.dot.FillColor, rr.dot.StrokeColor, rr.dot.StrokeWidth = color.Transparent, c, 1.5
+	}
+	rr.glyph.Hidden = !rr.dot.Hidden
+	rr.glyph.Name = icons.Check
+	if shape == shapeFailed {
+		rr.glyph.Name = icons.X
+	}
+	rr.glyph.Role = kit.Success
+	if shape == shapeFailed {
+		rr.glyph.Role = kit.Error
+	}
 	role := kit.Secondary
 	if active {
 		role = kit.Primary
@@ -213,7 +254,7 @@ func (rr *railRowRenderer) Refresh() {
 		rr.state.SetText(sessionState(row.ts))
 	}
 	rr.name.Hidden, rr.state.Hidden = row.r.narrow, row.r.narrow || !row.ts.done
-	for _, o := range []fyne.CanvasObject{rr.bg, rr.mark, rr.dot, rr.icon, rr.name, rr.state} {
+	for _, o := range []fyne.CanvasObject{rr.bg, rr.mark, rr.dot, rr.glyph, rr.icon, rr.name, rr.state} {
 		o.Refresh()
 	}
 	rr.Layout(row.Size())
@@ -234,6 +275,9 @@ func (rr *railRowRenderer) Layout(s fyne.Size) {
 		rr.dot.Move(fyne.NewPos(s.Width-theme.Space2-d, (s.Height-d)/2))
 	}
 	rr.dot.Resize(fyne.NewSize(d, d))
+	g := float32(12) // the check and the cross, centred where the dot is
+	rr.glyph.Move(rr.dot.Position().Add(fyne.NewPos((d-g)/2, (d-g)/2)))
+	rr.glyph.Resize(fyne.NewSize(g, g))
 	x := theme.Space2 + is + theme.Space2
 	w := max(s.Width-x-theme.Space2-d-theme.Space1, 0)
 	nh := rr.name.MinSize().Height
@@ -254,7 +298,7 @@ func (rr *railRowRenderer) MinSize() fyne.Size {
 }
 
 func (rr *railRowRenderer) Objects() []fyne.CanvasObject {
-	return []fyne.CanvasObject{rr.bg, rr.mark, rr.icon, rr.name, rr.state, rr.dot}
+	return []fyne.CanvasObject{rr.bg, rr.mark, rr.icon, rr.name, rr.state, rr.dot, rr.glyph}
 }
 
 func (rr *railRowRenderer) Destroy() {}

@@ -87,10 +87,16 @@ func (s *Shell) ShowSetting(page, pref string) {
 	}
 }
 
-// openAppearanceFocused opens Settings at Appearance with keyboard focus on the first theme
+// openAppearanceFocused opens Settings at Appearance with keyboard focus on the current theme's
 // card (the status bar's theme item).
 func (s *Shell) openAppearanceFocused() {
 	s.openSettingsAt("appearance")
+	for _, c := range s.themeCards { // the current theme's card: focus previews, so not another's
+		if c.id == s.sel.PaletteID {
+			s.win.Canvas().Focus(c)
+			return
+		}
+	}
 	if len(s.themeCards) > 0 {
 		s.win.Canvas().Focus(s.themeCards[0])
 	}
@@ -327,38 +333,60 @@ func (m *settingsModal) editorPage() *settingsPage {
 func (m *settingsModal) appearancePage() *settingsPage {
 	s := m.s
 	p := &settingsPage{id: "appearance", title: "Appearance", icon: icons.Palette}
+	// The cards, grouped: PyxForge's own (System first), the contrast themes, the community
+	// themes (owner review F12). A card previews its theme while it has focus.
 	s.themeCards = []*themeCard{newThemeCard(s, theme.SystemID, "System", "follows the OS")}
-	for _, pl := range theme.Palettes {
-		pol := "dark"
-		if pl.Polarity == theme.Light {
-			pol = "light"
+	order, groups := themeFamilies()
+	familyCards := map[string][]fyne.CanvasObject{"PyxForge": {s.themeCards[0]}}
+	for _, f := range order {
+		for _, pl := range groups[f] {
+			note := "dark"
+			if pl.Polarity == theme.Light {
+				note = "light"
+			}
+			if pl.Fixed != nil {
+				note += ", own accent"
+			}
+			c := newThemeCard(s, pl.ID, pl.Name, note)
+			s.themeCards = append(s.themeCards, c)
+			familyCards[f] = append(familyCards[f], c)
 		}
-		s.themeCards = append(s.themeCards, newThemeCard(s, pl.ID, pl.Name, pol))
-	}
-	var cards []fyne.CanvasObject
-	for _, c := range s.themeCards {
-		cards = append(cards, c)
 	}
 	var accents []fyne.CanvasObject
 	for _, a := range theme.Accents {
 		accents = append(accents, newAccentCard(s, a))
 	}
-	grid := kit.NewWrapGrid(fyne.NewSize(240, 168), func() {
+	relayout := func() {
 		s.dispatch(func() {
 			if s.settingsUI != nil {
 				s.settingsUI.scroll.Content.Refresh()
 			}
 		})
-	})
+	}
+	cardGroups := container.NewVBox()
+	for _, f := range order {
+		grid := kit.NewWrapGrid(fyne.NewSize(240, 168), relayout)
+		cardGroups.Add(kit.Title(f))
+		cardGroups.Add(container.New(grid, familyCards[f]...))
+	}
+	accentNote := kit.NewText("", kit.Label, kit.Tertiary)
+	syncAccentNote := func() {
+		accentNote.SetText("")
+		if theme.Current().Fixed != nil {
+			accentNote.SetText(theme.Current().Name + " has its own accent; these apply to PyxForge's and the contrast themes.")
+		}
+	}
+	syncAccentNote()
+	s.onAppearance(syncAccentNote)
 	motion := kit.NewSwitch(ReduceMotion(s.app), func(on bool) { s.app.Preferences().SetBool(PrefReduceMotion, on) })
 	motion.Label = "Reduce motion"
 	p.content = container.New(layout.NewCustomPaddedVBoxLayout(theme.Space4),
 		kit.NewSettingGroup("",
 			m.row(p, prefPalette, "Theme", "System follows the operating system: light uses Ink & Paper, dark uses Smoked Kraft.", nil, "dark", "light", "colours", "palette")),
-		container.New(grid, cards...),
+		cardGroups,
 		kit.NewSettingGroup("",
 			m.row(p, prefAccent, "Accent", "The colour of the active tab, keyboard focus and the one primary action on a screen.",
-				container.NewHBox(accents...), "colour", "crimson", "amber"),
+				container.NewVBox(container.NewHBox(accents...), accentNote), "colour", "crimson", "amber"),
 			m.row(p, PrefReduceMotion, "Reduce motion", "Switches, glass surfaces and the start-up screen change at once instead of moving. Windows' own Animation effects setting does the same for the start-up screen.",
 				motion, "animation"),
 		),

@@ -6,6 +6,7 @@ var SmokedKraft = Palette{
 	ID:       "smoked-kraft",
 	Name:     "Smoked Kraft",
 	Polarity: Dark,
+	Family:   "PyxForge",
 	Surface: Surfaces{
 		// Warmed toward kraft from SK:173/9/174/217 (#1a1918, #201f1e, #141312, #1c1b1a): at
 		// shell scale the reference greys read as Monochrome (Phase 1 review).

@@ -7,6 +7,7 @@ var VerdigrisForge = Palette{
 	ID:       "verdigris-forge",
 	Name:     "Verdigris Forge",
 	Polarity: Dark,
+	Family:   "PyxForge",
 	Surface: Surfaces{
 		Base:    hex("#111e1a"), // VF:8, rendered panels
 		Raised:  hex("#1f2d28"), // VF:10

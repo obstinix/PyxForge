@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/test"
 
 	"github.com/obstinix/PyxForge/internal/ui/theme"
@@ -189,4 +190,57 @@ func TestLoadFontDir(t *testing.T) {
 	if len(ids) != 1 || f == nil || f.Bold == nil || !f.User {
 		t.Fatalf("loaded %v, family %+v", ids, f)
 	}
+}
+
+// TestStatusShapes: running, succeeded and failed sessions differ in shape as well as colour,
+// in every theme with the Crimson accent (owner review: the Crimson gap).
+func TestStatusShapes(t *testing.T) {
+	run := &termSession{kind: kindShell}
+	ok := &termSession{kind: kindShell, done: true}
+	bad := &termSession{kind: kindShell, done: true, status: 2}
+	shapes := map[sessionShape]bool{statusShape(run): true, statusShape(ok): true, statusShape(bad): true}
+	if len(shapes) != 3 {
+		t.Fatalf("three states share %d shapes", len(shapes))
+	}
+	for _, p := range theme.Palettes {
+		tk := theme.Resolve(p, theme.Crimson)
+		if statusDot(tk, run) == statusDot(tk, bad) && statusShape(run) == statusShape(bad) {
+			t.Errorf("%s: running and failed look the same", p.Name)
+		}
+	}
+}
+
+// TestThemePreviewOnFocus: a focused theme card previews its theme; leaving the cards goes
+// back, Enter keeps it (owner review F12).
+func TestThemePreviewOnFocus(t *testing.T) {
+	s, _, q := newEditorShell(t)
+	s.OpenSettingsAt("appearance")
+	was := s.Selection()
+	var nord *themeCard
+	for _, c := range s.themeCards {
+		if c.id == theme.Nord.ID {
+			nord = c
+		}
+	}
+	if nord == nil || len(s.themeCards) != len(theme.Palettes)+1 {
+		t.Fatalf("%d cards, Nord found %v", len(s.themeCards), nord != nil)
+	}
+	cv := s.win.Canvas()
+	cv.Focus(nord)
+	if theme.Current().ID != theme.Nord.ID || s.app.Preferences().String(prefPalette) == theme.Nord.ID {
+		t.Fatalf("focus did not preview Nord, or saved it: %s", theme.Current().ID)
+	}
+	if theme.Current().Accent != theme.Nord.Fixed.Dark {
+		t.Error("Nord does not use its own accent")
+	}
+	cv.Focus(s.settingsUI.search)
+	q.pumpUntil(t, "the preview's end", func() bool { return s.Selection() == was })
+	cv.Focus(nord)
+	nord.TypedKey(&fyne.KeyEvent{Name: fyne.KeyReturn})
+	cv.Focus(s.settingsUI.search)
+	q.pumpUntil(t, "a moment", func() bool { return len(q) == 0 })
+	if s.Selection().PaletteID != theme.Nord.ID || s.app.Preferences().String(prefPalette) != theme.Nord.ID {
+		t.Fatalf("Enter did not keep Nord: %+v", s.Selection())
+	}
+	s.SetSelection(was)
 }

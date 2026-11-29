@@ -95,13 +95,22 @@ type Palette struct {
 	ID       string
 	Name     string
 	Polarity Polarity
-	Surface  Surfaces
-	Text     Text
-	Border   Borders
-	State    States
-	Float    Float
-	Status   Status
-	Syntax   Syntax
+	// Family groups themes in the picker: "PyxForge", "Contrast", or a community theme's own
+	// name; Credit names a community theme's authors and licence.
+	Family, Credit string
+	// ANSI is the terminal's sixteen colours; nil derives them from the status and syntax
+	// colours (termview.Palette).
+	ANSI *[16]color.NRGBA
+	// Fixed is a community theme's own accent, used whatever accent is chosen (owner review
+	// F12: one accent per theme). Nil follows the user's accent.
+	Fixed   *Accent
+	Surface Surfaces
+	Text    Text
+	Border  Borders
+	State   States
+	Float   Float
+	Status  Status
+	Syntax  Syntax
 }
 
 // AccentSet is one accent's values for one polarity.
@@ -133,6 +142,9 @@ type Tokens struct {
 
 // Resolve pairs a palette with the accent values for its polarity.
 func Resolve(p Palette, a Accent) Tokens {
+	if p.Fixed != nil {
+		a = *p.Fixed
+	}
 	set := a.Dark
 	if p.Polarity == Light {
 		set = a.Light

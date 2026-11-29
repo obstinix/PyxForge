@@ -10,6 +10,9 @@ import (
 // red error and green success read as the rest of PyxForge does. They are the colours the
 // Neovim terminal had.
 func Palette(t theme.Tokens) [16]color.NRGBA {
+	if t.ANSI != nil { // a community theme's own terminal colours (owner review F12)
+		return *t.ANSI
+	}
 	over := func(c color.NRGBA) color.NRGBA { return theme.Over(c, t.Surface.Base) }
 	sx, st := t.Syntax, t.Status
 	black, white := over(t.Surface.Raised), over(t.Text.Primary)
