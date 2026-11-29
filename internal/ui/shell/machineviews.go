@@ -209,10 +209,7 @@ func (s *Shell) buildMachineViews() []*container.TabItem {
 		s.app.Clipboard().SetContent(r.value)
 		s.Notify(notifications.Info, "Copied "+r.name, r.value)
 	}
-	v.memSrc = &gdbMemory{}
-	v.memView = hexview.New(v.memSrc, 1<<32)
-	v.memView.Dispatch = s.dispatch
-	v.memPanel = hexview.NewPanel(v.memView)
+	v.memSrc = &gdbMemory{} // the hex view itself is made at the first stop: before one there is nothing to read
 	v.memHead = kit.NewText("", kit.Body, kit.Secondary)
 	v.memHead.TextSize = theme.TextSmall
 	v.memFollow = widget.NewCheck("Follow the stack", func(on bool) {
@@ -272,7 +269,7 @@ func (g *gdbMemory) ReadAt(b []byte, off int64) (int, error) {
 
 // stackLin is the stack's address at the last stop.
 func (v *machineViews) followStack() {
-	if v.stackAt > 0 && v.memFollow.Checked {
+	if v.memView != nil && v.stackAt > 0 && v.memFollow.Checked {
 		v.memView.GoTo(int64(v.stackAt))
 	}
 }
@@ -473,6 +470,11 @@ func (v *machineViews) apply(snap machineRead, pc uint64) {
 
 	// Memory: the hex view reads the stopped machine afresh, at the stack if it follows it.
 	v.memSrc.dbg.Store(v.s.mach.dbg)
+	if v.memView == nil {
+		v.memView = hexview.New(v.memSrc, 1<<32)
+		v.memView.Dispatch = v.s.dispatch
+		v.memPanel = hexview.NewPanel(v.memView)
+	}
 	v.memPanel.Mode = mode
 	if want := int64(1) << 32; mode == 64 {
 		v.memView.SetSize(1 << 48)
