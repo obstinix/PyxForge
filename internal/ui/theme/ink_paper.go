@@ -20,19 +20,19 @@ var InkPaper = Palette{
 		Disabled:  hex("#9f9798"), // rule: about 2.7:1, weaker than Tertiary
 	},
 	Border: Borders{
-		Hairline: rgba(0, 0, 0, 0.12), // L --border-hairline
-		Strong:   rgba(0, 0, 0, 0.25), // L --border-hairline-strong
+		Hairline: rgba(0, 0, 0, 0.12), // Phase 9: the shared ladder
+		Strong:   rgba(0, 0, 0, 0.24), // Phase 9: the shared ladder
 	},
 	State: States{
-		Hover:    rgba(0, 0, 0, 0.04), // rule
-		Pressed:  rgba(0, 0, 0, 0.10), // rule
-		Selected: rgba(0, 0, 0, 0.06), // L --accent-dim
-		Focus:    rgba(0, 0, 0, 0.16), // rule: focus wash
+		Hover:    rgba(0, 0, 0, 0.04), // Phase 9: the shared ladder
+		Pressed:  rgba(0, 0, 0, 0.10), // Phase 9: the shared ladder
+		Selected: rgba(0, 0, 0, 0.07), // Phase 9: the shared ladder
+		Focus:    rgba(0, 0, 0, 0.14), // Phase 9: the shared ladder
 	},
 	Float: Float{
-		Rim:           rgba(0, 0, 0, 0.12),          // L --border-hairline
-		Scrim:         rgba(26, 28, 28, 0.2),        // rule: light scrim
-		Shadow:        rgba(0, 0, 0, 0.10),          // IG:138
+		Rim:           rgba(0, 0, 0, 0.14),          // Phase 9: the shared ladder
+		Scrim:         rgba(26, 28, 28, 0.22),       // Phase 9: the shared ladder
+		Shadow:        rgba(0, 0, 0, 0.14),          // Phase 9: the shared ladder
 		ShadowBlur:    24,                           // rule
 		ShadowOffsetY: 8,                            // rule
 		GlassTint:     rgba(0xff, 0xff, 0xff, 0.72), // D21: Overlay (#ffffff) at 72 %

@@ -23,19 +23,19 @@ var Monochrome = Palette{
 		Disabled:  hex("#5a5a5a"), // D --text-tertiary #5a5f68, neutralized
 	},
 	Border: Borders{
-		Hairline: rgba(255, 255, 255, 0.10), // D --border-hairline, crisper on the deeper base
-		Strong:   rgba(255, 255, 255, 0.20), // D --border-hairline-strong, crisper
+		Hairline: rgba(255, 255, 255, 0.09), // Phase 9: the shared ladder
+		Strong:   rgba(255, 255, 255, 0.20), // Phase 9: the shared ladder
 	},
 	State: States{
-		Hover:    rgba(255, 255, 255, 0.04), // rule
-		Pressed:  rgba(255, 255, 255, 0.12), // rule
-		Selected: rgba(255, 255, 255, 0.08), // rule
-		Focus:    rgba(255, 255, 255, 0.16), // rule: focus wash
+		Hover:    rgba(255, 255, 255, 0.05), // Phase 9: the shared ladder
+		Pressed:  rgba(255, 255, 255, 0.12), // Phase 9: the shared ladder
+		Selected: rgba(255, 255, 255, 0.09), // Phase 9: the shared ladder
+		Focus:    rgba(255, 255, 255, 0.16), // Phase 9: the shared ladder
 	},
 	Float: Float{
-		Rim:           rgba(255, 255, 255, 0.20),    // = Border.Strong
-		Scrim:         rgba(0, 0, 0, 0.5),           // rule: dark scrim
-		Shadow:        rgba(0, 0, 0, 0.6),           // rule: dark shadow
+		Rim:           rgba(255, 255, 255, 0.18),    // Phase 9: the shared ladder
+		Scrim:         rgba(0, 0, 0, 0.45),          // Phase 9: the shared ladder
+		Shadow:        rgba(0, 0, 0, 0.55),          // Phase 9: the shared ladder
 		ShadowBlur:    32,                           // rule
 		ShadowOffsetY: 12,                           // rule
 		GlassTint:     rgba(0x17, 0x17, 0x17, 0.62), // D21: Overlay (#171717) at 62 %

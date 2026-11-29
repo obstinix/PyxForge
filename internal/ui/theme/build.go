@@ -83,9 +83,13 @@ func build(sp spec) Palette {
 	body := func(s string) color.NRGBA { return fit(hex(s), far, 4.5, surfaces...) }
 	code := func(s string) color.NRGBA { return fit(hex(s), far, 4.5, base, sunken) }
 	t2, t3 := body(sp.text2), body(sp.text3)
-	hair, strong := sp.hairline, sp.strong
-	if hair == 0 {
-		hair, strong = 0.09, 0.20
+	// The shared ladder (Phase 9): the same steps in every theme, a little stronger on light ones.
+	hair, strong, hover, pressed, selected, focusW, rim := 0.09, 0.20, 0.05, 0.12, 0.09, 0.16, 0.18
+	if sp.light {
+		hair, strong, hover, pressed, selected, focusW, rim = 0.12, 0.24, 0.04, 0.10, 0.07, 0.14, 0.14
+	}
+	if sp.hairline != 0 {
+		hair, strong = sp.hairline, sp.strong
 	}
 	status := func(s string) color.NRGBA { return fit(hex(s), far, 4.5, base, sunken) }
 	ok, warn, er, info := status(sp.ok), status(sp.warn), status(sp.err), status(sp.info)
@@ -97,7 +101,7 @@ func build(sp spec) Palette {
 	}
 	scrim, shadow, shadowBlur, tint := 0.45, 0.55, float32(32), 0.62
 	if sp.light {
-		scrim, shadow, shadowBlur, tint = 0.22, 0.16, 28, 0.72
+		scrim, shadow, shadowBlur, tint = 0.22, 0.14, 28, 0.72
 	}
 	p := Palette{
 		ID: sp.id, Name: sp.name, Polarity: pol, Family: sp.family, Credit: sp.credit,
@@ -105,9 +109,9 @@ func build(sp spec) Palette {
 		Text: Text{Primary: fit(text, far, 7, surfaces...), Secondary: t2, Tertiary: t3,
 			Disabled: mix(t3, base, 0.45)},
 		Border: Borders{Hairline: withAlpha(text, hair), Strong: withAlpha(text, strong)},
-		State: States{Hover: withAlpha(text, 0.05), Pressed: withAlpha(text, 0.12),
-			Selected: withAlpha(text, 0.09), Focus: withAlpha(text, 0.16)},
-		Float: Float{Rim: withAlpha(text, 0.18), Scrim: withAlpha(black, scrim), Shadow: withAlpha(black, shadow),
+		State: States{Hover: withAlpha(text, hover), Pressed: withAlpha(text, pressed),
+			Selected: withAlpha(text, selected), Focus: withAlpha(text, focusW)},
+		Float: Float{Rim: withAlpha(text, rim), Scrim: withAlpha(black, scrim), Shadow: withAlpha(black, shadow),
 			ShadowBlur: shadowBlur, ShadowOffsetY: 12, GlassTint: withAlpha(overlay, tint)},
 		Status: Status{Success: ok, Warning: warn, Error: er, Info: info, OnStatus: onStatus},
 		Syntax: Syntax{Comment: code(sp.comment), Keyword: code(sp.keyword), Type: code(sp.typ),
