@@ -38,8 +38,13 @@ func newThemeCard(s *Shell, id, name, note string) *themeCard {
 	return c
 }
 
+// Tapped chooses the card's theme and keeps it.
 func (c *themeCard) Tapped(*fyne.PointEvent) {
 	sel := c.s.Selection()
+	if c.s.previewFrom != nil {
+		sel = *c.s.previewFrom
+		c.s.previewFrom = nil
+	}
 	sel.PaletteID = c.id
 	c.s.SetSelection(sel)
 }
@@ -47,14 +52,37 @@ func (c *themeCard) MouseIn(*desktop.MouseEvent)    { c.hovered = true; c.Refres
 func (c *themeCard) MouseMoved(*desktop.MouseEvent) {}
 func (c *themeCard) MouseOut()                      { c.hovered = false; c.Refresh() }
 
+// FocusGained previews the card's theme on the whole window (owner review F12: live preview on
+// focus); Enter or a click keeps it, and leaving the cards without choosing goes back.
 func (c *themeCard) FocusGained() {
 	c.focused = true
 	c.Refresh()
 	c.s.activate(regionEditor)
+	c.s.previewTheme(c.id)
 }
-func (c *themeCard) FocusLost()                { c.focused = false; c.Refresh() }
-func (c *themeCard) TypedRune(r rune)          { activateKey(r, nil, c.Tapped) }
-func (c *themeCard) TypedKey(e *fyne.KeyEvent) { activateKey(0, e, c.Tapped) }
+
+func (c *themeCard) FocusLost() {
+	c.focused = false
+	c.Refresh()
+	c.s.dispatch(c.s.endThemePreview) // after focus has landed: on another card, the preview goes on
+}
+
+func (c *themeCard) TypedRune(r rune) { activateKey(r, nil, c.Tapped) }
+
+// TypedKey chooses with Enter or Space, and moves between cards with the arrows: Left and Right
+// to the neighbours, Up and Down to the nearest card in the row above or below.
+func (c *themeCard) TypedKey(e *fyne.KeyEvent) {
+	switch e.Name {
+	case fyne.KeyLeft, fyne.KeyRight, fyne.KeyUp, fyne.KeyDown:
+		if n := c.s.neighbourCard(c, e.Name); n != nil {
+			if cv := fyne.CurrentApp().Driver().CanvasForObject(c); cv != nil {
+				cv.Focus(n)
+			}
+		}
+		return
+	}
+	activateKey(0, e, c.Tapped)
+}
 
 // activateKey runs tap for Space, Enter or Return: how every PyxForge control activates from the
 // keyboard (DESIGN_SYSTEM.md §12).

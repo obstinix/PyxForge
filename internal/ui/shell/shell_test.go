@@ -300,7 +300,7 @@ func TestKeyboardReachesEveryControl(t *testing.T) {
 	s, _ := newTestShell(t)
 	c := s.win.Canvas()
 	s.openAppearanceFocused() // the status bar's theme item
-	if len(s.themeCards) != 5 || c.Focused() != s.themeCards[0] || !s.themeCards[0].focused {
+	if len(s.themeCards) != len(theme.Palettes)+1 || c.Focused() != s.themeCards[0] || !s.themeCards[0].focused {
 		t.Fatal("Settings > Appearance did not put keyboard focus on the first theme card")
 	}
 

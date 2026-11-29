@@ -6,6 +6,7 @@ var InkPaper = Palette{
 	ID:       "ink-paper",
 	Name:     "Ink & Paper",
 	Polarity: Light,
+	Family:   "PyxForge",
 	Surface: Surfaces{
 		Base:    hex("#faf9f6"), // K background, L --bg-void
 		Raised:  hex("#ffffff"), // K surface-container-lowest

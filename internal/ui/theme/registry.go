@@ -8,8 +8,18 @@ import (
 // SystemID selects a palette from the operating system's light or dark preference (Q5).
 const SystemID = "system"
 
-// Palettes lists the user-selectable themes in menu order.
-var Palettes = []Palette{SmokedKraft, InkPaper, VerdigrisForge, Monochrome}
+// House are PyxForge's own themes; Palettes lists every selectable theme in menu order: the
+// house themes, the contrast themes, then the community themes by family (owner review F12).
+var (
+	House    = []Palette{SmokedKraft, InkPaper, VerdigrisForge, Monochrome}
+	Palettes = append(append([]Palette{}, House...),
+		PureBlack, HighContrastDark, HighContrastLight,
+		CatppuccinMocha, CatppuccinMacchiato, CatppuccinFrappe, CatppuccinLatte,
+		RosePine, RosePineMoon, RosePineDawn,
+		TokyoNight, TokyoNightStorm,
+		KanagawaWave, KanagawaDragon, KanagawaLotus,
+		GruvboxMaterial, Everforest, Nord, Oxocarbon, Carbonfox)
+)
 
 // Accents lists the accents in menu order.
 var Accents = []Accent{Crimson, Amber}

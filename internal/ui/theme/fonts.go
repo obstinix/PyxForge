@@ -53,10 +53,10 @@ var monoItalic []byte
 // FontFamily is one typeface: a resource per weight and style. A weight the family lacks
 // falls back to the nearest one it has.
 type FontFamily struct {
-	ID, Name                               string
+	ID, Name                                string
 	Regular, Medium, SemiBold, Bold, Italic fyne.Resource
-	Mono                                   bool // listed for the editor and the terminal
-	User                                   bool // loaded from the fonts folder
+	Mono                                    bool // listed for the editor and the terminal
+	User                                    bool // loaded from the fonts folder
 }
 
 func res(name string, data []byte) fyne.Resource { return fyne.NewStaticResource(name, data) }

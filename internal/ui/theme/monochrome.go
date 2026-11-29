@@ -7,6 +7,7 @@ var Monochrome = Palette{
 	ID:       "monochrome",
 	Name:     "Monochrome",
 	Polarity: Dark,
+	Family:   "PyxForge",
 	Surface: Surfaces{
 		// Deepened from D (#111111, #161616, #0a0a0a) so it never reads as Smoked Kraft: true
 		// neutral greys over a black well (Phase 1 review).
