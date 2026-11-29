@@ -399,6 +399,24 @@ func main() {
 		}
 	}
 
+	// Phase 8 (owner review F7, F9): the ribbon with its names, the Outline of the open file, and
+	// Breakpoints and the Local Graph in the right sidebar.
+	for _, p := range theme.Palettes {
+		for _, a := range theme.Accents {
+			scenarios = append(scenarios, scenario{"workbench-" + p.ID + "-" + a.ID + "-1440", sel(p, a), wide,
+				func(s *shell.Shell, root string) {
+					s.OpenFile(filepath.Join(root, "README.md"))
+					s.Commands().Run("view.ribbonNames")
+					s.Commands().Run("panel.outline")
+					s.Commands().Run("panel.breakpoints")
+					for range 15 { // let the outline arrive from its worker
+						time.Sleep(20 * time.Millisecond)
+						drain()
+					}
+				}})
+		}
+	}
+
 	// Every kit component in every state (identity prompt, Phase 1), in every theme and accent.
 	for _, p := range theme.Palettes {
 		for _, a := range theme.Accents {
