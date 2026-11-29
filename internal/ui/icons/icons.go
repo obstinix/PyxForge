@@ -78,11 +78,27 @@ const (
 	Pencil        Name = "pencil"
 	Copy          Name = "copy"
 	Network       Name = "network"
+	// Phase 8's panels (owner review F7): one icon per ribbon entry.
+	Bookmark        Name = "bookmark"
+	Eye             Name = "eye"
+	CircleDot       Name = "circle-dot"
+	Layers          Name = "layers"
+	Link            Name = "link"
+	Map             Name = "map"
+	LayoutDashboard Name = "layout-dashboard"
+	GitFork         Name = "git-fork"
+	BookOpen        Name = "book-open"
+	Monitor         Name = "monitor"
 )
 
+// LargeStroke is the stroke, in the icons' 24-unit box, that draws 1.5 px at 20 px (owner
+// review F7); smaller icons keep Lucide's 2.
+const LargeStroke = 1.8
+
 type key struct {
-	name Name
-	rgba color.NRGBA
+	name  Name
+	rgba  color.NRGBA
+	large bool
 }
 
 var (
@@ -92,8 +108,13 @@ var (
 
 // Get returns the icon drawn in c. Results are cached per name and colour. An unknown name
 // panics: names are constants and TestEveryIconLoads loads them all.
-func Get(n Name, c color.Color) fyne.Resource {
-	k := key{n, color.NRGBAModel.Convert(c).(color.NRGBA)}
+func Get(n Name, c color.Color) fyne.Resource { return get(n, c, false) }
+
+// GetLarge is Get for an icon drawn 20 px or larger: its stroke is LargeStroke.
+func GetLarge(n Name, c color.Color) fyne.Resource { return get(n, c, true) }
+
+func get(n Name, c color.Color, large bool) fyne.Resource {
+	k := key{n, color.NRGBAModel.Convert(c).(color.NRGBA), large}
 	mu.Lock()
 	defer mu.Unlock()
 	if r, ok := cache[k]; ok {
@@ -105,10 +126,17 @@ func Get(n Name, c color.Color) fyne.Resource {
 	}
 	paint := fmt.Sprintf("#%02x%02x%02x", k.rgba.R, k.rgba.G, k.rgba.B)
 	svg := strings.ReplaceAll(explicitArcs(explicitShapes(string(src))), "currentColor", paint)
+	if large {
+		svg = strings.ReplaceAll(svg, `stroke-width="2"`, fmt.Sprintf(`stroke-width="%g"`, LargeStroke))
+	}
 	if k.rgba.A < 0xff {
 		svg = strings.Replace(svg, "<svg", fmt.Sprintf(`<svg stroke-opacity="%.3f"`, float64(k.rgba.A)/255), 1)
 	}
-	r := fyne.NewStaticResource(fmt.Sprintf("%s-%s.svg", n, paint[1:]), []byte(svg))
+	name := fmt.Sprintf("%s-%s.svg", n, paint[1:])
+	if large {
+		name = "large-" + name
+	}
+	r := fyne.NewStaticResource(name, []byte(svg))
 	cache[k] = r
 	return r
 }

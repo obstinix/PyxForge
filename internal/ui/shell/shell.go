@@ -140,18 +140,20 @@ type Shell struct {
 	logTab   *container.TabItem
 
 	// The panels and the three areas they sit in (dockpanels.go), and the ribbon (ribbon.go).
-	panels       map[string]*panel
-	panelOrder   []string
-	areas        [areaCount]*area
-	ribbon       fyne.CanvasObject
-	ribbonTop    *kit.NavList
-	ribbonFoot   *kit.NavList
-	ribbonToggle *kit.IconButton
-	ribbonRun    map[string]ribbonEntry
-	restoring    bool // a layout is being applied: panels are placed, their onShow not run
-	memoryTab    *container.TabItem
-	crumb        *kit.Text   // the header's breadcrumb (headerrow.go)
-	pill         *kit.Button // the machine's state
+	panels        map[string]*panel
+	panelOrder    []string
+	areas         [areaCount]*area
+	ribbon        fyne.CanvasObject
+	ribbonTop     *kit.NavList
+	ribbonFoot    *kit.NavList
+	ribbonToggle  *kit.IconButton
+	ribbonTopBox  *fyne.Container
+	ribbonFootBox *fyne.Container
+	ribbonRun     map[string]ribbonEntry
+	restoring     bool // a layout is being applied: panels are placed, their onShow not run
+	memoryTab     *container.TabItem
+	crumb         *kit.Text   // the header's breadcrumb (headerrow.go)
+	pill          *kit.Button // the machine's state
 
 	// Phase 8's panels (workbenchpanels.go).
 	search         *searchPanel
@@ -775,7 +777,7 @@ func (s *Shell) buildDock() fyne.CanvasObject {
 	}, false)
 	bottom("problems", icons.TriangleAlert, "Build & Run", s.buildProblems(), nil, false)
 	bottom("git", icons.GitBranch, "Workspace", s.buildGitPanel(), func() { s.gitp.refresh() }, false)
-	bottom("machine", icons.Server, "Build & Run", qemuTab, nil, true)
+	bottom("machine", icons.Monitor, "Build & Run", qemuTab, nil, true)
 	bottom("snapshots", icons.Camera, "Build & Run", snaps, func() { s.snaps.refresh() }, true)
 	bottom("memory", icons.MemoryStick, "Debug", s.memoryTab, nil, true)
 	bottom("log", icons.List, "", s.logTab, nil, false)
@@ -809,14 +811,14 @@ func (s *Shell) buildInspector() {
 	views[5].Text = "Memory"
 	s.memoryTab = views[5] // registered with the dock's panels, after Snapshots
 	right("hex", "Image Bytes", icons.Binary, "Debug", views[2], image, true, false)
-	right("map", "Boot-sector Map", icons.Hash, "Debug", views[3], image, true, false)
+	right("map", "Boot-sector Map", icons.Map, "Debug", views[3], image, true, false)
 	right("disasm", "Disassembly", icons.List, "Debug", views[4], image, true, false)
-	right("stack", "Call Stack", icons.ListTree, "Debug", views[6], nil, true, false)
-	right("localGraph", "Local Graph", icons.Network, "Views", s.buildLocalGraph(), func() {
+	right("stack", "Call Stack", icons.Layers, "Debug", views[6], nil, true, false)
+	right("localGraph", "Local Graph", icons.GitFork, "Views", s.buildLocalGraph(), func() {
 		s.graphs.localFor = ""
 		s.graphs.syncLocal()
 	}, false, false)
-	right("backlinks", "Backlinks", icons.FileText, "Workspace", s.buildBacklinks(), func() {
+	right("backlinks", "Backlinks", icons.Link, "Workspace", s.buildBacklinks(), func() {
 		s.forge.backFor = ""
 		s.forge.syncBacklinks()
 	}, false, false)

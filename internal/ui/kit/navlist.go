@@ -31,6 +31,8 @@ type NavList struct {
 	// Compact draws icons only, each with its label as a tooltip beside it, and no headings
 	// but a rule in their place: the workbench's ribbon when collapsed.
 	Compact bool
+	// IconSize is the icons' size; 0 means theme.IconSize. The ribbon's are 20 px.
+	IconSize float32
 
 	selected, cursor int
 	hovered          int
@@ -179,6 +181,7 @@ func (l *NavList) CreateRenderer() fyne.WidgetRenderer {
 			row.label.Face, row.label.Role = Label, Tertiary
 		} else if it.Icon != "" {
 			row.icon = NewIcon(it.Icon, Secondary)
+			row.icon.IconSize = l.iconSize()
 		}
 		r.rows = append(r.rows, row)
 	}
@@ -236,7 +239,15 @@ func (r *navListRenderer) Refresh() {
 	r.Layout(l.Size())
 }
 
+func (l *NavList) iconSize() float32 {
+	if l.IconSize > 0 {
+		return l.IconSize
+	}
+	return theme.IconSize
+}
+
 func (r *navListRenderer) Layout(s fyne.Size) {
+	isz := r.l.iconSize()
 	at := func(rect *canvas.Rectangle, i int) {
 		if i < 0 {
 			return
@@ -260,16 +271,16 @@ func (r *navListRenderer) Layout(s fyne.Size) {
 				continue
 			}
 			if row.icon != nil {
-				row.icon.Move(fyne.NewPos((s.Width-theme.IconSize)/2, y+(navRowHeight-theme.IconSize)/2))
-				row.icon.Resize(fyne.NewSquareSize(theme.IconSize))
+				row.icon.Move(fyne.NewPos((s.Width-isz)/2, y+(navRowHeight-isz)/2))
+				row.icon.Resize(fyne.NewSquareSize(isz))
 			}
 			continue
 		}
 		row.label.Show()
 		if row.icon != nil {
-			row.icon.Move(fyne.NewPos(x, y+(navRowHeight-theme.IconSize)/2))
-			row.icon.Resize(fyne.NewSquareSize(theme.IconSize))
-			x += theme.IconSize + theme.Space3
+			row.icon.Move(fyne.NewPos(x, y+(navRowHeight-isz)/2))
+			row.icon.Resize(fyne.NewSquareSize(isz))
+			x += isz + theme.Space3
 		}
 		m := row.label.MinSize()
 		if r.l.Items[i].Heading {
@@ -285,11 +296,11 @@ func (r *navListRenderer) Layout(s fyne.Size) {
 
 func (r *navListRenderer) MinSize() fyne.Size {
 	if r.l.Compact {
-		return fyne.NewSize(theme.IconSize+2*theme.Space3, float32(len(r.rows))*navRowHeight)
+		return fyne.NewSize(r.l.iconSize()+2*theme.Space3, float32(len(r.rows))*navRowHeight)
 	}
 	w := float32(0)
 	for _, row := range r.rows {
-		w = max(w, row.label.MinSize().Width+theme.IconSize+3*theme.Space3)
+		w = max(w, row.label.MinSize().Width+r.l.iconSize()+3*theme.Space3)
 	}
 	return fyne.NewSize(w, float32(len(r.rows))*navRowHeight)
 }
