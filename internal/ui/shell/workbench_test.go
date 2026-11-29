@@ -56,7 +56,8 @@ func TestPanelsMoveAndPersist(t *testing.T) {
 	a := test.NewTempApp(t)
 	root := t.TempDir()
 	store := &workspace.StateStore{Dir: t.TempDir()}
-	s := NewWithOptions(a, root, Options{State: store})
+	q := make(queue, 1024) // showing Git refreshes it on a worker: its result waits here
+	s := NewWithOptions(a, root, Options{State: store, Dispatch: q.post})
 	noToastExpiry(s)
 	s.movePanel("problems", areaRight)
 	if p := s.panels["problems"]; p.where == nil || p.where.id != areaRight || !s.panelShown("problems") {
@@ -76,7 +77,7 @@ func TestPanelsMoveAndPersist(t *testing.T) {
 	}
 	s.saveState()
 
-	r := NewWithOptions(a, root, Options{State: store})
+	r := NewWithOptions(a, root, Options{State: store, Dispatch: q.post})
 	noToastExpiry(r)
 	if p := r.panels["problems"]; p.where == nil || p.where.id != areaRight {
 		t.Fatalf("after a restart Problems is in %v", p.where)
