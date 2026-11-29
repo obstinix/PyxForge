@@ -210,8 +210,9 @@ live in one registry (`internal/command`), shared by the palette, menus and key 
 `internal/proc` makes child processes end with PyxForge: a Windows job object, `Pdeathsig` on
 Linux.
 
-**B. Desktop UI.** `internal/ui/shell` assembles the window: rail, explorer, editor tabs, bottom
-panel, inspector, status bar, palette and notifications. Colours come from design tokens in
+**B. Desktop UI.** `internal/ui/shell` assembles the window: a ribbon, a left sidebar, editor
+groups, a right sidebar and a bottom dock that hold movable panels, a status bar, the palette and
+notifications. Colours come from design tokens in
 `internal/ui/theme`, so widgets restyle when the theme changes.
 
 **C. Editor.** `internal/textbuf` holds each document (lines of runes, grouped undo, atomic save

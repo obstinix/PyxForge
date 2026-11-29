@@ -43,9 +43,9 @@ binding the shell registers is missing here.
 | Ctrl+Tab | Next Tab |
 | Ctrl+Shift+Tab | Previous Tab |
 | Ctrl+Shift+P | Show All Commands |
-| Ctrl+Shift+E | Toggle Explorer |
-| Ctrl+Shift+J | Toggle Panel |
-| Ctrl+Shift+I | Toggle Inspector |
+| Ctrl+Shift+E | Toggle Left Sidebar |
+| Ctrl+Shift+J | Toggle Bottom Dock |
+| Ctrl+Shift+I | Toggle Right Sidebar |
 | Ctrl+Shift+B | Build |
 | Ctrl+Shift+M | Show Problems |
 | Ctrl+Shift+F8 | Next Problem |
@@ -69,8 +69,10 @@ binding the shell registers is missing here.
 
 Ctrl+Shift+PageDown and Ctrl+Shift+PageUp also move to the next and previous tab. New File opens
 an untitled file; saving it asks where. Find and Find and Replace open a bar under the file:
-literal text, Match case and Whole word, Enter for the next match, Esc to close. Next Tab and Previous Tab move through the tabs of the active region (editor,
-panel or inspector). Open Settings opens Settings with focus in its search field (see Settings below). The debugger
+literal text, Match case and Whole word, Enter for the next match, Esc to close. Next Tab and Previous Tab move through the tabs of the active region (editor
+or bottom dock), or open the right sidebar's sections one after another. Every panel has Show and
+Move to… commands in the palette (Show Registers, Move Memory to the Right Sidebar), and so do
+the saved layouts (Apply a Layout…, Save Current Layout…, Reset Layout) and every setting. Open Settings opens Settings with focus in its search field (see Settings below). The debugger
 chords follow the F5/F10/F11 convention of other debuggers, with Ctrl+Shift added so the editor
 and the terminal keep the plain function keys. Git branches and stashes (Switch Branch…, Create Branch…, Stash
 Changes…, Pop Stash…), Switch Terminal…, Add Breakpoint… and the other actions are in the palette.
@@ -133,7 +135,7 @@ GDB session is read only until its Send input switch (Tab reaches it, Space turn
 
 ## Graph view (D23)
 
-Open Graph View and Show Local Graph are in the palette, and the rail's graph button opens the
+Open Graph View and Show Local Graph are in the palette, and the ribbon's Graph entry opens the
 Graph. With keyboard focus on the graph, the arrows pan, + and - zoom, 0 fits the graph to the
 view, Tab and Shift+Tab go through the nodes in PageRank order (the most linked first), Enter
 opens the node's file and Esc lets go of the node. With the mouse, the wheel zooms around the

@@ -68,9 +68,9 @@ func (s *Shell) registerCommands() {
 	}))
 	add("file.new", "File", "New File", ctrl(fyne.KeyN), s.newUntitled)
 	add("file.open", "File", "Open File…", ctrl(fyne.KeyO), s.openFileDialog)
-	add("view.explorer", "View", "Toggle Explorer", chord(fyne.KeyE), s.ToggleExplorer)
-	add("view.panel", "View", "Toggle Panel", chord(fyne.KeyJ), s.ToggleDock)
-	add("view.inspector", "View", "Toggle Inspector", chord(fyne.KeyI), s.ToggleInspector)
+	add("view.explorer", "View", "Toggle Left Sidebar", chord(fyne.KeyE), s.ToggleExplorer)
+	add("view.panel", "View", "Toggle Bottom Dock", chord(fyne.KeyJ), s.ToggleDock)
+	add("view.inspector", "View", "Toggle Right Sidebar", chord(fyne.KeyI), s.ToggleInspector)
 	add("view.closeEditor", "View", "Close Editor Tab", ctrl(fyne.KeyW), s.closeEditor)
 	add("view.closeAll", "View", "Close All Editor Tabs", chord(fyne.KeyW), s.closeAllTabs)
 	add("view.closeOthers", "View", "Close Other Editor Tabs", nil, func() {
@@ -236,7 +236,7 @@ func (s *Shell) registerCommands() {
 	add("view.focusExplorer", "View", "Focus Explorer", nil, s.FocusExplorer)
 	add("view.focusEditor", "View", "Focus Editor", nil, s.FocusEditor)
 	add("view.focusPanel", "View", "Focus Panel", nil, s.FocusPanel)
-	add("view.focusInspector", "View", "Focus Inspector", nil, s.FocusInspector)
+	add("view.focusInspector", "View", "Focus Right Sidebar", nil, s.FocusInspector)
 	// Every panel has a Show command and a Move command per area (owner review F9: every panel,
 	// layout, theme and setting is in the palette). The old IDs stay as names for the same
 	// panels: panel.qemu is the Machine panel, inspector.* the right sidebar's.
