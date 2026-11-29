@@ -40,23 +40,24 @@ func TestEditorFirstByDefault(t *testing.T) {
 	if got, want := tabNames(s), []string{"Terminal", "Build", "Problems", "Git", "Log"}; !slices.Equal(got, want) {
 		t.Errorf("panel tabs %v, want %v", got, want)
 	}
-	for _, id := range []string{"panel.qemu", "panel.gdb", "panel.snapshots"} {
+	for _, id := range []string{"panel.qemu", "panel.machine", "panel.snapshots"} {
 		if _, ok := s.Commands().Get(id); !ok {
 			t.Errorf("no %s command while the machine tools are out of the panel", id)
 		}
 	}
 	s.dock.Select(s.problemsTab) // a tab that starts nothing in the background
-	if !s.Commands().Run("panel.gdb") {
-		t.Fatal("panel.gdb did not run")
+	// GDB's console is a terminal session (Phase 4), so the dock has no GDB tab (owner review F8).
+	if !s.Commands().Run("panel.snapshots") {
+		t.Fatal("panel.snapshots did not run")
 	}
-	if got, want := tabNames(s), []string{"Terminal", "Build", "Problems", "Git", "QEMU", "GDB", "Snapshots", "Log"}; !slices.Equal(got, want) {
-		t.Errorf("after Show GDB: panel tabs %v, want %v", got, want)
+	if got, want := tabNames(s), []string{"Terminal", "Build", "Problems", "Git", "Machine", "Snapshots", "Log"}; !slices.Equal(got, want) {
+		t.Errorf("after Show Snapshots: panel tabs %v, want %v", got, want)
 	}
-	if s.dock.Selected().Text != "GDB" {
-		t.Errorf("Show GDB selected %q", s.dock.Selected().Text)
+	if s.dock.Selected().Text != "Snapshots" {
+		t.Errorf("Show Snapshots selected %q", s.dock.Selected().Text)
 	}
 	s.showMachineTools() // again: nothing doubles
-	if n := len(s.dock.Items); n != 8 {
+	if n := len(s.dock.Items); n != 7 {
 		t.Errorf("%d tabs after showing the machine tools twice", n)
 	}
 
@@ -64,7 +65,7 @@ func TestEditorFirstByDefault(t *testing.T) {
 	machineToml(t, root)
 	m := NewWithOptions(test.NewTempApp(t), root, Options{})
 	noToastExpiry(m)
-	if !m.bench.inspectorOn || !slices.Contains(tabNames(m), "QEMU") || m.dock.Selected() != m.term.tab {
+	if !m.bench.inspectorOn || !slices.Contains(tabNames(m), "Machine") || m.dock.Selected() != m.term.tab {
 		t.Errorf("a QEMU project: inspector %v, tabs %v, selected %q", m.bench.inspectorOn, tabNames(m), m.dock.Selected().Text)
 	}
 }

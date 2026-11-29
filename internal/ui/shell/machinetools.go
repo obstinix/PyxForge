@@ -1,8 +1,6 @@
 package shell
 
 import (
-	"slices"
-
 	"fyne.io/fyne/v2/container"
 
 	"github.com/obstinix/PyxForge/internal/config"
@@ -24,34 +22,29 @@ func (s *Shell) machineProject() bool {
 	return err == nil && c.Qemu != nil
 }
 
-// showMachineTools adds the QEMU, GDB and Snapshots tabs to the panel, before Log, if they are
-// not there. The selected tab stays selected.
+// showMachineTools brings the machine's panels (Machine, Snapshots, and the debug views) into
+// their areas, if they are not there.
 func (s *Shell) showMachineTools() {
 	if s.machineShown {
 		return
 	}
 	s.machineShown = true
-	was := s.dock.Selected()
-	keep := s.dock.OnSelected
-	s.dock.OnSelected = nil // moving Log to the end selects nothing the user chose
-	s.dock.Remove(s.logTab)
-	for _, it := range s.machineTabs {
-		s.dock.Append(it)
+	for _, id := range s.panelOrder {
+		if p := s.panels[id]; p.parked && p.where == nil && p.id != "layouts" {
+			keep := p.open
+			s.areas[p.home].add(p, s.homeIndex(p))
+			p.open = keep
+		}
 	}
-	s.dock.Append(s.logTab)
-	if was != nil {
-		s.dock.Select(was)
-	}
-	s.dock.OnSelected = keep
+	s.areas[areaRight].sync()
 }
 
-// showDockItem opens the bottom panel on a tab, bringing the machine tools in if it is one of
-// theirs.
+// showDockItem shows the panel whose tab item it is, wherever that panel is.
 func (s *Shell) showDockItem(it *container.TabItem) {
-	if slices.Contains(s.machineTabs, it) {
-		s.showMachineTools()
-	}
-	if i := slices.Index(s.dock.Items, it); i >= 0 {
-		s.showDockTab(i)
+	if p := s.panelOf(it); p != nil {
+		if p.parked {
+			s.showMachineTools()
+		}
+		s.showPanel(p.id)
 	}
 }

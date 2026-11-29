@@ -164,11 +164,8 @@ func (s *Shell) buildMachineViews() []*container.TabItem {
 // seekHex shows the Hex tab at the line holding offset, marked.
 func (v *machineViews) seekHex(offset int) {
 	// Select the tab first: selecting it reloads the image, which rebuilds the rows.
-	for _, it := range v.s.inspectorTabs.Items {
-		if it.Text == "Hex" {
-			v.s.inspectorTabs.Select(it)
-		}
-	}
+	v.s.showMachineTools()
+	v.s.showPanel("hex")
 	line := offset / 16
 	if line >= len(v.hex.rows) {
 		return
@@ -556,11 +553,8 @@ func (v *machineViews) disassembleAs() {
 			Run: func() {
 				v.mode = m
 				v.loadImage()
-				for _, it := range v.s.inspectorTabs.Items {
-					if it.Text == "Disasm" {
-						v.s.inspectorTabs.Select(it)
-					}
-				}
+				v.s.showMachineTools()
+				v.s.showPanel("disasm")
 			}})
 	}
 	v.s.palette.Show("Disassemble the image as", items)

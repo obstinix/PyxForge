@@ -197,8 +197,8 @@ func TestSectorMapView(t *testing.T) {
 
 	// The signature's legend row seeks the hex view to its line.
 	v.sector.legend.OnSelected(2)
-	if s.inspectorTabs.Selected().Text != "Hex" || !v.hex.rows[31].mark || v.hex.rows[0].mark {
-		t.Errorf("seek: tab %q, row 31 marked %v", s.inspectorTabs.Selected().Text, v.hex.rows[31].mark)
+	if !s.panelShown("hex") || !v.hex.rows[31].mark || v.hex.rows[0].mark {
+		t.Errorf("seek: hex shown %v, row 31 marked %v", s.panelShown("hex"), v.hex.rows[31].mark)
 	}
 
 	// A rebuilt image with a broken signature is shown when the Map tab is selected again.
@@ -207,11 +207,7 @@ func TestSectorMapView(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(root, "boot.bin"), bad, 0o644); err != nil {
 		t.Fatal(err)
 	}
-	for _, it := range s.inspectorTabs.Items {
-		if it.Text == "Map" {
-			s.inspectorTabs.Select(it)
-		}
-	}
+	s.showPanel("map")
 	if !strings.Contains(v.sector.head.Text, "not bootable") || v.sector.m.SignatureOK {
 		t.Errorf("after the rebuild: %q", v.sector.head.Text)
 	}

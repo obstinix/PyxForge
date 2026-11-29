@@ -66,7 +66,8 @@ type View struct {
 	drawing     bool
 	frameMu     sync.Mutex
 	lastImg     image.Image
-	lastKey     [3]int // width, height, version
+	blankImg    *image.NRGBA // the background shown before the first frame
+	lastKey     [3]int       // width, height, version
 	labels      []*canvas.Text
 }
 
@@ -496,10 +497,25 @@ func (v *View) rasterFor(w, h int) image.Image {
 			})
 		}()
 	}
-	if img == nil { // nothing drawn yet: the background, one colour, costing nothing to make
-		return image.NewUniform(v.cols.Background)
+	if img == nil { // nothing drawn yet: the background, the view's size (image.Uniform's bounds
+		// are infinite, and a painter that scales the raster's image would try to fill them)
+		return v.blank(w, h)
 	}
 	return img // the last frame, until the new one is ready
+}
+
+// blank is a w×h image of the background, made once per size.
+func (v *View) blank(w, h int) image.Image {
+	if b := v.blankImg; b != nil && b.Rect.Dx() == w && b.Rect.Dy() == h {
+		return b
+	}
+	b := image.NewNRGBA(image.Rect(0, 0, max(w, 1), max(h, 1)))
+	c := v.cols.Background
+	for i := 0; i < len(b.Pix); i += 4 {
+		b.Pix[i], b.Pix[i+1], b.Pix[i+2], b.Pix[i+3] = c.R, c.G, c.B, 0xff
+	}
+	v.blankImg = b
+	return b
 }
 
 // draw draws the view now, on the calling goroutine; for tests.

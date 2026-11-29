@@ -3,8 +3,6 @@ package shell
 import (
 	"github.com/obstinix/PyxForge/internal/term"
 	"github.com/obstinix/PyxForge/internal/ui/termview"
-	"slices"
-	"strings"
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/driver/desktop"
@@ -236,22 +234,39 @@ func (s *Shell) registerCommands() {
 	add("view.focusEditor", "View", "Focus Editor", nil, s.FocusEditor)
 	add("view.focusPanel", "View", "Focus Panel", nil, s.FocusPanel)
 	add("view.focusInspector", "View", "Focus Inspector", nil, s.FocusInspector)
-	panelKeys := map[string]fyne.KeyName{"Problems": fyne.KeyM, "Git": fyne.KeyG}
-	// Every panel tab has its command, the machine tools' too while they are out of the panel.
-	all := slices.Concat(s.dock.Items, s.machineTabs)
-	for _, it := range all {
+	// Every panel has a Show command and a Move command per area (owner review F9: every panel,
+	// layout, theme and setting is in the palette). The old IDs stay as names for the same
+	// panels: panel.qemu is the Machine panel, inspector.* the right sidebar's.
+	panelKeys := map[string]fyne.KeyName{"problems": fyne.KeyM, "git": fyne.KeyG}
+	alias := map[string][]string{"machine": {"panel.qemu"}, "registers": {"inspector.registers"},
+		"flags": {"inspector.flags"}, "hex": {"inspector.hex"}, "map": {"inspector.map"}, "disasm": {"inspector.disasm"},
+		"memory": {"inspector.memory"}, "stack": {"inspector.stack"}, "localGraph": {"inspector.graph"},
+		"backlinks": {"inspector.backlinks"}}
+	for _, id := range s.panelOrder {
+		p := s.panels[id]
 		var sc *desktop.CustomShortcut
-		if k, ok := panelKeys[it.Text]; ok {
+		if k, ok := panelKeys[id]; ok {
 			sc = chord(k)
 		}
-		if _, dup := s.cmds.Get("panel." + strings.ToLower(it.Text)); dup {
-			continue
+		show := func() {
+			if p.parked {
+				s.showMachineTools()
+			}
+			s.showPanel(id)
 		}
-		add("panel."+strings.ToLower(it.Text), "Panel", "Show "+it.Text, sc, func() { s.showDockItem(it) })
+		add("panel."+id, "Panel", "Show "+p.title(), sc, show)
+		for _, a := range alias[id] {
+			add(a, "Panel", "Show "+p.title(), nil, show)
+		}
+		for a := areaID(0); a < areaCount; a++ {
+			add("panel."+id+".to."+areaKeys[a], "Panel", "Move "+p.title()+" to the "+a.label(), nil,
+				func() { s.movePanel(id, a) })
+		}
 	}
-	for i, it := range s.inspectorTabs.Items {
-		add("inspector."+strings.ToLower(it.Text), "Inspector", "Show "+it.Text, nil, func() { s.showInspectorTab(i) })
-	}
+	add("layout.choose", "Layout", "Apply a Layout…", nil, s.chooseLayout)
+	add("layout.save", "Layout", "Save Current Layout…", nil, s.saveLayoutAs)
+	add("layout.reset", "Layout", "Reset Layout", nil, s.resetLayout)
+	add("view.ribbonNames", "View", "Toggle Names in the Ribbon", nil, func() { s.setRibbonLabels(s.ribbonTop.Compact) })
 	add("prefs.settings", "Preferences", "Open Settings", chord(fyne.KeyComma), s.openSettingsFocused)
 	add("prefs.theme", "Preferences", "Change Theme", nil, s.chooseTheme)
 	add("prefs.accent", "Preferences", "Change Accent", nil, s.chooseAccent)

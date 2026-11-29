@@ -183,7 +183,7 @@ func (h *graphHost) syncLocal() {
 		return
 	}
 	s := h.s
-	if h.local == nil || s.inspectorTabs == nil || s.inspectorTabs.Selected() != h.localTab || !s.bench.inspectorOn {
+	if h.local == nil || !s.panelShown("localGraph") {
 		return
 	}
 	p := s.activePath()
@@ -258,13 +258,7 @@ func (s *Shell) GraphView() (*graphview.View, *graphview.Controls) {
 
 // ShowLocalGraph opens the inspector at the Local Graph; for review renders and the palette.
 func (s *Shell) ShowLocalGraph() {
-	h := s.graphHost()
-	if !s.bench.inspectorOn {
-		s.ToggleInspector()
-	}
-	s.inspectorTabs.Select(h.localTab)
-	h.localFor = ""
-	h.syncLocal()
+	s.showPanel("localGraph") // its onShow draws it for the active file
 }
 
 // LocalGraph is the Local Graph's view; for review renders.

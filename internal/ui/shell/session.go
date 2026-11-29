@@ -17,8 +17,11 @@ import (
 
 // captureState records the layout and open files for the next session.
 func (s *Shell) captureState() workspace.State {
-	st := workspace.State{Root: s.root, Expanded: s.explorer.Expanded(), PanelTab: s.dock.Selected().Text,
-		Build: s.buildp.pick.Selected}
+	st := workspace.State{Root: s.root, Expanded: s.explorer.Expanded(), Build: s.buildp.pick.Selected,
+		Layout: s.captureLayout(), Layouts: s.layouts}
+	if sel := s.dock.Selected(); sel != nil {
+		st.PanelTab = sel.Text
+	}
 	st.Explorer, st.Panel, st.Inspector = &s.bench.explorerOn, &s.bench.dockOn, &s.bench.inspectorOn
 	if strings.HasPrefix(st.PanelTab, "Problems") {
 		st.PanelTab = "Problems" // the title carries a count
@@ -138,6 +141,14 @@ func (s *Shell) restoreState() {
 		s.inspectorAuto = false
 	}
 	s.bench.explorerW, s.bench.dockH, s.bench.inspectorW = st.ExplorerWidth, st.DockHeight, st.InspectorWidth
+	s.layouts = st.Layouts
+	if st.Layout != nil {
+		if s.machineProject() || layoutHasMachine(st.Layout) {
+			s.showMachineTools()
+		}
+		s.applyLayout(st.Layout)
+	}
+	s.syncLayoutList()
 	s.relayout()
 	for i, it := range s.dock.Items {
 		if strings.HasPrefix(it.Text, st.PanelTab) && st.PanelTab != "" && it != s.term.tab {

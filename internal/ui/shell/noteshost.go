@@ -142,7 +142,7 @@ func (h *notesHost) syncBacklinks() {
 		return
 	}
 	s := h.s
-	if s.inspectorTabs == nil || s.inspectorTabs.Selected() != h.backTab || !s.bench.inspectorOn {
+	if !s.panelShown("backlinks") {
 		return
 	}
 	p := s.activeFile()
@@ -527,13 +527,8 @@ func parseURL(s string) (*url.URL, error) { return url.Parse(s) }
 
 // ShowBacklinks opens the inspector at Backlinks; for the palette and review renders.
 func (s *Shell) ShowBacklinks() {
-	h := s.notesHost()
-	if !s.bench.inspectorOn {
-		s.ToggleInspector()
-	}
-	s.inspectorTabs.Select(h.backTab)
-	h.backFor = ""
-	h.syncBacklinks()
+	s.notesHost()
+	s.showPanel("backlinks") // its onShow lists the active file's
 }
 
 // BacklinksShown reports whether the Backlinks tab has its content; for review renders.
