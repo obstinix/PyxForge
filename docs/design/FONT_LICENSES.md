@@ -8,12 +8,18 @@ Downloaded 2026-10-08; SHA-256 of each bundled file below.
 
 | Family | Files | Role | Source | License |
 |---|---|---|---|---|
+| Inter 4.1 | `Inter-Regular.ttf`, `Inter-Medium.ttf`, `Inter-SemiBold.ttf`, `Inter-Bold.ttf`, `Inter-Italic.ttf` | UI text (Phase 9 default) | `github.com/rsms/inter` release v4.1, `Inter-4.1.zip` (33,707,794 bytes; GitHub publishes no digest; SHA-256 computed on download `9883fdd4a49d4fb66bd8177ba6625ef9a64aa45899767dde3d36aa425756b11e`), files from `extras/ttf/` | SIL OFL 1.1, `Inter-OFL.txt` |
 | Geist 1.7.2 | `Geist-Regular.ttf`, `Geist-Medium.ttf`, `Geist-SemiBold.ttf` | UI text; Fyne regular and bold | `github.com/vercel/geist-font` release v1.7.2, archive SHA-256 `7fc800d2…b04e2` matched GitHub's published digest | SIL OFL 1.1, `Geist-OFL.txt` |
 | JetBrains Mono 2.304 | `JetBrainsMono-Regular.ttf`, `-Bold.ttf`, `-Italic.ttf` | code, data, terminal; Fyne monospace | `github.com/JetBrains/JetBrainsMono` release v2.304 (the release predates GitHub digests; archive SHA-256 `6f6376c6…7bbf` recorded) | SIL OFL 1.1, `JetBrainsMono-OFL.txt` |
 | Syne | `Syne-SemiBold.ttf` (static 600 instance) | display: panel and dialog titles | Google Fonts static instance (`fonts.gstatic.com/s/syne/v24/…`); license from `github.com/google/fonts` `ofl/syne/OFL.txt` | SIL OFL 1.1, `Syne-OFL.txt` |
 
 | File | SHA-256 |
 |---|---|
+| Inter-Regular.ttf | `40d692fce188e4471e2b3cba937be967878f631ad3ebbbdcd587687c7ebe0c82` |
+| Inter-Medium.ttf | `97ad806f526e41546d46365bb3a393145f75b7b1568913db74549ad8b8dba872` |
+| Inter-SemiBold.ttf | `78a843fade9d4612a5567302fb595b56976eb5fcebf4fea5a5912d638bafcde3` |
+| Inter-Bold.ttf | `288316099b1e0a47a4716d159098005eef7c0066921f34e3200393dbdb01947f` |
+| Inter-Italic.ttf | `bbc051dd204b5019a1aa0bc0ae2aa8a05ab13e7a3f979fa357631dc7feb6833a` |
 | Geist-Regular.ttf | `5c8968eafb98a4c4f47033daf29e38e284a6f2a82eb017d171ab040fe7c4b615` |
 | Geist-Medium.ttf | `0090e004725f6f64b841715b4167920580f883fcf9b67fc6d744089103fec101` |
 | Geist-SemiBold.ttf | `612ec98df33935354f39e81e54101656961ab6e5549f64b63eb57868ba7bab8d` |

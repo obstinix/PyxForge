@@ -7,7 +7,8 @@ text is kept (owner review rule 8). Go modules are listed by `go list -m all` an
 | Asset | Used for | Licence | Licence text | Details |
 |---|---|---|---|---|
 | Lucide icons | Every icon in the interface | ISC | [`third_party/lucide/LICENSE`](../third_party/lucide/LICENSE) (also `internal/ui/icons/LICENSE`) | [`design/FONT_LICENSES.md`](design/FONT_LICENSES.md#icons-internaluiiconssvg) |
-| Geist 1.7.2 | Interface text | SIL OFL 1.1 | [`third_party/geist/LICENSE`](../third_party/geist/LICENSE) | [`design/FONT_LICENSES.md`](design/FONT_LICENSES.md) |
+| Inter 4.1 | Interface text (default) | SIL OFL 1.1 | [`third_party/inter/LICENSE`](../third_party/inter/LICENSE) | [`design/FONT_LICENSES.md`](design/FONT_LICENSES.md) |
+| Geist 1.7.2 | Display titles; interface text when chosen | SIL OFL 1.1 | [`third_party/geist/LICENSE`](../third_party/geist/LICENSE) | [`design/FONT_LICENSES.md`](design/FONT_LICENSES.md) |
 | JetBrains Mono 2.304 | Code, data, terminal | SIL OFL 1.1 | [`third_party/jetbrainsmono/LICENSE`](../third_party/jetbrainsmono/LICENSE) | [`design/FONT_LICENSES.md`](design/FONT_LICENSES.md) |
 | Syne | Display titles | SIL OFL 1.1 | [`third_party/syne/LICENSE`](../third_party/syne/LICENSE) | [`design/FONT_LICENSES.md`](design/FONT_LICENSES.md) |
 
