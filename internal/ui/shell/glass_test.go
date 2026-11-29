@@ -85,6 +85,8 @@ func TestGlassContrast(t *testing.T) {
 }
 
 func glassContrastAt(t *testing.T, size fyne.Size) {
+	kit.SkipRefraction = false // the band is part of what the glass shows
+	t.Cleanup(func() { kit.SkipRefraction = true })
 	s, root, q := newEditorShell(t)
 	noToastExpiry(s)
 	s.win.Resize(size)

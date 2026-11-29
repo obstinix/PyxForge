@@ -38,7 +38,6 @@ type machineViews struct {
 	flags  *rowsView
 	hex    *rowsView
 	disasm *rowsView
-	memory *rowsView
 	stack  *rowsView // the call stack at the last stop
 	sector *mapView
 	// Memory (owner review F8): guest memory in the hex view, read through GDB 64 KB at a time.

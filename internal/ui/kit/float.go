@@ -69,12 +69,16 @@ func (g *Float) Opened() {
 	a.Start()
 }
 
+// SkipRefraction leaves the refraction band out. Tests set it: Fyne's test driver captures a
+// window by painting all of it in software, which every glass surface opening would pay.
+var SkipRefraction bool
+
 // Refract captures what is under the surface now, before it is shown, for the refraction band
 // along its rim: content there is magnified by 4 %, as a lens bends it. The band keeps that
 // picture until the surface is next opened, and drops it if the window is resized; the blur
 // under the tint is live.
 func (g *Float) Refract(c fyne.Canvas) {
-	if !g.IsGlass() || c == nil {
+	if !g.IsGlass() || c == nil || SkipRefraction {
 		g.backdrop = nil
 		return
 	}

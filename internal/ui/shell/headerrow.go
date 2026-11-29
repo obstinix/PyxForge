@@ -119,6 +119,3 @@ func (s *Shell) syncHeader() {
 		s.pill.Hide()
 	}
 }
-
-// pillText is the pill's words, for tests.
-func (s *Shell) pillText() string { return s.pill.Text }
