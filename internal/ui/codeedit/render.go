@@ -135,13 +135,13 @@ func (r *renderer) Refresh() {
 		}
 		num.TextSize, num.TextStyle = e.textSize, fyne.TextStyle{Monospace: true}
 		num.Alignment = fyne.TextAlignTrailing
-		num.Move(fyne.NewPos(0, y+1))
+		num.Move(fyne.NewPos(0, y+e.textOff))
 		num.Resize(fyne.NewSize(gw-2*e.cellW, e.cellH))
 		objs = append(objs, num)
 		if _, folded := e.Folded(l); folded {
 			m := canvas.NewText("›", t.Accent.Primary)
 			m.TextSize, m.TextStyle = e.textSize, fyne.TextStyle{Monospace: true, Bold: true}
-			m.Move(fyne.NewPos(gw-1.6*e.cellW, y+1))
+			m.Move(fyne.NewPos(gw-1.6*e.cellW, y+e.textOff))
 			objs = append(objs, m)
 		}
 		// Selection on this line.
@@ -178,7 +178,7 @@ func (r *renderer) Refresh() {
 			}
 			tx := canvas.NewText(s, c)
 			tx.TextSize, tx.TextStyle = e.textSize, fyne.TextStyle{Monospace: true, Bold: bold}
-			tx.Move(fyne.NewPos(textX(d0), y+1))
+			tx.Move(fyne.NewPos(textX(d0), y+e.textOff))
 			objs = append(objs, tx)
 		}
 		at := 0
@@ -191,13 +191,13 @@ func (r *renderer) Refresh() {
 		if cut > 0 {
 			tag := canvas.NewText(" … "+strconv.Itoa(cut)+" more characters (click to show)", t.Text.Tertiary)
 			tag.TextSize, tag.TextStyle = e.textSize, fyne.TextStyle{Monospace: true, Italic: true}
-			tag.Move(fyne.NewPos(textX(dc(len(line))), y+1))
+			tag.Move(fyne.NewPos(textX(dc(len(line))), y+e.textOff))
 			objs = append(objs, tag)
 		}
 		if end, folded := e.Folded(l); folded {
 			tag := canvas.NewText(" … "+strconv.Itoa(end-l)+" lines", t.Text.Tertiary)
 			tag.TextSize, tag.TextStyle = e.textSize, fyne.TextStyle{Monospace: true, Italic: true}
-			tag.Move(fyne.NewPos(textX(dc(len(line))), y+1))
+			tag.Move(fyne.NewPos(textX(dc(len(line))), y+e.textOff))
 			objs = append(objs, tag)
 		}
 		// Problems: a 2 px rule under the range.

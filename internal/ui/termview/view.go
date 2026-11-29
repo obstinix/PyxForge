@@ -129,7 +129,7 @@ func (v *View) CellSize() fyne.Size { return fyne.NewSize(v.cellW, v.cellH) }
 func (v *View) GridSize() (cols, rows int) { return v.cols, v.rows }
 
 func (v *View) measure() {
-	m := fyne.MeasureText("M", v.textSize, fyne.TextStyle{Monospace: true})
+	m, _ := fyne.CurrentApp().Driver().RenderedTextSize("M", v.textSize, fyne.TextStyle{Monospace: true}, theme.TerminalFont(false, false))
 	v.cellW, v.cellH = m.Width, m.Height+2
 }
 
@@ -757,6 +757,7 @@ func (r *renderer) Refresh() {
 				if c := cells[d.cursorX]; c.R != 0 && c.R != ' ' {
 					tx := canvas.NewText(string(c.R), cs.bg)
 					tx.TextSize, tx.TextStyle = v.textSize, fyne.TextStyle{Monospace: true, Bold: c.A&vt.Bold != 0}
+					tx.FontSource = theme.TerminalFont(c.A&vt.Bold != 0, false)
 					tx.Move(fyne.NewPos(x, y+1))
 					objs = append(objs, tx)
 				}
@@ -837,6 +838,7 @@ func (v *View) textRun(objs []fyne.CanvasObject, cells []vt.Cell, x int, y float
 		tx := canvas.NewText(strings.TrimRight(s, " "), fg)
 		tx.TextSize = v.textSize
 		tx.TextStyle = fyne.TextStyle{Monospace: true, Bold: a&vt.Bold != 0, Italic: a&vt.Italic != 0}
+		tx.FontSource = theme.TerminalFont(a&vt.Bold != 0, a&vt.Italic != 0)
 		tx.Move(fyne.NewPos(origin().X+float32(x)*v.cellW, y+1))
 		objs = append(objs, tx)
 	}

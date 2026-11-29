@@ -54,23 +54,23 @@ func (r Role) color(t theme.Tokens) color.NRGBA {
 type Face int
 
 const (
-	Body    Face = iota // Geist 13
-	Strong              // Geist SemiBold 13
-	Label               // Geist Medium 12, section labels and captions
-	Mono                // JetBrains Mono 13
-	Display             // Syne SemiBold, panel and dialog titles
-	Heading             // Geist SemiBold 16
+	Body    Face = iota // Inter 13
+	Strong              // Inter SemiBold 13: panel titles, emphasis
+	Label               // Inter Medium 12: section labels and captions
+	Mono                // JetBrains Mono, at the interface's 13
+	Display             // Geist SemiBold: section titles and page names
+	Heading             // Geist SemiBold 20: page titles
 )
 
 func (f Face) font() fyne.Resource {
 	switch f {
-	case Strong, Heading:
+	case Strong:
 		return theme.FontUIStrong
 	case Label:
 		return theme.FontUIMedium
 	case Mono:
 		return theme.FontMono
-	case Display:
+	case Display, Heading:
 		return theme.FontDisplay
 	}
 	return theme.FontUI
@@ -82,8 +82,6 @@ func (f Face) size() float32 {
 		return theme.TextCaption
 	case Heading:
 		return theme.TextHeading
-	case Mono:
-		return theme.TextCode
 	}
 	return theme.TextBody
 }

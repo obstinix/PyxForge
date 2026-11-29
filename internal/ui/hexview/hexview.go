@@ -69,7 +69,7 @@ func New(src io.ReaderAt, size int64) *View {
 		})
 	})
 	v.ExtendBaseWidget(v)
-	m := fyne.MeasureText("0", theme.TextCode, fyne.TextStyle{Monospace: true})
+	m := fyne.MeasureText("0", theme.TextBody, fyne.TextStyle{Monospace: true})
 	v.cellW, v.cellH = m.Width, m.Height+4
 	return v
 }
@@ -480,7 +480,7 @@ func (r *renderer) Refresh() {
 			return
 		}
 		tx := canvas.NewText(s, c)
-		tx.TextSize, tx.TextStyle = theme.TextCode, fyne.TextStyle{Monospace: true}
+		tx.TextSize, tx.TextStyle = theme.TextBody, fyne.TextStyle{Monospace: true}
 		tx.Move(fyne.NewPos(x, y+2))
 		objs = append(objs, tx)
 	}

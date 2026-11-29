@@ -19,7 +19,7 @@ func (s *Shell) about() {
 	} else if info.Modified {
 		revision += " (modified)"
 	}
-	name := s.brandRow(44, theme.TextHeading+6, false)
+	name := s.brandRow(44, theme.TextHeading+4, false)
 	facts := container.New(layout.NewFormLayout())
 	for _, row := range [][2]string{
 		{"Version", info.Version},

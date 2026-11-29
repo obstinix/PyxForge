@@ -222,7 +222,7 @@ func (v *View) decorate(objs []fyne.CanvasObject, t theme.Tokens, d display, wid
 		}
 		if r.summary >= 0 {
 			tx := canvas.NewText(Summary(b), t.Text.Secondary)
-			tx.TextSize, tx.TextStyle = v.textSize, fyne.TextStyle{Monospace: true}
+			tx.TextSize, tx.TextStyle, tx.FontSource = v.textSize, fyne.TextStyle{Monospace: true}, theme.TerminalFont(false, false)
 			tx.Move(fyne.NewPos(o.X, y+1))
 			objs = append(objs, tx)
 		}
@@ -235,7 +235,7 @@ func (v *View) decorate(objs []fyne.CanvasObject, t theme.Tokens, d display, wid
 			objs = append(objs, rect(t.Surface.Raised, o.X-Gutter, o.Y, gridW+Gutter, v.cellH),
 				rect(statusColour(t, b), Inset, o.Y, 3, v.cellH))
 			tx := canvas.NewText(prompt, t.Text.Primary)
-			tx.TextSize, tx.TextStyle = v.textSize, fyne.TextStyle{Monospace: true, Bold: true}
+			tx.TextSize, tx.TextStyle, tx.FontSource = v.textSize, fyne.TextStyle{Monospace: true, Bold: true}, theme.TerminalFont(true, false)
 			tx.Move(fyne.NewPos(o.X, o.Y+1))
 			objs = append(objs, tx, rect(t.Border.Strong, o.X-Gutter, o.Y+v.cellH, gridW+Gutter, 1))
 			v.sticky = b.Seq

@@ -24,11 +24,20 @@ const (
 
 // textSize is a view's saved size, or the default for one never set or out of range.
 func (s *Shell) textSize(pref string) float32 {
-	v := float32(s.app.Preferences().FloatWithFallback(pref, float64(theme.TextCode)))
+	v := float32(s.app.Preferences().FloatWithFallback(pref, float64(defaultTextSize(pref))))
 	if v < minTextSize || v > maxTextSize {
-		return theme.TextCode
+		return defaultTextSize(pref)
 	}
 	return v
+}
+
+// defaultTextSize is a view's size before the user chooses one: 14 for the editor, 13.5 for
+// the terminal (Phase 9).
+func defaultTextSize(pref string) float32 {
+	if pref == prefTerminalTextSize {
+		return theme.TextTerminal
+	}
+	return theme.TextCode
 }
 
 // setTextSize saves a view's size, within the limits, and applies it to the view if it is open.
@@ -65,7 +74,7 @@ func (s *Shell) textSizeControl(pref, sample string) fyne.CanvasObject {
 	}
 	smaller := kit.NewButton("−", step(-1))
 	larger := kit.NewButton("+", step(1))
-	reset := kit.NewButton("Reset", func() { show(s.setTextSize(pref, theme.TextCode)) })
+	reset := kit.NewButton("Reset", func() { show(s.setTextSize(pref, defaultTextSize(pref))) })
 	smaller.Variant, larger.Variant = kit.ButtonGhost, kit.ButtonGhost
 	show(s.textSize(pref))
 	return container.NewVBox(
