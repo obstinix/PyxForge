@@ -36,7 +36,7 @@ func (s *Shell) confirmUnsaved(question string, save, discard func()) {
 	cancelBtn := newDialogButton(s, "Cancel", func() { d.Hide() })
 	content := container.NewVBox(widget.NewLabel("Your changes will be lost if you don't save them."),
 		container.NewHBox(discardBtn, cancelBtn, saveBtn))
-	d = dialog.NewCustomWithoutButtons(question, content, s.win)
+	d = newPyxDialog(question, content, s.win)
 	s.present(d, func() { d.Hide(); save() }) // Enter saves, as the highlighted button says
 	s.lastDialog = d
 }

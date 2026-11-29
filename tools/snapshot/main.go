@@ -13,6 +13,7 @@ import (
 	"image/png"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -39,7 +40,7 @@ func main() {
 	out := flag.String("out", "docs/design/phase1-screens", "folder for the PNG files")
 	rootFlag := flag.String("root", ".", "workspace shown in the explorer")
 	emptyWorkspace := flag.Bool("empty-workspace", false, "render without selecting a workspace")
-	only := flag.String("only", "", "render only the scenarios whose names contain this")
+	only := flag.String("only", "", "render only the scenarios whose names contain one of these, comma-separated")
 	flag.Parse()
 	root, err := filepath.Abs(*rootFlag)
 	if err != nil {
@@ -426,7 +427,7 @@ func main() {
 	}
 
 	for _, sc := range scenarios {
-		if !strings.Contains(sc.name, *only) {
+		if !slices.ContainsFunc(strings.Split(*only, ","), func(o string) bool { return strings.Contains(sc.name, o) }) {
 			continue
 		}
 		p := filepath.Join(*out, sc.name+".png")
@@ -455,6 +456,9 @@ func render(path, root string, sc scenario) error {
 		sc.setup(s, root)
 	}
 	drain() // what the app would run on the next pass of its loop: a relayout, a refresh
+	// The glass's backdrop is drawn 150 ms after the window settles, on a worker (D26).
+	until(s.BackdropDrawn)
+	drain()
 	img := s.Window().Canvas().Capture()
 	f, err := os.Create(path)
 	if err != nil {

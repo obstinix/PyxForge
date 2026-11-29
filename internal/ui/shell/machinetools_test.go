@@ -92,10 +92,10 @@ func TestTextSizes(t *testing.T) {
 	a := test.NewTempApp(t)
 	s := NewWithOptions(a, t.TempDir(), Options{})
 	noToastExpiry(s)
-	if s.textSize(prefEditorTextSize) != theme.TextCode || s.textSize(prefTerminalTextSize) != theme.TextCode {
-		t.Fatal("the default sizes are not the scale's code size")
+	if s.textSize(prefEditorTextSize) != theme.TextCode || s.textSize(prefTerminalTextSize) != theme.TextTerminal {
+		t.Fatal("the default sizes are not the scale's code and terminal sizes")
 	}
-	if got := s.setTextSize(prefEditorTextSize, 16); got != 16 || s.textSize(prefTerminalTextSize) != theme.TextCode {
+	if got := s.setTextSize(prefEditorTextSize, 16); got != 16 || s.textSize(prefTerminalTextSize) != theme.TextTerminal {
 		t.Errorf("the editor's size is %v and the terminal's %v after setting the editor's to 16", got, s.textSize(prefTerminalTextSize))
 	}
 	if got := s.setTextSize(prefTerminalTextSize, 99); got != maxTextSize {

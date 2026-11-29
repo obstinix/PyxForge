@@ -72,8 +72,16 @@ func run(version, binary, out string, appimage bool) error {
 	docs := map[string]string{"LICENSE": "LICENSE", "README.md": "README.md", "INSTALL.md": filepath.Join("docs", "INSTALL.md"),
 		"Geist-OFL.txt":         filepath.Join("internal", "ui", "theme", "fonts", "Geist-OFL.txt"),
 		"JetBrainsMono-OFL.txt": filepath.Join("internal", "ui", "theme", "fonts", "JetBrainsMono-OFL.txt"),
-		"Syne-OFL.txt":          filepath.Join("internal", "ui", "theme", "fonts", "Syne-OFL.txt"),
+		"Inter-OFL.txt":         filepath.Join("internal", "ui", "theme", "fonts", "Inter-OFL.txt"),
 		"Lucide-LICENSE":        filepath.Join("internal", "ui", "icons", "LICENSE")}
+	themes, _ := os.ReadDir("third_party") // the community themes' palettes (docs/THIRD_PARTY.md)
+	for _, e := range themes {
+		switch n := e.Name(); {
+		case !e.IsDir(), n == "inter", n == "geist", n == "jetbrainsmono", n == "lucide":
+		default:
+			docs["palette-"+n+"-LICENSE"] = filepath.Join("third_party", n, "LICENSE")
+		}
+	}
 	for _, d := range shipdocs.List { // the documents Help opens offline (D22)
 		docs[d.Name] = filepath.FromSlash(d.Repo)
 	}
@@ -197,8 +205,9 @@ Files: *
 Copyright: obstinix and the PyxForge contributors
 License: Apache-2.0
  On Debian systems the full text is in /usr/share/common-licenses/Apache-2.0.
-Comment: The program includes the Geist, JetBrains Mono and Syne fonts (SIL Open
- Font License 1.1) and Lucide icons (ISC); their licenses are in this folder.
+Comment: The program includes the Inter, Geist and JetBrains Mono fonts (SIL Open
+ Font License 1.1), Lucide icons (ISC) and the palettes of its community themes (MIT,
+ Apache-2.0); their licenses are in this folder.
 `
 }
 

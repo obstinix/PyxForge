@@ -151,6 +151,8 @@ type Shell struct {
 	ribbonFootBox *fyne.Container
 	ribbonRun     map[string]ribbonEntry
 	restoring     bool             // a layout is being applied: panels are placed, their onShow not run
+	focusedWindow bool             // the window is in front: the ambience drifts only then
+	backdrop      *backdrop        // the ambience under the glass (backdrop.go)
 	previewFrom   *theme.Selection // the theme chosen before a theme card previewed another (themepicker.go)
 	memoryTab     *container.TabItem
 	crumb         *kit.Text   // the header's breadcrumb (headerrow.go)
@@ -342,7 +344,9 @@ func NewWithOptions(a fyne.App, root string, opts Options) *Shell {
 	s.content = s.build()
 	// The frame is flat: one opaque base surface under every pane (D18).
 	s.dragLayer = container.NewWithoutLayout()
-	s.win.SetContent(container.NewStack(kit.NewSurface(kit.Base, nil), container.New(&topFill{}, s.buildMenuBar(), s.content), s.dragLayer))
+	s.backdrop = newBackdrop(s)
+	s.win.SetContent(container.NewStack(s.backdrop, container.New(&topFill{}, s.buildMenuBar(), s.content), s.dragLayer))
+	s.backdrop.setDrift(a.Preferences().Bool(prefAmbienceDrift))
 	s.addRecent(prefRecentFolders, s.root)
 	s.registerCommands()
 	s.fillEmptyKeys()
@@ -362,7 +366,12 @@ func NewWithOptions(a fyne.App, root string, opts Options) *Shell {
 	}
 	// Open files changed by another program are noticed when the window comes back to the
 	// front and as soon as the explorer sees them change.
-	a.Lifecycle().SetOnEnteredForeground(func() { s.checkFiles() })
+	s.focusedWindow = true
+	a.Lifecycle().SetOnEnteredForeground(func() {
+		s.focusedWindow = true
+		s.checkFiles()
+	})
+	a.Lifecycle().SetOnExitedForeground(func() { s.focusedWindow = false }) // the ambience's drift pauses
 	s.explorer.OnFilesChanged = func(paths []string) {
 		s.graphs.filesChanged(paths)
 		s.forge.filesChanged(paths)
@@ -578,10 +587,10 @@ func (s *Shell) buildEditor() fyne.CanvasObject {
 	s.groups = []*kit.Tabs{g}
 	s.groupRow = container.New(groupsLayout{}, g)
 	s.editors = g
-	s.editorEmpty = kit.NewSurface(kit.Base, s.emptyState())
+	s.editorEmpty = kit.NewPane(kit.Base, s.emptyState())
 	s.find = s.buildFindBar()
 	// The find bar sits under the file, where Neovim's own search line would be.
-	s.editorPane = kit.NewSurface(kit.Base, container.NewBorder(nil, s.find.box, nil, nil, s.groupRow))
+	s.editorPane = kit.NewPane(kit.Base, container.NewBorder(nil, s.find.box, nil, nil, s.groupRow))
 	s.regionTabs(regionEditor, g)
 	stack := container.NewStack(s.editorEmpty, s.editorPane)
 	s.editorStack = stack
@@ -618,7 +627,9 @@ func (s *Shell) emptyState() fyne.CanvasObject {
 	// set in by as much so all three share a left edge (#51).
 	s.emptyTitle = title
 	head := container.New(layout.NewCustomPaddedLayout(0, 0, theme.Space2, 0), container.NewVBox(title, s.emptyKeys))
-	return container.New(&column{max: 560}, container.NewVBox(head, note))
+	hero := kit.NewFacet(icons.FileCode) // the Welcome's low-poly medallion (Phase 9); it gives way when short
+	hero.Side, hero.Leading = 96, theme.Space2
+	return container.New(&column{max: 560}, container.NewVBox(hero, head, note))
 }
 
 // emptyStateCommands are the commands the empty state teaches, in order.

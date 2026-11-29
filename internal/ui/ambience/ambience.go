@@ -1,0 +1,364 @@
+// Package ambience draws the backdrop behind PyxForge's glass (owner review F12, Phase 9): a
+// procedural low-poly field of flat-shaded triangles, tinted toward the active theme and then
+// blurred, so the glass panes over it show a quiet facetted texture, never a picture. It is
+// drawn at a quarter of the window's size (the blur hides the difference) on a worker, so a
+// frame costs a few milliseconds. No images are bundled; a user's own image can go through the
+// same blur.
+package ambience
+
+import (
+	"image"
+	"image/color"
+	"math"
+	"math/rand/v2"
+	"sort"
+
+	"github.com/obstinix/PyxForge/internal/ui/theme"
+)
+
+// Preset is a named pair of hues the field drifts between. None draws the theme's base alone.
+type Preset struct {
+	ID, Name string
+	A, B     color.NRGBA // the two hues, mixed in by Strength
+}
+
+func rgb(r, g, b uint8) color.NRGBA { return color.NRGBA{R: r, G: g, B: b, A: 0xff} }
+
+// Presets, in menu order (owner review: "Ink" is avoided; it echoes the retired Ink & Glass).
+var Presets = []Preset{
+	{"aurora", "Aurora", rgb(46, 160, 140), rgb(110, 90, 190)},
+	{"nebula", "Nebula", rgb(120, 70, 170), rgb(190, 80, 140)},
+	{"dusk", "Dusk", rgb(210, 130, 70), rgb(170, 70, 110)},
+	{"deep-sea", "Deep Sea", rgb(30, 90, 150), rgb(40, 150, 150)},
+	{"ember", "Ember", rgb(200, 80, 40), rgb(160, 50, 40)},
+	{"moss", "Moss", rgb(80, 130, 70), rgb(130, 140, 70)},
+	{"regolith", "Regolith", rgb(130, 110, 90), rgb(100, 95, 90)},
+	{"frost", "Frost", rgb(150, 190, 220), rgb(110, 150, 200)},
+	{"midnight", "Midnight", rgb(30, 40, 100), rgb(60, 50, 120)},
+	{"none", "None", color.NRGBA{}, color.NRGBA{}},
+}
+
+// Default is a fresh install's ambience.
+const Default = "aurora"
+
+// ByID is a preset by ID, or Aurora.
+func ByID(id string) Preset {
+	for _, p := range Presets {
+		if p.ID == id {
+			return p
+		}
+	}
+	return Presets[0]
+}
+
+// Strength is how far the field's centre moves from the theme's base toward the preset's hues.
+const Strength = 0.26
+
+// Spec is what one backdrop is drawn from.
+type Spec struct {
+	Preset Preset
+	Base   color.NRGBA // the theme's base surface
+	Limit  color.NRGBA // the furthest toward the text a facet may go (Room)
+	Light  bool        // a light theme: the text is dark, so facets toward it darken
+	W, H   int         // the image's size (a quarter of the window's)
+	Seed   uint64
+	Phase  float64 // drift: 0 when still
+	Blur   int     // the blur radius, in the image's pixels
+}
+
+// Room is the grey a theme's backdrop may come to before text on the glass over it would lose
+// contrast: every text colour, on every pane at its most transparent, keeps 4.6:1 over a grey
+// of that luminance (4.5:1 is the rule; the margin covers hue). It goes three quarters of the
+// way there, and no more than a few levels from the base, so the field stays a texture.
+func Room(tk theme.Tokens, light bool) color.NRGBA {
+	s := tk.Surface
+	alpha := uint8(math.Round(float64(theme.GlassIntensityMin) * 255))
+	ok := func(g int) bool {
+		bg := grey(g)
+		for _, p := range []color.NRGBA{s.Base, s.Raised, s.Sunken} {
+			p.A = alpha
+			over := theme.Over(p, bg)
+			for _, fg := range []color.NRGBA{tk.Text.Primary, tk.Text.Secondary, tk.Text.Tertiary} {
+				if theme.Contrast(fg, over) < 4.6 {
+					return false
+				}
+			}
+		}
+		return true
+	}
+	from := greyLevel(s.Base)
+	step, most := 1, 24
+	if light {
+		step, most = -1, 40
+	}
+	g := from
+	for n := g + step; n >= 0 && n <= 255 && ok(n); n += step {
+		g = n
+	}
+	span := min(abs(g-from)*3/4, most)
+	return grey(from + step*span)
+}
+
+func grey(g int) color.NRGBA { return color.NRGBA{R: uint8(g), G: uint8(g), B: uint8(g), A: 0xff} }
+
+// greyLevel is the grey of c's luminance.
+func greyLevel(c color.NRGBA) int {
+	l := theme.Luminance(c)
+	return min(sort.Search(256, func(i int) bool { return theme.Luminance(grey(i)) >= l }), 255)
+}
+
+func abs(v int) int {
+	if v < 0 {
+		return -v
+	}
+	return v
+}
+
+// Render draws the backdrop: a jittered grid split into triangles, each filled with the theme's
+// base moved toward the preset's hues by its place in the field and shaded by its tilt, then
+// blurred. A facet lit from the top left moves toward the Limit; a shaded one moves away from
+// the text, which only adds contrast.
+func Render(s Spec) *image.NRGBA {
+	img := image.NewNRGBA(image.Rect(0, 0, max(s.W, 1), max(s.H, 1)))
+	if s.Preset.ID == "none" {
+		fill(img, s.Base)
+		return img
+	}
+	r := rand.New(rand.NewPCG(s.Seed, 0x9e3779b97f4a7c15))
+	cell := max(float64(max(s.W, s.H))/9, 12)
+	cols, rows := int(float64(s.W)/cell)+3, int(float64(s.H)/cell)+3
+	pts := make([][2]float64, cols*rows)
+	for y := 0; y < rows; y++ {
+		for x := 0; x < cols; x++ {
+			jx, jy := (r.Float64()-0.5)*0.8*cell, (r.Float64()-0.5)*0.8*cell
+			// Drift moves each point round a small circle of its own.
+			a := s.Phase*2*math.Pi + r.Float64()*2*math.Pi
+			jx += math.Cos(a) * 0.12 * cell * boolf(s.Phase != 0)
+			jy += math.Sin(a) * 0.12 * cell * boolf(s.Phase != 0)
+			pts[y*cols+x] = [2]float64{(float64(x)-1)*cell + jx, (float64(y)-1)*cell + jy}
+		}
+	}
+	baseLevel := greyLevel(s.Base)
+	span := float64(abs(greyLevel(s.Limit) - baseLevel))
+	tri := func(a, b, c [2]float64) {
+		cx, cy := (a[0]+b[0]+c[0])/3, (a[1]+b[1]+c[1])/3
+		t := (cx/float64(s.W) + cy/float64(s.H)) / 2 // across the field, A to B
+		col := tint(s.Base, mix(s.Preset.A, s.Preset.B, clamp01(t)), baseLevel)
+		// The facet's tilt: a pseudo-normal from its corners and a little of its own, less the
+		// field's slow fall from the top left.
+		lean := ((b[0]-a[0])*(c[1]-a[1]) - (b[1]-a[1])*(c[0]-a[0])) / (cell * cell)
+		tilt := math.Tanh(1.6*math.Sin(lean*3+r.Float64()*2.5+cx*0.07+cy*0.05)) - 0.6*(t-0.5)
+		fillTriangle(img, a, b, c, keep(lift(col, clamp(tilt, -1, 1), span, s.Light), s.Limit, s.Light))
+	}
+	for y := 0; y+1 < rows; y++ {
+		for x := 0; x+1 < cols; x++ {
+			p00, p10 := pts[y*cols+x], pts[y*cols+x+1]
+			p01, p11 := pts[(y+1)*cols+x], pts[(y+1)*cols+x+1]
+			if (x+y)%2 == 0 {
+				tri(p00, p10, p11)
+				tri(p00, p11, p01)
+			} else {
+				tri(p00, p10, p01)
+				tri(p10, p11, p01)
+			}
+		}
+	}
+	if s.Blur > 0 {
+		Blur(img, s.Blur)
+	}
+	return img
+}
+
+// tint moves base toward hue by Strength and then back to base's lightness (level), so the
+// preset gives the field its colour and the facets' shading alone its light and dark.
+func tint(base, hue color.NRGBA, level int) color.NRGBA {
+	c := mix(base, hue, Strength)
+	d := float64(level - greyLevel(c))
+	ch := func(v uint8) uint8 { return uint8(math.Round(min(max(float64(v)+d, 0), 255))) }
+	return color.NRGBA{R: ch(c.R), G: ch(c.G), B: ch(c.B), A: 0xff}
+}
+
+// lift moves c by v in -1..1: toward the text by up to span grey levels when v > 0, away from
+// it (darker on a dark theme, lighter on a light one) by up to half the distance otherwise.
+func lift(c color.NRGBA, v, span float64, light bool) color.NRGBA {
+	ch := func(x uint8) uint8 {
+		f := float64(x)
+		switch {
+		case v > 0 && !light:
+			f += v * span
+		case v > 0:
+			f -= v * span
+		case !light:
+			f *= 1 + 0.5*v
+		default:
+			f += -v * 0.5 * (255 - f)
+		}
+		return uint8(math.Round(min(max(f, 0), 255)))
+	}
+	return color.NRGBA{R: ch(c.R), G: ch(c.G), B: ch(c.B), A: 0xff}
+}
+
+func clamp(v, lo, hi float64) float64 { return min(max(v, lo), hi) }
+
+func boolf(b bool) float64 {
+	if b {
+		return 1
+	}
+	return 0
+}
+
+func clamp01(v float64) float64 { return min(max(v, 0), 1) }
+
+func mix(a, b color.NRGBA, f float64) color.NRGBA {
+	m := func(x, y uint8) uint8 { return uint8(math.Round(float64(x) + (float64(y)-float64(x))*f)) }
+	return color.NRGBA{R: m(a.R, b.R), G: m(a.G, b.G), B: m(a.B, b.B), A: 0xff}
+}
+
+// keep holds c no further toward the text than limit: on a dark theme no lighter, on a light
+// one no darker, scaling it toward black or white until its luminance is the limit's.
+func keep(c, limit color.NRGBA, light bool) color.NRGBA {
+	l := theme.Luminance(limit)
+	within := func(x color.NRGBA) bool {
+		if light {
+			return theme.Luminance(x) >= l
+		}
+		return theme.Luminance(x) <= l
+	}
+	if within(c) {
+		return c
+	}
+	at := func(f float64) color.NRGBA {
+		ch := func(x uint8) uint8 {
+			if light {
+				return uint8(math.Round(255 - (255-float64(x))*f))
+			}
+			return uint8(math.Round(float64(x) * f))
+		}
+		return color.NRGBA{R: ch(c.R), G: ch(c.G), B: ch(c.B), A: 0xff}
+	}
+	lo, hi := 0.0, 1.0
+	for range 16 {
+		if m := (lo + hi) / 2; within(at(m)) {
+			lo = m
+		} else {
+			hi = m
+		}
+	}
+	return at(lo)
+}
+
+func fill(img *image.NRGBA, c color.NRGBA) {
+	for i := 0; i < len(img.Pix); i += 4 {
+		img.Pix[i], img.Pix[i+1], img.Pix[i+2], img.Pix[i+3] = c.R, c.G, c.B, c.A
+	}
+}
+
+// fillTriangle fills a triangle by scanlines: every pixel whose centre is inside, once.
+func fillTriangle(img *image.NRGBA, a, b, c [2]float64, col color.NRGBA) {
+	if a[1] > b[1] {
+		a, b = b, a
+	}
+	if a[1] > c[1] {
+		a, c = c, a
+	}
+	if b[1] > c[1] {
+		b, c = c, b
+	}
+	w, h := img.Rect.Dx(), img.Rect.Dy()
+	edgeX := func(p, q [2]float64, y float64) float64 {
+		if q[1] == p[1] {
+			return p[0]
+		}
+		return p[0] + (q[0]-p[0])*(y-p[1])/(q[1]-p[1])
+	}
+	for y := max(int(math.Ceil(a[1]-0.5)), 0); y <= min(int(math.Floor(c[1]-0.5)), h-1); y++ {
+		fy := float64(y) + 0.5
+		x1 := edgeX(a, c, fy)
+		var x2 float64
+		if fy < b[1] {
+			x2 = edgeX(a, b, fy)
+		} else {
+			x2 = edgeX(b, c, fy)
+		}
+		if x1 > x2 {
+			x1, x2 = x2, x1
+		}
+		row := y * img.Stride
+		for x := max(int(math.Ceil(x1-0.5)), 0); x <= min(int(math.Floor(x2-0.5)), w-1); x++ {
+			i := row + x*4
+			img.Pix[i], img.Pix[i+1], img.Pix[i+2], img.Pix[i+3] = col.R, col.G, col.B, 0xff
+		}
+	}
+}
+
+// Blur blurs img in place: three box blurs each way, close to a Gaussian of the same radius,
+// in time proportional to the pixels whatever the radius.
+func Blur(img *image.NRGBA, radius int) {
+	if radius < 1 {
+		return
+	}
+	w, h := img.Rect.Dx(), img.Rect.Dy()
+	tmp := make([]uint8, len(img.Pix))
+	for range 3 {
+		boxH(img.Pix, tmp, w, h, img.Stride, radius)
+		boxV(tmp, img.Pix, w, h, img.Stride, radius)
+	}
+}
+
+func boxH(src, dst []uint8, w, h, stride, r int) {
+	n := 2*r + 1
+	for y := 0; y < h; y++ {
+		row := y * stride
+		for ch := 0; ch < 4; ch++ {
+			at := func(x int) int { return int(src[row+min(max(x, 0), w-1)*4+ch]) }
+			sum := 0
+			for x := -r; x <= r; x++ {
+				sum += at(x)
+			}
+			for x := 0; x < w; x++ {
+				dst[row+x*4+ch] = uint8(sum / n)
+				sum += at(x+r+1) - at(x-r)
+			}
+		}
+	}
+}
+
+func boxV(src, dst []uint8, w, h, stride, r int) {
+	n := 2*r + 1
+	for x := 0; x < w; x++ {
+		for ch := 0; ch < 4; ch++ {
+			at := func(y int) int { return int(src[min(max(y, 0), h-1)*stride+x*4+ch]) }
+			sum := 0
+			for y := -r; y <= r; y++ {
+				sum += at(y)
+			}
+			for y := 0; y < h; y++ {
+				dst[y*stride+x*4+ch] = uint8(sum / n)
+				sum += at(y+r+1) - at(y-r)
+			}
+		}
+	}
+}
+
+// FromImage fits a user's picture to w×h (covering it, centred), tints it toward base like a
+// preset, holds it within limit, and blurs it: a custom ambience gets the same treatment.
+func FromImage(src image.Image, base, limit color.NRGBA, light bool, w, h, blur int) *image.NRGBA {
+	img := image.NewNRGBA(image.Rect(0, 0, max(w, 1), max(h, 1)))
+	b := src.Bounds()
+	scale := math.Max(float64(w)/float64(b.Dx()), float64(h)/float64(b.Dy()))
+	ox := (float64(b.Dx())*scale - float64(w)) / 2
+	oy := (float64(b.Dy())*scale - float64(h)) / 2
+	for y := 0; y < h; y++ {
+		for x := 0; x < w; x++ {
+			sx := b.Min.X + min(int((float64(x)+ox)/scale), b.Dx()-1)
+			sy := b.Min.Y + min(int((float64(y)+oy)/scale), b.Dy()-1)
+			c := color.NRGBAModel.Convert(src.At(sx, sy)).(color.NRGBA)
+			c.A = 0xff
+			m := keep(mix(base, c, Strength*1.6), limit, light) // a photograph has more range than a preset
+			i := y*img.Stride + x*4
+			img.Pix[i], img.Pix[i+1], img.Pix[i+2], img.Pix[i+3] = m.R, m.G, m.B, 0xff
+		}
+	}
+	Blur(img, blur)
+	return img
+}

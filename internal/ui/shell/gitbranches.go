@@ -42,7 +42,7 @@ func (s *Shell) choose(title, message string, choices ...choice) {
 	text := widget.NewLabel(message)
 	text.Wrapping = fyne.TextWrapWord
 	content := container.NewBorder(nil, buttons, nil, nil, text)
-	d = dialog.NewCustomWithoutButtons(title, content, s.win)
+	d = newPyxDialog(title, content, s.win)
 	d.Resize(fyne.NewSize(460, content.MinSize().Height+80))
 	s.present(d, nil)
 	s.lastDialog = d

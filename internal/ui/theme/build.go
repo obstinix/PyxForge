@@ -26,6 +26,9 @@ type spec struct {
 	hairline, strong float64 // border alphas; 0 means 0.09 and 0.20
 }
 
+// fitTarget is the contrast a nudged colour is fitted to.
+const fitTarget = 4.7
+
 // mix moves c toward t by f (0…1).
 func mix(c, t color.NRGBA, f float64) color.NRGBA {
 	m := func(a, b uint8) uint8 { return uint8(math.Round(float64(a) + (float64(b)-float64(a))*f)) }
@@ -80,8 +83,9 @@ func build(sp spec) Palette {
 	if sp.light {
 		far, pol = black, Light
 	}
-	body := func(s string) color.NRGBA { return fit(hex(s), far, 4.5, surfaces...) }
-	code := func(s string) color.NRGBA { return fit(hex(s), far, 4.5, base, sunken) }
+	// Fitted colours aim a little above 4.5:1, so they keep 4.5:1 over the glass's backdrop too.
+	body := func(s string) color.NRGBA { return fit(hex(s), far, fitTarget, surfaces...) }
+	code := func(s string) color.NRGBA { return fit(hex(s), far, fitTarget, base, sunken) }
 	t2, t3 := body(sp.text2), body(sp.text3)
 	// The shared ladder (Phase 9): the same steps in every theme, a little stronger on light ones.
 	hair, strong, hover, pressed, selected, focusW, rim := 0.09, 0.20, 0.05, 0.12, 0.09, 0.16, 0.18
@@ -91,7 +95,13 @@ func build(sp spec) Palette {
 	if sp.hairline != 0 {
 		hair, strong = sp.hairline, sp.strong
 	}
-	status := func(s string) color.NRGBA { return fit(hex(s), far, 4.5, base, sunken) }
+	// A strong border on a sunken well (an off switch) must still part it from the card
+	// around it, whose surface may be close to the well's.
+	for strong < 0.4 && Contrast(Over(withAlpha(text, strong), sunken), raised) < 1.25 {
+		strong += 0.02
+	}
+	// Status colours are text too: a danger button's label sits on Raised.
+	status := func(s string) color.NRGBA { return fit(hex(s), far, fitTarget, base, sunken, raised) }
 	ok, warn, er, info := status(sp.ok), status(sp.warn), status(sp.err), status(sp.info)
 	onStatus := base
 	for _, c := range []color.NRGBA{ok, warn, er, info} {
@@ -100,8 +110,16 @@ func build(sp spec) Palette {
 		}
 	}
 	scrim, shadow, shadowBlur, tint := 0.45, 0.55, float32(32), 0.62
+	behind := color.NRGBA{R: 215, G: 215, B: 215, A: 0xff} // the brightest a blurred workspace gets
 	if sp.light {
 		scrim, shadow, shadowBlur, tint = 0.22, 0.14, 28, 0.72
+		behind = color.NRGBA{R: 40, G: 40, B: 40, A: 0xff}
+	}
+	// A lighter Overlay than the house themes' lets more of the workspace through its glass:
+	// thicken the tint until primary text on bare glass keeps its contrast (TestGlassContrast).
+	primary := fit(text, far, 7, surfaces...)
+	for tint < 0.92 && Contrast(primary, Over(withAlpha(overlay, tint), behind)) < 4.6 {
+		tint += 0.02
 	}
 	p := Palette{
 		ID: sp.id, Name: sp.name, Polarity: pol, Family: sp.family, Credit: sp.credit,

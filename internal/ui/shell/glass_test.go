@@ -95,6 +95,9 @@ func glassContrastAt(t *testing.T, size fyne.Size) {
 	drainQueue(q)
 	for _, p := range theme.Palettes {
 		for _, a := range theme.Accents {
+			if p.Fixed != nil && a.ID != theme.Accents[0].ID {
+				continue // a community theme keeps its own accent: the second would repeat the first
+			}
 			t.Run(p.ID+"-"+a.ID, func(t *testing.T) {
 				s.SetSelection(theme.Selection{PaletteID: p.ID, AccentID: a.ID})
 				drainQueue(q)
@@ -165,40 +168,62 @@ func glassContrastAt(t *testing.T, size fyne.Size) {
 	}
 }
 
-// TestFlatIsDefault: with no preference saved, every floating surface is flat (D21).
-func TestFlatIsDefault(t *testing.T) {
+// TestGlassIsDefault (D26, superseding D21's opt-in): with no material saved, glass is on. The
+// docked panes are tinted glass within 0.55–0.75, the text's plates at least 0.85, floating
+// surfaces are glass, and the backdrop is drawn. An explicit Flat is kept, and is opaque.
+func TestGlassIsDefault(t *testing.T) {
 	s, _ := newTestShell(t)
-	if theme.CurrentMaterial() != theme.Flat {
-		t.Fatal("the default material is not Flat")
+	if !theme.GlassOn() {
+		t.Fatal("a fresh install does not start with glass")
+	}
+	base := theme.Current().Surface.Base
+	if a := float64(theme.Pane(base).A) / 255; a < 0.55 || a > 0.75 {
+		t.Errorf("a docked pane's tint is %.2f, not within 0.55–0.75", a)
+	}
+	if a := float64(theme.Plate(base).A) / 255; a < 0.85 {
+		t.Errorf("the editor's plate is %.2f, under 0.85", a)
 	}
 	s.ShowCommands()
-	if s.palette.Float().IsGlass() {
-		t.Error("the palette is glass by default")
+	if !s.palette.Float().IsGlass() {
+		t.Error("the palette is not glass by default")
 	}
 	s.palette.Hide()
 	s.openSettingsAt("appearance")
-	d := s.settingsUI.rows[prefMaterial].Control.(*kit.Dropdown)
-	if d.Selected != materialFlat {
+	if d := s.settingsUI.rows[prefMaterial].Control.(*kit.Dropdown); d.Selected != materialGlass {
 		t.Errorf("Material shows %q", d.Selected)
 	}
-	if !s.settingsUI.rows[prefGlassBlur].Control.(*kit.Slider).Disabled() {
-		t.Error("Blur strength is enabled while the material is Flat")
+	if s.settingsUI.rows[prefGlassBlur].Control.(*kit.Slider).Disabled() {
+		t.Error("Blur strength is disabled under the default glass")
+	}
+	s.closeSettings()
+
+	// Configs that chose Flat keep it.
+	s.app.Preferences().SetString(prefMaterial, "flat")
+	loadMaterial(s.app.Preferences())
+	if theme.GlassOn() || theme.Pane(base).A != 0xff || theme.Plate(base).A != 0xff {
+		t.Error("an explicit Flat was not kept, or left a pane translucent")
+	}
+	s.app.Preferences().SetString(prefMaterial, "")
+	loadMaterial(s.app.Preferences())
+	if !theme.GlassOn() {
+		t.Error("an empty material key did not mean glass")
 	}
 }
 
-// TestGlassIsOptIn: Liquid Glass comes only from Settings › Appearance › Material; it applies
+// TestGlassSettings: the material is a setting, not a command; choosing Liquid Glass applies it
 // to the surfaces D21 lists and not to menus; the blur strength sets the radius; Flat brings
 // everything back. The glass preference of the 2.x stack (D18) is still dropped.
-func TestGlassIsOptIn(t *testing.T) {
+func TestGlassSettings(t *testing.T) {
 	s, _ := newTestShell(t)
 	if _, ok := s.Commands().Get("prefs.glass"); ok {
 		t.Error("a glass command is registered; the material is a setting")
 	}
 	s.app.Preferences().SetBool("appearance.glass", true)
 	loadSelection(s.app.Preferences())
-	if s.app.Preferences().Bool("appearance.glass") || theme.GlassOn() {
-		t.Error("the 2.x glass preference was kept or turned glass on")
+	if s.app.Preferences().Bool("appearance.glass") {
+		t.Error("the 2.x glass preference was kept")
 	}
+	s.setMaterial(false, 0)
 
 	s.openSettingsAt("appearance")
 	d := s.settingsUI.rows[prefMaterial].Control.(*kit.Dropdown)

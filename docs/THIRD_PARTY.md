@@ -10,8 +10,6 @@ text is kept (owner review rule 8). Go modules are listed by `go list -m all` an
 | Inter 4.1 | Interface text (default) | SIL OFL 1.1 | [`third_party/inter/LICENSE`](../third_party/inter/LICENSE) | [`design/FONT_LICENSES.md`](design/FONT_LICENSES.md) |
 | Geist 1.7.2 | Display titles; interface text when chosen | SIL OFL 1.1 | [`third_party/geist/LICENSE`](../third_party/geist/LICENSE) | [`design/FONT_LICENSES.md`](design/FONT_LICENSES.md) |
 | JetBrains Mono 2.304 | Code, data, terminal | SIL OFL 1.1 | [`third_party/jetbrainsmono/LICENSE`](../third_party/jetbrainsmono/LICENSE) | [`design/FONT_LICENSES.md`](design/FONT_LICENSES.md) |
-| Syne | Display titles | SIL OFL 1.1 | [`third_party/syne/LICENSE`](../third_party/syne/LICENSE) | [`design/FONT_LICENSES.md`](design/FONT_LICENSES.md) |
-
 | Catppuccin palette | Catppuccin Mocha, Macchiato, Frappé, Latte themes | MIT | [`third_party/catppuccin/LICENSE`](../third_party/catppuccin/LICENSE) | `catppuccin/palette` `palette.json` |
 | Rosé Pine palette | Rosé Pine, Moon, Dawn themes | MIT | [`third_party/rose-pine/LICENSE`](../third_party/rose-pine/LICENSE) | `rose-pine/palette` `palette.json` |
 | Tokyo Night palette | Tokyo Night, Storm themes | Apache-2.0 | [`third_party/tokyonight/LICENSE`](../third_party/tokyonight/LICENSE) | `folke/tokyonight.nvim` `lua/tokyonight/colors/` |

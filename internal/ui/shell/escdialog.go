@@ -5,9 +5,6 @@ import (
 	"sync"
 
 	"fyne.io/fyne/v2"
-	"fyne.io/fyne/v2/container"
-	"fyne.io/fyne/v2/dialog"
-	fynetheme "fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
 )
 
@@ -51,10 +48,10 @@ func (b *dialogButton) TypedKey(ev *fyne.KeyEvent) {
 	b.Button.TypedKey(ev)
 }
 
-// escDialog is a Fyne custom dialog with dialogButtons, and the methods PyxForge uses of Fyne's
+// escDialog is a PyxForge dialog with dialogButtons, and the methods PyxForge uses of Fyne's
 // confirm and form dialogs.
 type escDialog struct {
-	*dialog.CustomDialog
+	*pyxDialog
 	confirm, dismiss *dialogButton // nil when the dialog has none
 	form             *widget.Form  // a form dialog's form
 	answer           func(bool)
@@ -63,7 +60,8 @@ type escDialog struct {
 
 func newEscDialog(parent fyne.Window, title string, content fyne.CanvasObject, confirm, dismiss string, answer func(bool)) *escDialog {
 	s := shellOf(parent)
-	d := &escDialog{CustomDialog: dialog.NewCustomWithoutButtons(title, content, parent), answer: answer}
+	d := &escDialog{pyxDialog: newPyxDialog(title, content, parent), answer: answer}
+	d.cancel = d.Hide // the close button answers false, as Esc does
 	var buttons []fyne.CanvasObject
 	if dismiss != "" {
 		d.dismiss = newDialogButton(s, dismiss, d.Hide)
@@ -75,7 +73,7 @@ func newEscDialog(parent fyne.Window, title string, content fyne.CanvasObject, c
 		buttons = append(buttons, d.confirm)
 	}
 	if len(buttons) > 0 {
-		d.SetButtons([]fyne.CanvasObject{container.NewGridWithColumns(len(buttons), buttons...)})
+		d.SetButtons(buttons)
 	}
 	return d
 }
@@ -86,7 +84,7 @@ func (d *escDialog) respond(ok bool) {
 		return
 	}
 	d.answered = true
-	d.CustomDialog.Hide()
+	d.pyxDialog.Hide()
 	if d.answer != nil {
 		d.answer(ok)
 	}
@@ -95,7 +93,7 @@ func (d *escDialog) respond(ok bool) {
 // Show shows the dialog, ready to be answered again if it is shown again.
 func (d *escDialog) Show() {
 	d.answered = false
-	d.CustomDialog.Show()
+	d.pyxDialog.Show()
 }
 
 // Hide closes the dialog answering false, as Cancel would: what Esc does.
@@ -133,10 +131,7 @@ func (d *escDialog) SetDismissText(label string) {
 func escConfirm(title, message string, callback func(bool), parent fyne.Window) *escDialog {
 	text := widget.NewLabel(message)
 	text.Wrapping = fyne.TextWrapWord
-	text.Alignment = fyne.TextAlignCenter
-	d := newEscDialog(parent, title, text, "Yes", "No", callback)
-	d.SetIcon(fynetheme.QuestionIcon())
-	return d
+	return newEscDialog(parent, title, text, "Yes", "No", callback)
 }
 
 // escCustomConfirm is Fyne's dialog.NewCustomConfirm.

@@ -301,7 +301,7 @@ rationale, not separate features.
 | Version control | Git (external; MinGit bundled on Windows) | Run with argument lists |
 | CI/CD | ![GitHub Actions](https://img.shields.io/badge/GitHub%20Actions-2088FF?logo=githubactions&logoColor=white) | `ci.yml` (Windows, Ubuntu, macOS compile, govulncheck), `fuzz.yml`, `dependencies.yml`, `release-windows.yml` |
 | Packaging | Inno Setup, `.deb`, AppImage, SPDX SBOM | `tools/winpkg`, `tools/linuxpkg` |
-| Fonts and icons | Geist, JetBrains Mono, Syne (OFL), Lucide icons | Bundled |
+| Fonts and icons | Inter, Geist, JetBrains Mono (OFL), Lucide icons | Bundled |
 | Platforms | Windows 11 x64, Ubuntu 24.04 x64 | macOS compile-checked only |
 
 - **Core dependencies** (compiled in): Fyne, Chroma, `x/sys`, `x/arch`, `x/crypto`, `x/image`,
@@ -539,8 +539,11 @@ respectful and constructive. A standard such as the Contributor Covenant is a li
 - [Fyne](https://github.com/fyne-io/fyne), the GUI toolkit PyxForge is built on.
 - [Chroma](https://github.com/alecthomas/chroma), whose lexers descend from [Pygments](https://pygments.org/).
 - [creack/pty](https://github.com/creack/pty), and Microsoft's ConPTY.
-- [Geist](https://github.com/vercel/geist-font), [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono)
-  and Syne fonts (SIL OFL), and [Lucide](https://github.com/lucide-icons/lucide) icons.
+- [Inter](https://github.com/rsms/inter), [Geist](https://github.com/vercel/geist-font) and
+  [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) fonts (SIL OFL), and
+  [Lucide](https://github.com/lucide-icons/lucide) icons.
+- The community themes' palettes: Catppuccin, Rosé Pine, Tokyo Night, Kanagawa, Gruvbox
+  Material, Everforest, Nord, Oxocarbon and Nightfox (see [`docs/THIRD_PARTY.md`](docs/THIRD_PARTY.md)).
 - QEMU, GDB, NASM, Git and the language-server authors whose tools PyxForge drives.
 
 ## References

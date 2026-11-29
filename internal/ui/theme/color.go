@@ -47,6 +47,9 @@ func luminance(c color.NRGBA) float64 {
 	return 0.2126*lin(c.R) + 0.7152*lin(c.G) + 0.0722*lin(c.B)
 }
 
+// Luminance is c's WCAG relative luminance, 0 for black to 1 for white.
+func Luminance(c color.NRGBA) float64 { return luminance(c) }
+
 // Contrast is the WCAG contrast ratio of fg drawn on bg. A translucent fg is composited
 // onto bg first; bg must be opaque.
 func Contrast(fg, bg color.NRGBA) float64 {

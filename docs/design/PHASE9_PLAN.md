@@ -12,7 +12,7 @@ palette and editor groups stay as they are.
 | Question | Answer |
 |---|---|
 | UI font | Inter, downloaded from the official rsms/inter v4.1 release (`Inter-4.1.zip`, 33,707,794 bytes, SHA-256 `9883fdd4…756b11e`; GitHub publishes no digest). Only Regular, Medium, SemiBold, Bold and Italic are bundled. The picker offers Inter and Geist (UI), JetBrains Mono (code), and any `.ttf` dropped into PyxForge's `fonts` folder |
-| Themes | Refine the five (System, Smoked Kraft, Ink & Paper, Verdigris Forge, Monochrome) and both accents; add Pure Black, High Contrast Dark, High Contrast Light; add the 18 community palettes from their official MIT sources, each with its own fixed accent |
+| Themes | Refine the five (System, Smoked Kraft, Ink & Paper, Verdigris Forge, Monochrome) and both accents; add Pure Black, High Contrast Dark, High Contrast Light; add the 17 community palettes from their official sources (MIT, and Apache-2.0 for Tokyo Night), each with its own fixed accent |
 | Backdrop | A procedural low-poly ambience behind the glass: flat-shaded triangles tinted toward the theme, softened by the blur. No gradient mesh. The same low-poly style draws the empty-state illustrations |
 
 ## Review of today's screens (renders `p9before`, every screen family, a dark and a light theme)
@@ -35,7 +35,7 @@ palette and editor groups stay as they are.
    line height; fonts dropped into the config `fonts` folder are listed. Changes apply live.
 2. **Theme model.** Each theme defines its interface colours, glass tint, sixteen ANSI colours and
    syntax colours; community themes carry one fixed accent. Pure Black, High Contrast Dark and
-   Light; the 18 community palettes. A contrast test for every theme: 4.5:1 for body text and
+   Light; the 17 community palettes. A contrast test for every theme: 4.5:1 for body text and
    3:1 for secondary text on its plates, and the status shapes.
 3. **The five refined.** Surfaces, borders, states and accents brought onto one ladder.
 4. **Glass by default (D26).** The low-poly ambience is drawn once per window size on a worker,

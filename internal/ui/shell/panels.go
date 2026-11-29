@@ -15,7 +15,7 @@ import (
 	"github.com/obstinix/PyxForge/internal/ui/theme"
 )
 
-// header is a panel title row on the tab-bar grid: a Syne title and optional actions.
+// header is a panel title row on the tab-bar grid: a title and optional actions.
 func header(title string, actions ...fyne.CanvasObject) fyne.CanvasObject {
 	row := container.NewHBox(kit.Title(title), layout.NewSpacer())
 	for _, a := range actions {
@@ -24,11 +24,10 @@ func header(title string, actions ...fyne.CanvasObject) fyne.CanvasObject {
 	return container.NewVBox(kit.Row(theme.TabBarHeight, row), kit.NewRule(false))
 }
 
-// placeholder is the labelled empty state for a surface whose subsystem has not been built.
-// It says what will appear here and when, so it can never be mistaken for a working panel.
+// placeholder is an empty state: a low-poly medallion with the panel's icon (Phase 9), what is
+// missing, and what would fill it.
 func placeholder(icon icons.Name, title, detail string) fyne.CanvasObject {
-	i := kit.NewIcon(icon, kit.Tertiary)
-	i.IconSize = theme.IconSizeLarge
+	i := kit.NewFacet(icon)
 	t := kit.NewText(title, kit.Strong, kit.Secondary)
 	t.Align = fyne.TextAlignCenter
 	d := widget.NewRichText(&widget.TextSegment{Text: detail, Style: widget.RichTextStyle{
@@ -38,12 +37,20 @@ func placeholder(icon icons.Name, title, detail string) fyne.CanvasObject {
 }
 
 // column centres one object in a column at most max wide, so wrapped text keeps a readable
-// measure in wide panels and still fits narrow ones.
+// measure in wide panels and still fits narrow ones. An empty state's medallion shows only when
+// there is room for it: in a short dock the words and the action come first.
 type column struct{ max float32 }
 
 func (l *column) Layout(objs []fyne.CanvasObject, s fyne.Size) {
 	w := min(l.max, s.Width-2*theme.Space4)
 	o := objs[0]
+	if f := medallion(o); f != nil {
+		f.Show()
+		o.Resize(fyne.NewSize(w, o.MinSize().Height))
+		if o.MinSize().Height > s.Height-2*theme.Space2 {
+			f.Hide()
+		}
+	}
 	o.Resize(fyne.NewSize(w, o.MinSize().Height)) // let wrapped text settle at this width
 	h := o.MinSize().Height
 	o.Resize(fyne.NewSize(w, h))
@@ -51,7 +58,20 @@ func (l *column) Layout(objs []fyne.CanvasObject, s fyne.Size) {
 }
 
 func (l *column) MinSize(objs []fyne.CanvasObject) fyne.Size {
-	return fyne.NewSize(120, objs[0].MinSize().Height)
+	h := objs[0].MinSize().Height
+	if f := medallion(objs[0]); f != nil && f.Visible() {
+		h -= f.MinSize().Height + theme.Space1 // it gives way rather than asking for room
+	}
+	return fyne.NewSize(120, h)
+}
+
+// medallion is an empty state's low-poly medallion, if o is an empty state.
+func medallion(o fyne.CanvasObject) *kit.Facet {
+	if c, ok := o.(*fyne.Container); ok && len(c.Objects) > 0 {
+		f, _ := c.Objects[0].(*kit.Facet)
+		return f
+	}
+	return nil
 }
 
 // sidePanel is the inspector's frame. Docked, it is a flush surface with a leading hairline;
@@ -87,7 +107,7 @@ func (r *sidePanelRenderer) Refresh() {
 		r.edge.FillColor = color.Transparent
 	} else {
 		// Docked, it is a pane of the frame like the explorer, with a hairline on its edge.
-		r.body.FillColor, r.body.StrokeColor, r.body.StrokeWidth = t.Surface.Base, color.Transparent, 0
+		r.body.FillColor, r.body.StrokeColor, r.body.StrokeWidth = theme.Pane(t.Surface.Base), color.Transparent, 0
 		r.body.CornerRadius = 0
 		r.body.Shadow = canvas.Shadow{}
 		r.edge.FillColor = t.Border.Hairline

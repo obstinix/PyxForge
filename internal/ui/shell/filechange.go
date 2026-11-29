@@ -30,7 +30,7 @@ func (s *Shell) askConflict(d *nativeDoc) {
 		"changes over it. Keep Editing leaves both as they are; saving asks again.", name))
 	text.Wrapping = fyne.TextWrapWord
 	content := container.NewVBox(text, container.NewHBox(reload, overwrite, keep))
-	dlg = dialog.NewCustomWithoutButtons(name+" changed on disk", content, s.win)
+	dlg = newPyxDialog(name+" changed on disk", content, s.win)
 	dlg.Resize(fyne.NewSize(520, dlg.MinSize().Height))
 	dlg.SetOnClosed(func() { d.asking = false }) // Esc too: the question can come again
 	s.present(dlg, done)                         // Enter: Keep Editing, the safe choice
