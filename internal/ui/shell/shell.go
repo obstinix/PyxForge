@@ -150,6 +150,8 @@ type Shell struct {
 	ribbonRun    map[string]ribbonEntry
 	restoring    bool // a layout is being applied: panels are placed, their onShow not run
 	memoryTab    *container.TabItem
+	crumb        *kit.Text   // the header's breadcrumb (headerrow.go)
+	pill         *kit.Button // the machine's state
 
 	// Phase 8's panels (workbenchpanels.go).
 	search         *searchPanel
@@ -578,6 +580,7 @@ func (s *Shell) syncEditor() {
 	s.explorer.SetActive(s.activeFile())
 	s.graphs.syncLocal() // the Local Graph follows the active file
 	s.syncOutline()      // and so does the Outline
+	s.syncHeader()       // and the breadcrumb
 	if len(s.allTabs()) == 0 {
 		s.editorPane.Hide()
 		s.editorEmpty.Show()
