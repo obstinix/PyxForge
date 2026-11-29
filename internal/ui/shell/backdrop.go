@@ -91,15 +91,29 @@ func (s *Shell) BackdropDrawn() bool {
 
 // soon draws the backdrop again 150 ms after the last call: a resize draws it once, at its end.
 func (b *backdrop) soon() {
+	if !b.drawing() {
+		return
+	}
 	if b.timer != nil {
 		b.timer.Stop()
 	}
 	b.timer = time.AfterFunc(150*time.Millisecond, func() { b.s.dispatch(b.redraw) })
 }
 
+// backdropNeedsQueue is set by the tests: Fyne's test driver runs fyne.Do on the goroutine
+// that calls it, so the backdrop's timer and worker would set its image off the test's own
+// goroutine. A test shell then draws the backdrop only when it has a queue to post through
+// (Options.Dispatch), as TestBackdrop's does; the others show the base colour.
+var backdropNeedsQueue bool
+
+func (b *backdrop) drawing() bool { return !backdropNeedsQueue || b.s.opts.Dispatch != nil }
+
 // redraw draws the backdrop for the current size, theme and preferences, on a worker.
 func (b *backdrop) redraw() {
 	b.Refresh()
+	if !b.drawing() {
+		return
+	}
 	size := b.Size()
 	if !theme.GlassOn() || size.Width <= 0 {
 		return
@@ -143,7 +157,7 @@ func (b *backdrop) setDrift(on bool) {
 		close(b.drift)
 		b.drift = nil
 	}
-	if !on || ReduceMotion(b.s.app) {
+	if !on || ReduceMotion(b.s.app) || !b.drawing() {
 		return
 	}
 	stop := make(chan struct{})
