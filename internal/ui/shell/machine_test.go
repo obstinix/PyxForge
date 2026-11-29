@@ -16,7 +16,6 @@ import (
 	"github.com/obstinix/PyxForge/internal/qemu"
 	"github.com/obstinix/PyxForge/internal/snapshot"
 	"github.com/obstinix/PyxForge/internal/toolchain"
-	"github.com/obstinix/PyxForge/internal/ui/kit"
 )
 
 // testSector writes "OK" to COM1 and halts: mov dx, 0x3f8 / mov al, 'O' / out / … / hlt.
@@ -110,9 +109,12 @@ func TestDebugSessionInTheShell(t *testing.T) {
 	if marked < 0 || s.mviews.disasm.rows[marked].name != "00007c00" || s.mviews.disasm.rows[marked].value != "mov dx, 0x3f8" {
 		t.Errorf("disassembly: %s", rowsText(s.mviews.disasm))
 	}
-	if len(s.mviews.flags.rows) < 9 || len(s.mviews.memory.rows) == 0 || !strings.HasPrefix(s.mviews.memory.head.Text, "Memory at the stack") {
-		t.Errorf("flags %d rows, memory %q", len(s.mviews.flags.rows), s.mviews.memory.head.Text)
+	if len(s.mviews.flags.rows) < 9 || !strings.HasPrefix(s.mviews.memHead.Text, "Stack at 0x") ||
+		s.mviews.memView.Pos() != int64(s.mviews.stackAt) || !strings.Contains(regs, "General purpose=;") || !strings.Contains(regs, "ZF=") {
+		t.Errorf("flags %d rows, memory %q at %#x, registers %s", len(s.mviews.flags.rows), s.mviews.memHead.Text, s.mviews.memView.Pos(), regs)
 	}
+	// The hex view reads the stopped machine's memory through GDB.
+	q.pumpUntil(t, "the memory page", func() bool { return s.mviews.memView.BytesRead() > 0 })
 
 	// One instruction: DX becomes 0x3f8 and is marked as changed.
 	m.stepInstruction()
@@ -120,7 +122,7 @@ func TestDebugSessionInTheShell(t *testing.T) {
 		return m.paused && m.pc == 0x7c03 && !s.mviews.busy && strings.Contains(rowsText(s.mviews.regs), "dx=03f8;")
 	})
 	for _, r := range s.mviews.regs.rows {
-		if r.name == "dx" && r.role != kit.Warning {
+		if r.name == "dx" && !r.changed {
 			t.Errorf("dx not marked as changed: %+v", r)
 		}
 	}

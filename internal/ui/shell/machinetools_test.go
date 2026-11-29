@@ -50,14 +50,14 @@ func TestEditorFirstByDefault(t *testing.T) {
 	if !s.Commands().Run("panel.snapshots") {
 		t.Fatal("panel.snapshots did not run")
 	}
-	if got, want := tabNames(s), []string{"Terminal", "Build", "Problems", "Git", "Machine", "Snapshots", "Log"}; !slices.Equal(got, want) {
+	if got, want := tabNames(s), []string{"Terminal", "Build", "Problems", "Git", "Machine", "Snapshots", "Memory", "Log"}; !slices.Equal(got, want) {
 		t.Errorf("after Show Snapshots: panel tabs %v, want %v", got, want)
 	}
 	if s.dock.Selected().Text != "Snapshots" {
 		t.Errorf("Show Snapshots selected %q", s.dock.Selected().Text)
 	}
 	s.showMachineTools() // again: nothing doubles
-	if n := len(s.dock.Items); n != 7 {
+	if n := len(s.dock.Items); n != 8 {
 		t.Errorf("%d tabs after showing the machine tools twice", n)
 	}
 

@@ -20,7 +20,8 @@ import (
 	"github.com/obstinix/PyxForge/internal/ui/theme"
 )
 
-// Width is the number of bytes a row shows.
+// Width is the number of bytes a row shows when the view is wide enough; a narrow view (the
+// right sidebar) shows half as many, so nothing is cut off.
 const Width = 16
 
 // barWidth is the width of the scroll strip along the right edge.
@@ -53,11 +54,12 @@ type View struct {
 	selDrag bool // a drag in the bytes is selecting (not on the scroll strip)
 	cellW   float32
 	cellH   float32
+	per     int // bytes a row: Width, or Width/2 when narrow
 }
 
 // New returns a view of size bytes read from src.
 func New(src io.ReaderAt, size int64) *View {
-	v := &View{size: size}
+	v := &View{size: size, per: Width}
 	v.pg = newPages(src, size, func() {
 		v.dispatch(func() {
 			v.Refresh()
@@ -106,6 +108,19 @@ func (v *View) dispatch(f func()) {
 // Len is how many bytes the view shows.
 func (v *View) Len() int64 { return v.size }
 
+// SetSize changes how many bytes the view shows (a machine whose address space grew when it
+// entered long mode); the pages read are dropped.
+func (v *View) SetSize(n int64) {
+	if n == v.size {
+		return
+	}
+	v.size = n
+	v.pg.size = n
+	v.pg.forget()
+	v.cursor, v.anchor = min(v.cursor, max(n-1, 0)), min(v.anchor, max(n-1, 0))
+	v.Refresh()
+}
+
 // Reload drops the pages read, so the next draw reads the source again.
 func (v *View) Reload() {
 	v.pg.forget()
@@ -123,7 +138,10 @@ func (v *View) BytesRead() int64 {
 }
 
 // totalRows is the number of rows the data needs.
-func (v *View) totalRows() int64 { return max((v.size+Width-1)/Width, 1) }
+func (v *View) totalRows() int64 { return max((v.size+int64(v.per)-1)/int64(v.per), 1) }
+
+// PerRow is how many bytes a row shows now.
+func (v *View) PerRow() int { return v.per }
 
 // maxTop is the last first row that still fills the view.
 func (v *View) maxTop() int64 { return max(v.totalRows()-int64(max(v.rows, 1)), 0) }
@@ -167,7 +185,7 @@ func (v *View) changed() {
 
 // reveal scrolls so the cursor's row shows.
 func (v *View) reveal() {
-	row := v.cursor / Width
+	row := v.cursor / int64(v.per)
 	rows := int64(max(v.rows, 1))
 	switch {
 	case row < v.top:
@@ -195,14 +213,19 @@ func (v *View) Scrolled(ev *fyne.ScrollEvent) {
 }
 
 // hexSpan is the hex column's width in cells: three a byte and the gap between the groups.
-const hexSpan = 3*Width + 1
+func (v *View) hexSpan() int { return 3*v.per + v.per/8 - 1 }
 
 func (v *View) offsetDigits() int {
 	return max(len(fmt.Sprintf("%x", v.Base+uint64(max(v.size-1, 0)))), 8)
 }
 
 func (v *View) xHex() float32  { return v.cellW * float32(v.offsetDigits()+3) }
-func (v *View) xText() float32 { return v.xHex() + v.cellW*float32(hexSpan+2) }
+func (v *View) xText() float32 { return v.xHex() + v.cellW*float32(v.hexSpan()+2) }
+
+// widthFor is how wide the view must be to show per bytes a row.
+func (v *View) widthFor(per int) float32 {
+	return v.xHex() + v.cellW*float32(3*per+per/8-1+2+per+1) + barWidth
+}
 
 // hexX is where byte i of a row starts in the hex column.
 func (v *View) hexX(i int) float32 { return v.xHex() + v.cellW*float32(3*i+i/8) }
@@ -212,18 +235,18 @@ func (v *View) byteAt(p fyne.Position) (int64, bool) {
 	row := v.top + int64(p.Y/v.cellH)
 	var i int
 	switch {
-	case p.X >= v.xText() && p.X < v.xText()+v.cellW*Width:
+	case p.X >= v.xText() && p.X < v.xText()+v.cellW*float32(v.per):
 		i = int((p.X - v.xText()) / v.cellW)
-	case p.X >= v.xHex() && p.X < v.xHex()+v.cellW*hexSpan:
+	case p.X >= v.xHex() && p.X < v.xHex()+v.cellW*float32(v.hexSpan()):
 		c := int((p.X - v.xHex()) / v.cellW)
-		if c >= 3*8 {
+		if c >= 3*8 && v.per > 8 {
 			c-- // the gap between the groups
 		}
-		i = min(max(c/3, 0), Width-1)
+		i = min(max(c/3, 0), v.per-1)
 	default:
 		return 0, false
 	}
-	off := row*Width + int64(i)
+	off := row*int64(v.per) + int64(i)
 	if off < 0 || off >= v.size {
 		return 0, false
 	}
@@ -297,7 +320,8 @@ func (v *View) TypedRune(rune) {}
 // TypedKey moves the cursor: arrows by a byte or a row, Page Up and Down by a screen, Home and
 // End to the row's ends; with Shift the selection follows. Ctrl keys are in TypedShortcut.
 func (v *View) TypedKey(ev *fyne.KeyEvent) {
-	page := int64(max(v.rows-1, 1)) * Width
+	per := int64(v.per)
+	page := int64(max(v.rows-1, 1)) * per
 	ext := v.shift()
 	switch ev.Name {
 	case fyne.KeyLeft:
@@ -305,17 +329,17 @@ func (v *View) TypedKey(ev *fyne.KeyEvent) {
 	case fyne.KeyRight:
 		v.move(1, ext)
 	case fyne.KeyUp:
-		v.move(-Width, ext)
+		v.move(-per, ext)
 	case fyne.KeyDown:
-		v.move(Width, ext)
+		v.move(per, ext)
 	case fyne.KeyPageUp:
 		v.move(-page, ext)
 	case fyne.KeyPageDown:
 		v.move(page, ext)
 	case fyne.KeyHome:
-		v.move(-(v.cursor % Width), ext)
+		v.move(-(v.cursor % per), ext)
 	case fyne.KeyEnd:
-		v.move(Width-1-v.cursor%Width, ext)
+		v.move(per-1-v.cursor%per, ext)
 	}
 }
 
@@ -386,7 +410,7 @@ func (v *View) Cursor() desktop.Cursor { return desktop.TextCursor }
 
 // MinSize is a dump row wide and a few rows high.
 func (v *View) MinSize() fyne.Size {
-	return fyne.NewSize(v.xText()+v.cellW*(Width+1)+barWidth, v.cellH*4)
+	return fyne.NewSize(v.widthFor(Width/2), v.cellH*4)
 }
 
 // CreateRenderer implements fyne.Widget.
@@ -438,7 +462,17 @@ func (r *renderer) Refresh() {
 	r.bg.Resize(size)
 	objs := []fyne.CanvasObject{r.bg}
 	v.rows = max(int(size.Height/v.cellH), 1)
+	per := Width
+	if size.Width > 0 && size.Width < v.widthFor(Width) {
+		per = Width / 2
+	}
+	if per != v.per { // keep the same bytes at the top
+		v.top = v.top * int64(v.per) / int64(per)
+		v.per = per
+	}
 	v.top = min(v.top, v.maxTop())
+	n := int64(per)
+	span := v.hexSpan()
 
 	colours := [nClass]color.NRGBA{t.Text.Primary, t.Text.Tertiary, t.Text.Secondary, t.Text.Tertiary, t.Status.Error}
 	text := func(s string, c color.NRGBA, x, y float32) {
@@ -460,18 +494,18 @@ func (r *renderer) Refresh() {
 	selA, selB := v.Selection()
 	digits := v.offsetDigits()
 	for i := 0; i < v.rows; i++ {
-		first := (v.top + int64(i)) * Width
+		first := (v.top + int64(i)) * n
 		if first >= v.size {
 			break
 		}
 		y := float32(i) * v.cellH
 		// The selection and the cursor first, under the text, in both columns.
-		if selB > selA && selB >= first && selA < first+Width {
-			a, b := int(max(selA, first)-first), int(min(selB, first+Width-1)-first)
+		if selB > selA && selB >= first && selA < first+n {
+			a, b := int(max(selA, first)-first), int(min(selB, first+n-1)-first)
 			rect(t.Accent.Selection, v.hexX(a), y, v.hexX(b)+2*v.cellW-v.hexX(a), v.cellH)
 			rect(t.Accent.Selection, v.xText()+v.cellW*float32(a), y, v.cellW*float32(b-a+1), v.cellH)
 		}
-		if v.cursor >= first && v.cursor < first+Width {
+		if v.cursor >= first && v.cursor < first+n {
 			c := int(v.cursor - first)
 			ring := t.Border.Strong
 			if v.focused {
@@ -489,10 +523,10 @@ func (r *renderer) Refresh() {
 		// columns stay aligned, and a row costs at most a dozen texts.
 		var hex, chars [nClass][]byte
 		for k := range hex {
-			hex[k] = []byte(strings.Repeat(" ", hexSpan))
-			chars[k] = []byte(strings.Repeat(" ", Width))
+			hex[k] = []byte(strings.Repeat(" ", span))
+			chars[k] = []byte(strings.Repeat(" ", per))
 		}
-		for j := 0; j < Width && first+int64(j) < v.size; j++ {
+		for j := 0; j < per && first+int64(j) < v.size; j++ {
 			c, ok, err := v.pg.at(first + int64(j))
 			k, h, ch := classOf(c), fmt.Sprintf("%02x", c), byte('.')
 			switch {

@@ -2,14 +2,19 @@ package shell
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"image/color"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"fyne.io/fyne/v2"
+	"fyne.io/fyne/v2/canvas"
 	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/layout"
 	"fyne.io/fyne/v2/widget"
@@ -17,8 +22,10 @@ import (
 	"github.com/obstinix/PyxForge/internal/gdb"
 	"github.com/obstinix/PyxForge/internal/inspect"
 	"github.com/obstinix/PyxForge/internal/ui/commandpalette"
+	"github.com/obstinix/PyxForge/internal/ui/hexview"
 	"github.com/obstinix/PyxForge/internal/ui/icons"
 	"github.com/obstinix/PyxForge/internal/ui/kit"
+	"github.com/obstinix/PyxForge/internal/ui/notifications"
 	"github.com/obstinix/PyxForge/internal/ui/theme"
 )
 
@@ -27,17 +34,25 @@ import (
 type machineViews struct {
 	s *Shell
 
-	regs     *rowsView
-	flags    *rowsView
-	hex      *rowsView
-	disasm   *rowsView
-	memory   *rowsView
-	stack    *rowsView // the call stack at the last stop
-	sector   *mapView
-	memEntry *widget.Entry
-	memAt    uint64       // 0: follow the stack
-	mode     inspect.Mode // the image listing's mode chosen with Disassemble As…; 0 follows [gdb]
-	prev     map[string]uint64
+	regs   *rowsView
+	flags  *rowsView
+	hex    *rowsView
+	disasm *rowsView
+	memory *rowsView
+	stack  *rowsView // the call stack at the last stop
+	sector *mapView
+	// Memory (owner review F8): guest memory in the hex view, read through GDB 64 KB at a time.
+	memSrc    *gdbMemory
+	memView   *hexview.View
+	memPanel  *hexview.Panel
+	memHead   *kit.Text
+	memFollow *widget.Check // move to the stack at each stop
+	memBody   *fyne.Container
+	memEmpty  fyne.CanvasObject
+	showMSR   bool         // Registers lists the model-specific registers GDB reports
+	stackAt   uint64       // the stack's address at the last stop
+	mode      inspect.Mode // the image listing's mode chosen with Disassemble As…; 0 follows [gdb]
+	prev      map[string]uint64
 
 	busy, again bool
 }
@@ -47,16 +62,25 @@ type row struct {
 	name, value string
 	role        kit.Role // the value's colour
 	mark        bool     // the current instruction
+	heading     bool     // a group's title (Registers: General purpose, Segment, …)
+	changed     bool     // changed at the last stop: tinted, the tint fading out
 }
+
+// changedFade is how long a changed register's tint takes to fade.
+const changedFade = 1500 * time.Millisecond
 
 // rowsView is a list of rows with a message in its place when there is nothing to show.
 type rowsView struct {
-	body  *fyne.Container
-	list  *widget.List
-	rows  []row
-	head  *kit.Text // a summary line above the rows
-	frame fyne.CanvasObject
-	empty fyne.CanvasObject
+	body *fyne.Container
+	list *widget.List
+	rows []row
+	head *kit.Text // a summary line above the rows
+	// onTap, when set, runs for a click on a row (Registers: copy the value).
+	onTap  func(row)
+	fadeAt time.Time // when the changed rows' tint began
+	fade   *fyne.Animation
+	frame  fyne.CanvasObject
+	empty  fyne.CanvasObject
 }
 
 func newRowsView(empty fyne.CanvasObject, nameWidth float32, top fyne.CanvasObject) *rowsView {
@@ -70,12 +94,17 @@ func newRowsView(empty fyne.CanvasObject, nameWidth float32, top fyne.CanvasObje
 			name.TextSize = theme.TextSmall
 			value := kit.NewText("", kit.Mono, kit.Primary)
 			value.TextSize = theme.TextSmall
+			tint := canvas.NewRectangle(color.Transparent)
+			tint.CornerRadius = theme.RadiusControl
 			left := container.NewHBox(mark, container.New(&fixedWidth{w: nameWidth}, name))
-			return container.New(layout.NewCustomPaddedLayout(0, 0, theme.Space1, theme.Space2), container.NewBorder(nil, nil, left, nil, value))
+			return container.NewStack(tint, container.New(layout.NewCustomPaddedLayout(0, 0, theme.Space1, theme.Space2),
+				container.NewBorder(nil, nil, left, nil, value)))
 		},
 		func(i widget.ListItemID, o fyne.CanvasObject) {
 			r := v.rows[i]
-			b := o.(*fyne.Container).Objects[0].(*fyne.Container)
+			st := o.(*fyne.Container)
+			tint := st.Objects[0].(*canvas.Rectangle)
+			b := st.Objects[1].(*fyne.Container).Objects[0].(*fyne.Container)
 			value := b.Objects[0].(*kit.Text)
 			left := b.Objects[1].(*fyne.Container)
 			mark := left.Objects[0].(*kit.Text)
@@ -85,11 +114,32 @@ func newRowsView(empty fyne.CanvasObject, nameWidth float32, top fyne.CanvasObje
 			} else {
 				mark.SetText(" ")
 			}
+			name.Face, name.Role = kit.Mono, kit.Tertiary
+			if r.heading { // a group's title, in the interface face
+				name.Face, name.Role = kit.Label, kit.Secondary
+			}
 			name.SetText(r.name)
 			value.Role = r.role
 			value.SetText(r.value)
+			tint.FillColor = color.Transparent
+			if r.changed {
+				c := theme.Current().Accent.Selection
+				left := 1 - float64(time.Since(v.fadeAt))/float64(changedFade)
+				if kit.ReduceMotion != nil && kit.ReduceMotion() {
+					left = 1 // no fade: the tint stays until the next stop
+				}
+				c.A = uint8(float64(c.A) * max(left, 0))
+				tint.FillColor = c
+			}
+			tint.Refresh()
 		})
 	v.list.HideSeparators = true
+	v.list.OnSelected = func(i widget.ListItemID) {
+		v.list.UnselectAll()
+		if v.onTap != nil && i < len(v.rows) && !v.rows[i].heading {
+			v.onTap(v.rows[i])
+		}
+	}
 	parts := []fyne.CanvasObject{container.New(layout.NewCustomPaddedLayout(theme.Space1, theme.Space1, theme.Space2, theme.Space2), v.head)}
 	if top != nil {
 		parts = append([]fyne.CanvasObject{top}, parts...)
@@ -102,6 +152,16 @@ func newRowsView(empty fyne.CanvasObject, nameWidth float32, top fyne.CanvasObje
 // set shows rows under a summary; with no rows the message returns.
 func (v *rowsView) set(head string, rows []row) {
 	v.rows, v.head.Text = rows, head
+	if slices.ContainsFunc(rows, func(r row) bool { return r.changed }) {
+		v.fadeAt = time.Now()
+		if v.fade != nil {
+			v.fade.Stop()
+		}
+		if kit.ReduceMotion == nil || !kit.ReduceMotion() {
+			v.fade = fyne.NewAnimation(changedFade, func(float32) { v.list.Refresh() })
+			v.fade.Start()
+		}
+	}
 	v.head.Refresh()
 	v.list.Refresh()
 	if len(v.body.Objects) != 1 || v.body.Objects[0] != v.frame {
@@ -145,10 +205,24 @@ func (s *Shell) buildMachineViews() []*container.TabItem {
 	v.hex = newRowsView(noImage(icons.Binary), 0, nil)
 	v.disasm = newRowsView(noImage(icons.List), 64, nil)
 	v.sector = newMapView(v.seekHex)
-	v.memEntry = widget.NewEntry()
-	v.memEntry.SetPlaceHolder("Address, such as 0x7c00 (empty: the stack)")
-	v.memEntry.OnSubmitted = v.setMemoryAddress
-	v.memory = newRowsView(noSession(icons.MemoryStick, "No debug session"), 0, container.NewPadded(v.memEntry))
+	v.regs.onTap = func(r row) {
+		s.app.Clipboard().SetContent(r.value)
+		s.Notify(notifications.Info, "Copied "+r.name, r.value)
+	}
+	v.memSrc = &gdbMemory{}
+	v.memView = hexview.New(v.memSrc, 1<<32)
+	v.memView.Dispatch = s.dispatch
+	v.memPanel = hexview.NewPanel(v.memView)
+	v.memHead = kit.NewText("", kit.Body, kit.Secondary)
+	v.memHead.TextSize = theme.TextSmall
+	v.memFollow = widget.NewCheck("Follow the stack", func(on bool) {
+		if on {
+			v.followStack()
+		}
+	})
+	v.memFollow.Checked = true
+	v.memEmpty = noSession(icons.MemoryStick, "No debug session")
+	v.memBody = container.NewStack(v.memEmpty)
 	v.stack = newRowsView(noSession(icons.ListTree, "No debug session"), 28, nil)
 	return []*container.TabItem{
 		container.NewTabItem("Registers", v.regs.body),
@@ -156,7 +230,7 @@ func (s *Shell) buildMachineViews() []*container.TabItem {
 		container.NewTabItem("Hex", v.hex.body),
 		container.NewTabItem("Map", v.sector.body),
 		container.NewTabItem("Disasm", v.disasm.body),
-		container.NewTabItem("Memory", v.memory.body),
+		container.NewTabItem("Memory", v.memBody),
 		container.NewTabItem("Stack", v.stack.body),
 	}
 }
@@ -177,19 +251,29 @@ func (v *machineViews) seekHex(offset int) {
 	v.hex.list.ScrollTo(line)
 }
 
-func (v *machineViews) setMemoryAddress(text string) {
-	text = strings.TrimSpace(text)
-	v.memAt = 0
-	if text != "" {
-		a, err := strconv.ParseUint(strings.TrimPrefix(strings.ToLower(text), "0x"), 16, 64)
-		if err != nil {
-			v.memory.head.SetText("Not a hexadecimal address: " + text)
-			return
-		}
-		v.memAt = a
+// gdbMemory reads the stopped machine's memory through GDB, for the hex view. The session is
+// set on the UI thread at each stop and read by the view's workers.
+type gdbMemory struct{ dbg atomic.Pointer[gdb.Session] }
+
+func (g *gdbMemory) ReadAt(b []byte, off int64) (int, error) {
+	d := g.dbg.Load()
+	if d == nil {
+		return 0, errors.New("no paused debug session")
 	}
-	if v.s.mach.paused && v.s.mach.dbg != nil {
-		v.refresh()
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	data, err := d.ReadMemory(ctx, uint64(off), len(b))
+	n := copy(b, data)
+	if err != nil && n == 0 {
+		return 0, err
+	}
+	return n, nil
+}
+
+// stackLin is the stack's address at the last stop.
+func (v *machineViews) followStack() {
+	if v.stackAt > 0 && v.memFollow.Checked {
+		v.memView.GoTo(int64(v.stackAt))
 	}
 }
 
@@ -204,7 +288,9 @@ func (v *machineViews) running() {
 	}
 	v.regs.clear()
 	v.flags.clear()
-	v.memory.clear()
+	v.memSrc.dbg.Store(nil)
+	v.memBody.Objects = []fyne.CanvasObject{v.memEmpty}
+	v.memBody.Refresh()
 	v.stack.clear()
 	v.prev = map[string]uint64{}
 	v.loadImage()
@@ -235,9 +321,9 @@ func (v *machineViews) refresh() {
 		return
 	}
 	v.busy = true
-	d, mode, pc, memAt := m.dbg, m.mode, m.pc, v.memAt
+	d, mode, pc := m.dbg, m.mode, m.pc
 	go func() {
-		snap := readSnapshot(d, mode, pc, memAt)
+		snap := readSnapshot(d, mode, pc)
 		for i, f := range snap.frames { // a flat binary's frames get their lines from its listing
 			if f.File == "" {
 				if file, line, ok := m.listingLine(f.Addr); ok {
@@ -256,7 +342,7 @@ func (v *machineViews) refresh() {
 	}()
 }
 
-func readSnapshot(d *gdb.Session, mode inspect.Mode, pc, memAt uint64) machineRead {
+func readSnapshot(d *gdb.Session, mode inspect.Mode, pc uint64) machineRead {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	snap := machineRead{regs: map[string]uint64{}}
@@ -280,11 +366,8 @@ func readSnapshot(d *gdb.Session, mode inspect.Mode, pc, memAt uint64) machineRe
 		snap.start, n = 0x7c00, 512 // the whole boot sector, decoded from its start
 	}
 	snap.code, _ = d.ReadMemory(ctx, snap.start, n)
-	snap.memAt, snap.memWhy = memAt, ""
-	if memAt == 0 {
-		snap.memAt, snap.memWhy = stackAddr(snap.regs, mode), "the stack"
-	}
-	snap.mem, _ = d.ReadMemory(ctx, snap.memAt, 128)
+	snap.memAt, snap.memWhy = stackAddr(snap.regs, mode), "the stack"
+	snap.mem, _ = d.ReadMemory(ctx, snap.memAt, 128) // for snapshots; the Memory panel reads its own
 	snap.frames, _ = d.Frames(ctx)
 	return snap
 }
@@ -361,29 +444,12 @@ func (v *machineViews) apply(snap machineRead, pc uint64) {
 	if width == 16 {
 		mask = ^uint64(0)
 	}
-	var regRows []row
-	for _, rs := range registerSets[mode] {
-		val, ok := reg(snap.regs, strings.Fields(rs[1])...)
-		if !ok {
-			continue
-		}
-		w := width
-		if rs[0] == "cs" || rs[0] == "ds" || rs[0] == "es" || rs[0] == "ss" || rs[0] == "fs" || rs[0] == "gs" {
-			w = 4
-		}
-		val &= mask
-		r := row{name: rs[0], value: fmt.Sprintf("%0*x", w, val), role: kit.Primary}
-		if old, seen := v.prev[rs[0]]; seen && old != val {
-			r.role = kit.Warning // changed since the last stop
-		}
-		v.prev[rs[0]] = val
-		regRows = append(regRows, r)
-	}
+	flags, _ := reg(snap.regs, "eflags")
+	regRows := v.registerRows(snap.regs, mode, mask, width, flags)
 	lin := linearPC(snap.regs, mode, pc)
-	head := fmt.Sprintf("%s mode · next instruction 0x%x", modeName(mode), lin)
+	head := fmt.Sprintf("%s mode · next instruction 0x%x · click a value to copy it", modeName(mode), lin)
 	v.regs.set(head, regRows)
 
-	flags, _ := reg(snap.regs, "eflags")
 	var flagRows []row
 	for _, f := range eflagBits {
 		set := flags>>f.bit&1 == 1
@@ -405,16 +471,24 @@ func (v *machineViews) apply(snap machineRead, pc uint64) {
 	}
 	v.disasm.set(fmt.Sprintf("Live code from 0x%x, %s mode", snap.start, modeName(mode)), codeRows)
 
-	what := snap.memWhy
-	if what == "" {
-		what = fmt.Sprintf("0x%x", snap.memAt)
+	// Memory: the hex view reads the stopped machine afresh, at the stack if it follows it.
+	v.memSrc.dbg.Store(v.s.mach.dbg)
+	v.memPanel.Mode = mode
+	if want := int64(1) << 32; mode == 64 {
+		v.memView.SetSize(1 << 48)
+	} else {
+		v.memView.SetSize(want)
 	}
-	var memRows []row
-	for _, l := range inspect.Dump(snap.mem, snap.memAt) {
-		s := l.String()
-		memRows = append(memRows, row{value: s, role: kit.Secondary})
+	v.stackAt = snap.memAt
+	v.memHead.SetText(fmt.Sprintf("Stack at 0x%x", snap.memAt))
+	if len(v.memBody.Objects) != 1 || v.memBody.Objects[0] == v.memEmpty {
+		head := container.New(layout.NewCustomPaddedLayout(theme.Space1, 0, theme.Space2, theme.Space2),
+			container.NewBorder(nil, nil, nil, v.memFollow, container.NewVBox(layout.NewSpacer(), v.memHead, layout.NewSpacer())))
+		v.memBody.Objects = []fyne.CanvasObject{container.NewBorder(head, nil, nil, nil, v.memPanel.Widget())}
+		v.memBody.Refresh()
 	}
-	v.memory.set("Memory at "+what, memRows)
+	v.memView.Reload()
+	v.followStack()
 	v.applyStack(snap.frames)
 }
 
@@ -595,5 +669,90 @@ func (v *machineViews) showELF(rel string, data []byte, live bool) {
 			}
 			v.disasm.set(fmt.Sprintf("%s from its entry, %s mode (not running)", rel, modeName(mode)), crow)
 		}
+	}
+}
+
+// registerRows are the Registers panel's rows (owner review F8): general purpose, segment and
+// control registers, the flags with each bit decoded, and on request the model-specific ones
+// GDB reports. A value that changed at the last stop is marked, and its tint fades.
+func (v *machineViews) registerRows(regs map[string]uint64, mode inspect.Mode, mask uint64, width int, flags uint64) []row {
+	var out []row
+	add := func(name string, val uint64, w int) {
+		r := row{name: name, value: fmt.Sprintf("%0*x", w, val), role: kit.Primary}
+		if old, seen := v.prev[name]; seen && old != val {
+			r.changed = true
+		}
+		v.prev[name] = val
+		out = append(out, r)
+	}
+	heading := func(t string) { out = append(out, row{name: t, heading: true}) }
+	special := map[string]bool{"flags": true, "eflags": true, "cs": true, "ds": true, "es": true, "ss": true,
+		"fs": true, "gs": true, "cr0": true, "cr3": true, "cr4": true, "efer": true}
+	heading("General purpose")
+	for _, rs := range registerSets[mode] {
+		if special[rs[0]] {
+			continue
+		}
+		if val, ok := reg(regs, strings.Fields(rs[1])...); ok {
+			add(rs[0], val&mask, width)
+		}
+	}
+	heading("Segment")
+	for _, n := range []string{"cs", "ds", "es", "ss", "fs", "gs"} {
+		if val, ok := regs[n]; ok {
+			add(n, val&0xffff, 4)
+		}
+	}
+	crWidth := 8
+	if mode == 64 {
+		crWidth = 16
+	}
+	var crs []string
+	for _, n := range []string{"cr0", "cr2", "cr3", "cr4"} {
+		if _, ok := regs[n]; ok {
+			crs = append(crs, n)
+		}
+	}
+	if len(crs) > 0 {
+		heading("Control")
+		for _, n := range crs {
+			add(n, regs[n], crWidth)
+		}
+	}
+	heading(fmt.Sprintf("Flags %08x", flags))
+	for _, f := range eflagBits {
+		bit := flags >> f.bit & 1
+		r := row{name: f.name, value: fmt.Sprintf("%d  %s", bit, f.what), role: kit.Tertiary}
+		if bit == 1 {
+			r.role = kit.Primary
+		}
+		key := "flag." + f.name
+		if old, seen := v.prev[key]; seen && old != bit {
+			r.changed = true
+		}
+		v.prev[key] = bit
+		out = append(out, r)
+	}
+	if v.showMSR {
+		heading("Model-specific")
+		n := 0
+		for _, m := range []string{"efer", "fs_base", "gs_base", "k_gs_base"} {
+			if val, ok := regs[m]; ok {
+				add(m, val, 16)
+				n++
+			}
+		}
+		if n == 0 {
+			out = append(out, row{name: "", value: "GDB reports none for this target", role: kit.Tertiary})
+		}
+	}
+	return out
+}
+
+// toggleMSR shows or hides the model-specific registers and reads the machine again.
+func (v *machineViews) toggleMSR() {
+	v.showMSR = !v.showMSR
+	if v.s.mach.paused && v.s.mach.dbg != nil {
+		v.refresh()
 	}
 }

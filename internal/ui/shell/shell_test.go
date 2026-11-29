@@ -281,14 +281,14 @@ func TestAccentFollowsTheActiveRegion(t *testing.T) {
 	s.Commands().Run("inspector.hex")
 	only(regionInspector)
 	s.Commands().Run("view.nextTab")
-	// The right sidebar's sections: Registers, Flags, Memory, Image Bytes, Map, Disassembly…
+	// The right sidebar's sections: Registers, Image Bytes, Map, Disassembly, Call Stack…
 	if !s.panelShown("map") || s.panelShown("hex") {
 		t.Errorf("Next Tab in the right sidebar did not open the Map alone")
 	}
 	s.Commands().Run("view.previousTab")
 	s.Commands().Run("view.previousTab")
-	if !s.panelShown("memory") || s.panelShown("map") {
-		t.Errorf("Previous Tab twice did not open Memory alone")
+	if !s.panelShown("registers") || s.panelShown("map") {
+		t.Errorf("Previous Tab twice did not open Registers alone")
 	}
 	s.ToggleInspector()
 	only(regionEditor)
