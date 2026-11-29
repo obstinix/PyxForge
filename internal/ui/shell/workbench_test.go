@@ -112,3 +112,37 @@ func TestDragPanelToAnotherArea(t *testing.T) {
 		t.Fatalf("the drop left Log in %v", p.where.id)
 	}
 }
+
+// TestPaletteReachesEverything: every panel, layout action, theme and setting has a command
+// (owner review F9).
+func TestPaletteReachesEverything(t *testing.T) {
+	s, _ := newTestShell(t)
+	for _, id := range s.panelOrder {
+		for _, c := range []string{"panel." + id, "panel." + id + ".to.left", "panel." + id + ".to.bottom"} {
+			if _, ok := s.Commands().Get(c); !ok {
+				t.Errorf("no %s command", c)
+			}
+		}
+	}
+	for _, c := range []string{"layout.choose", "layout.save", "layout.reset", "prefs.theme"} {
+		if _, ok := s.Commands().Get(c); !ok {
+			t.Errorf("no %s command", c)
+		}
+	}
+	_, rows := s.settingsIndex()
+	if len(rows) < 10 {
+		t.Fatalf("only %d settings", len(rows))
+	}
+	n := 0
+	for _, c := range s.Commands().All() {
+		if c.Category == "Setting" {
+			n++
+		}
+	}
+	if n != len(rows) {
+		t.Errorf("%d setting commands for %d settings", n, len(rows))
+	}
+	if !s.Commands().Run("settings.page.files") || s.settingsUI == nil || s.settingsUI.current != "files" {
+		t.Error("the Files & Explorer page command did not open it")
+	}
+}

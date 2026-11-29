@@ -1,6 +1,7 @@
 package shell
 
 import (
+	"fmt"
 	"github.com/obstinix/PyxForge/internal/term"
 	"github.com/obstinix/PyxForge/internal/ui/termview"
 
@@ -264,6 +265,14 @@ func (s *Shell) registerCommands() {
 			add("panel."+id+".to."+areaKeys[a], "Panel", "Move "+p.title()+" to the "+a.label(), nil,
 				func() { s.movePanel(id, a) })
 		}
+	}
+	// Every Settings page and every setting has a command that opens Settings there.
+	pages, rows := s.settingsIndex()
+	for _, p := range pages {
+		add("settings.page."+p[0], "Settings", p[1], nil, func() { s.openSettingsAt(p[0]) })
+	}
+	for i, r := range rows {
+		add(fmt.Sprintf("settings.row.%s.%d", r[0], i), "Setting", r[2]+" ("+r[1]+")", nil, func() { s.openSetting(r[0], r[2]) })
 	}
 	add("layout.choose", "Layout", "Apply a Layout…", nil, s.chooseLayout)
 	add("layout.save", "Layout", "Save Current Layout…", nil, s.saveLayoutAs)
