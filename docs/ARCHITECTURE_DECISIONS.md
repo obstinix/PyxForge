@@ -7,6 +7,25 @@ says what would make it worth revisiting. Earlier decisions (D1–D15, answered 
 [ADR 0007](architecture/0007-agents.md) (agents); the 2.x records are in [`archive/2.x/adr/`](archive/2.x/adr/).
 Where things stand is in [`PROJECT_STATE.md`](PROJECT_STATE.md).
 
+## D30 — Movable panels in three areas replace the Inspector
+
+- **Date:** 2026-11-29. **Status:** Done (Phase 8, owner review F7, F8). Supersedes the fixed
+  rail, explorer, dock and Inspector of the 3.0 workbench (DESIGN_SYSTEM.md Section 11.6).
+- **Problem.** The rail's icons were few and some did nothing; the Inspector held seven views
+  in one narrow column; nothing could be moved.
+- **Options.** (a) A wider Inspector. (b) A fixed set of sidebars. (c) A registry of panels that
+  can sit in any of three areas, with layouts.
+- **Selected.** (c). Each panel is registered once (title, icon, ribbon group, home area). The
+  left sidebar shows one panel under a 28 px header; the right sidebar stacks open and closed
+  sections; the bottom dock has tabs. Panels move by Move to… or by dragging their tab or header.
+  The ribbon is the Settings window's navigation list, and an entry exists only for a registered
+  panel. Layouts (where every panel is, open sections, sizes) are kept per workspace and saved by
+  name. The debug views are panels of their own; Memory is the hex view through GDB and starts
+  in the bottom dock, where sixteen bytes a row fit.
+- **Trade-offs.** The left sidebar has no tab row: a panel there is chosen from the ribbon or its
+  header's menu.
+- **Revisit when** panels need to float in windows of their own.
+
 ## D29 — Opening a folder that holds everything asks first
 
 - **Date:** 2026-11-28. **Status:** Done (Phase 7, owner review F1).

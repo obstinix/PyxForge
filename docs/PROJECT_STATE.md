@@ -9,7 +9,7 @@ per-feature evidence by platform is in [`FEATURES.md`](FEATURES.md).
 Status labels: **VERIFIED** (a test or a recorded check on the named platform proves it),
 **IMPLEMENTED BUT UNVERIFIED**, **IN PROGRESS**, **BLOCKED**, **PLANNED**.
 
-## Snapshot (2026-11-28)
+## Snapshot (2026-11-29)
 
 | | |
 |---|---|
@@ -17,7 +17,7 @@ Status labels: **VERIFIED** (a test or a recorded check on the named platform pr
 | Branch | `main`, pushed directly (no pull requests). |
 | Latest pushed commit | See `git log origin/main`; the session log below names each milestone's commit. |
 | Last verified CI | `ce4429c` (2026-11-27): every job passes on Windows, Ubuntu and macOS. CI had been red from `de4b45b`: two racy tests (`b1b1c1a`), the clean-Ubuntu step still expecting Doctor to name Neovim (`474fb1b`), and paths spelled with 8.3 short names on the Windows runner (`4afaf33`); see session 7. Release workflow on `7d29010` (run 45698159264, 2026-11-25) passed: the native build's installer and portable zip built, installed, checked and uninstalled on a runner and in a clean Windows Server Core container. |
-| Phase | 3.1 identity prompt (D21–D25): Phases 1–6 done. PyxForge 3.1 owner review (findings F1–F13, D26–D29): Phase 7 (stability: F1, F2, F4, F5, F6) done and awaiting the owner's approval; Phases 8 (workbench), 9 (look), 10 (terminal skin) and 11 (README) next. Before it, 3.0 completion after D16–D19 (Neovim gone, own terminal, flat design): workspace and editor features (setup wizard, tab management, status-bar encoding, Git side-by-side diff, references and symbols, split editor groups done; outline sidebar, bookmarks, Markdown preview, project graph next). |
+| Phase | 3.1 identity prompt (D21–D25): Phases 1–6 done. PyxForge 3.1 owner review (findings F1–F13, D26–D29): Phase 7 (stability: F1–F6) approved; Phase 8 (workbench: F7, F8, F9 layout) done and awaiting the owner's approval; Phases 9 (look), 10 (terminal skin) and 11 (README) next. Before it, 3.0 completion after D16–D19 (Neovim gone, own terminal, flat design): workspace and editor features (setup wizard, tab management, status-bar encoding, Git side-by-side diff, references and symbols, split editor groups done; outline sidebar, bookmarks, Markdown preview, project graph next). |
 | Platforms | Windows 11 x64 and Ubuntu 24.04 x64 released; macOS compile-checked only (21 test failures on its first run, #89). |
 
 ## Architecture today
@@ -110,8 +110,9 @@ completion, hover, go to definition; clangd ends with the window.
 ## Known bugs and failing tests
 
 - Owner review findings F1–F13 (2026-11-28): F1, F2, F4, F5 and F6 fixed in Phase 7
-  ([`audits/phase-07-results.md`](audits/phase-07-results.md)); F3 and F7–F13 open, for
-  Phases 8–11.
+  ([`audits/phase-07-results.md`](audits/phase-07-results.md)), F3 with Explorer drag and drop;
+  F7, F8 and the layout part of F9 in Phase 8 ([`audits/phase-08-results.md`](audits/phase-08-results.md));
+  F9's type, F10–F13 open, for Phases 9 and 10.
 
 - #80: fixed by D17 (the Terminal panel no longer runs Neovim); close the issue once CI on the
   D17 commits is green on Windows.
@@ -254,13 +255,22 @@ completion, hover, go to definition; clangd ends with the window.
   Files & Explorer (F1, F6, D29); Explorer drag and drop. Numbers and the gate are in
   [`audits/phase-07-results.md`](audits/phase-07-results.md).
 
+- **2026-11-29, session 9 continued (Phase 8).** Preflight
+  ([`audits/phase-08-preflight.md`](audits/phase-08-preflight.md)); the hex view with 64 KB LRU
+  pages, Go to, Find and the interpret strip; the panel registry, three areas, Move to…, saved
+  layouts and the ribbon (D30); Search, Outline, Bookmarks, Breakpoints, Watch; Registers grouped
+  with flags decoded and Memory through GDB; the header row with the machine pill; Obsidian-style
+  editor tabs; palette commands for every panel, layout and setting; ten Lucide icons and
+  `docs/THIRD_PARTY.md`. Numbers and the gate in
+  [`audits/phase-08-results.md`](audits/phase-08-results.md).
+
 ## Next action
 
 1. Close #80 on GitHub (fixed by D17; CI green on `ff654da`): left to the owner.
 2. The owner: click a file in the Explorer and the title bar's Close by hand, with the native
    editor; and a check by hand on Linux.
-3. The owner reviews Phase 7 (by hand in the packaged build: the Explorer, a large log, the
-   Welcome page). Then Phase 8: the workbench (ribbon, sidebars, Outline, Bookmarks, layouts,
-   machine pill, Inspector panels with a hex view, headers, tabs, palette).
+3. The owner reviews Phase 8 (by hand in the packaged build: the ribbon, moving panels, a saved
+   layout across a restart, a debug session's Registers and Memory). Then Phase 9: the look
+   (glass by default, D26; fonts; themes; ambience; status shapes).
 4. Editor: an outline sidebar of the file's symbols (they are in the palette today).
 5. Project: bookmarks, Markdown preview, a project graph from real imports.
