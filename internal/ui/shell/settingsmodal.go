@@ -526,3 +526,38 @@ func (r *scrimRenderer) Layout(s fyne.Size)           { r.r.Resize(s); r.Refresh
 func (r *scrimRenderer) MinSize() fyne.Size           { return fyne.NewSize(0, 0) }
 func (r *scrimRenderer) Objects() []fyne.CanvasObject { return []fyne.CanvasObject{r.r} }
 func (r *scrimRenderer) Destroy()                     {}
+
+// settingsIndex lists every Settings page and row, for the command palette (owner review F9:
+// every setting is reachable from it). It builds a Settings view to read them and lets it go.
+func (s *Shell) settingsIndex() (pages [][2]string, rows [][3]string) {
+	hooks := s.settingsHooks
+	m := s.newSettingsModal()
+	s.settingsHooks = hooks // the throwaway view must not take the open one's hooks
+	for _, p := range m.pages {
+		pages = append(pages, [2]string{p.id, p.title})
+		if p.id == "hotkeys" {
+			continue // its rows are the commands themselves
+		}
+		for _, r := range p.rows {
+			rows = append(rows, [3]string{p.id, p.title, r.Title})
+		}
+	}
+	return pages, rows
+}
+
+// openSetting opens Settings at one row, scrolled to it and flashing.
+func (s *Shell) openSetting(page, title string) {
+	s.openSettingsAt(page)
+	m := s.settingsUI
+	if m == nil {
+		return
+	}
+	if p := m.page(page); p != nil {
+		for _, r := range p.rows {
+			if r.Title == title {
+				m.jump(page, r)
+				return
+			}
+		}
+	}
+}
