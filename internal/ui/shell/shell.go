@@ -149,6 +149,7 @@ type Shell struct {
 	ribbonToggle *kit.IconButton
 	ribbonRun    map[string]ribbonEntry
 	restoring    bool // a layout is being applied: panels are placed, their onShow not run
+	memoryTab    *container.TabItem
 
 	// Phase 8's panels (workbenchpanels.go).
 	search         *searchPanel
@@ -773,6 +774,7 @@ func (s *Shell) buildDock() fyne.CanvasObject {
 	bottom("git", icons.GitBranch, "Workspace", s.buildGitPanel(), func() { s.gitp.refresh() }, false)
 	bottom("machine", icons.Server, "Build & Run", qemuTab, nil, true)
 	bottom("snapshots", icons.Camera, "Build & Run", snaps, func() { s.snaps.refresh() }, true)
+	bottom("memory", icons.MemoryStick, "Debug", s.memoryTab, nil, true)
 	bottom("log", icons.List, "", s.logTab, nil, false)
 	s.dock = s.areas[areaBottom].tabs
 	if s.machineProject() { // machinetools.go: an editor first, machine tools where a project uses them
@@ -797,8 +799,12 @@ func (s *Shell) buildInspector() {
 		}
 	}
 	right("registers", "Registers", icons.CPU, "Debug", views[0], nil, true, true)
-	right("flags", "Flags", icons.Flag, "Debug", views[1], nil, true, false)
-	right("memory", "Memory", icons.MemoryStick, "Debug", views[5], nil, true, true)
+	// The flags are decoded in Registers (owner review F8); views[1] keeps the bits for tests.
+	s.panels["registers"].actions = []fyne.CanvasObject{headerButton(icons.Hash, "Show or Hide Model-Specific Registers", s.mviews.toggleMSR)}
+	// Memory starts in the bottom dock: sixteen bytes a row and their text need about 620 px,
+	// twice the right sidebar's width (owner review F8: the Inspector was cramped).
+	views[5].Text = "Memory"
+	s.memoryTab = views[5] // registered with the dock's panels, after Snapshots
 	right("hex", "Image Bytes", icons.Binary, "Debug", views[2], image, true, false)
 	right("map", "Boot-sector Map", icons.Hash, "Debug", views[3], image, true, false)
 	right("disasm", "Disassembly", icons.List, "Debug", views[4], image, true, false)

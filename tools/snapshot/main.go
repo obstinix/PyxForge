@@ -166,6 +166,23 @@ func main() {
 					waitIdle(s)
 				}
 			}},
+		// The same session with the Memory panel showing in the bottom dock (owner review F8).
+		scenario{"debug-memory-verdigris-forge-crimson-1440", sel(theme.VerdigrisForge, theme.Crimson), wide,
+			func(s *shell.Shell, root string) {
+				s.OpenFile(filepath.Join(root, "boot.asm"))
+				s.Commands().Run("run.debug")
+				waitIdle(s)
+				s.Commands().Run("debug.stepInstruction")
+				for range 20 {
+					time.Sleep(20 * time.Millisecond)
+					waitIdle(s)
+				}
+				s.Commands().Run("panel.memory")
+				for range 10 {
+					time.Sleep(20 * time.Millisecond)
+					waitIdle(s)
+				}
+			}},
 		scenario{"debug-disasm-ink-paper-amber-1440", sel(ip, theme.Amber), wide,
 			func(s *shell.Shell, root string) {
 				s.Commands().Run("run.debug")

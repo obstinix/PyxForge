@@ -33,6 +33,8 @@ type Panel struct {
 	goTo, find *widget.Entry
 	status     *kit.Text
 	ints       *kit.Text
+	wide       *kit.Text // u32 and u64, on lines of their own so a narrow panel shows them
+	wide64     *kit.Text
 	floats     *kit.Text
 	insn       *kit.Text
 	box        fyne.CanvasObject
@@ -62,14 +64,47 @@ func NewPanel(v *View) *Panel {
 		t.TextSize = theme.TextSmall
 		return t
 	}
-	p.status, p.ints, p.floats, p.insn = small(kit.Secondary), small(kit.Primary), small(kit.Primary), small(kit.Primary)
+	p.status, p.ints, p.wide, p.wide64 = small(kit.Secondary), small(kit.Primary), small(kit.Primary), small(kit.Primary)
+	p.floats, p.insn = small(kit.Primary), small(kit.Primary)
 	fields := container.New(layout.NewGridLayout(2), p.goTo, p.find)
 	head := container.NewVBox(container.NewPadded(fields), container.New(layout.NewCustomPaddedLayout(0, 0, theme.Space2, theme.Space2), p.status))
 	strip := container.New(layout.NewCustomPaddedLayout(theme.Space1, theme.Space2, theme.Space2, theme.Space2),
-		container.NewVBox(p.ints, p.floats, p.insn))
-	p.box = container.NewBorder(head, container.NewVBox(kit.NewRule(false), strip), nil, nil, v)
+		container.NewVBox(p.ints, p.wide, p.wide64, p.floats, p.insn))
+	p.box = container.NewBorder(head, nil, nil, nil, container.New(&stripLayout{v: v}, v, strip))
 	p.sync()
 	return p
+}
+
+// stripLayout puts the interpret strip beside the bytes when there is room for both at full
+// width, and under them otherwise.
+type stripLayout struct{ v *View }
+
+func (l *stripLayout) Layout(objs []fyne.CanvasObject, s fyne.Size) {
+	view, strip := objs[0], objs[1]
+	sm := strip.MinSize()
+	if full := l.v.widthFor(Width); s.Width >= full+sm.Width {
+		view.Move(fyne.NewPos(0, 0))
+		view.Resize(fyne.NewSize(s.Width-sm.Width, s.Height))
+		strip.Move(fyne.NewPos(s.Width-sm.Width, 0))
+		strip.Resize(fyne.NewSize(sm.Width, s.Height))
+		return
+	}
+	if s.Height-sm.Height < 8*l.v.cellH { // no room for both: the bytes come first
+		strip.Hide()
+		view.Move(fyne.NewPos(0, 0))
+		view.Resize(s)
+		return
+	}
+	strip.Show()
+	view.Move(fyne.NewPos(0, 0))
+	view.Resize(fyne.NewSize(s.Width, max(s.Height-sm.Height, 0)))
+	strip.Move(fyne.NewPos(0, s.Height-sm.Height))
+	strip.Resize(fyne.NewSize(s.Width, sm.Height))
+}
+
+func (l *stripLayout) MinSize(objs []fyne.CanvasObject) fyne.Size {
+	a, b := objs[0].MinSize(), objs[1].MinSize()
+	return fyne.NewSize(max(a.Width, b.Width), a.Height+b.Height)
 }
 
 // Widget is the panel to place.
@@ -205,15 +240,26 @@ func (p *Panel) sync() {
 		}
 		buf = append(buf, c)
 	}
-	p.ints.SetText(Integers(buf))
+	parts := integerParts(buf)
+	p.ints.SetText(strings.Join(parts[:min(len(parts), 2)], "  ·  "))
+	p.wide.SetText("")
+	p.wide64.SetText("")
+	if len(parts) > 2 {
+		p.wide.SetText(parts[2])
+	}
+	if len(parts) > 3 {
+		p.wide64.SetText(parts[3])
+	}
 	p.floats.SetText(Floats(buf))
 	p.insn.SetText(Instruction(buf, v.Base+uint64(start), p.Mode))
 }
 
 // Integers reads the first bytes of b as u8, i8 and u16–u64 in both orders.
-func Integers(b []byte) string {
+func Integers(b []byte) string { return strings.Join(integerParts(b), "  ·  ") }
+
+func integerParts(b []byte) []string {
 	if len(b) == 0 {
-		return "u8 …"
+		return []string{"u8 …"}
 	}
 	parts := []string{fmt.Sprintf("u8 %d  i8 %d", b[0], int8(b[0]))}
 	for _, n := range []int{2, 4, 8} {
@@ -231,7 +277,7 @@ func Integers(b []byte) string {
 		}
 		parts = append(parts, fmt.Sprintf("u%d LE %#x BE %#x", 8*n, le, be))
 	}
-	return strings.Join(parts, "  ·  ")
+	return parts
 }
 
 // Floats reads the first bytes of b as f32 and f64, little-endian.

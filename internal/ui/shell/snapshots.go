@@ -157,10 +157,10 @@ func (p *snapshotPanel) readNow(done func(*snapshot.Snapshot, error)) {
 		done(nil, fmt.Errorf("the machine is not paused under GDB: Debug in QEMU (Ctrl+Shift+D) stops it"))
 		return
 	}
-	d, mode, pc, memAt, root, cfg := m.dbg, m.mode, m.pc, p.s.mviews.memAt, p.s.root, m.cfg
+	d, mode, pc, root, cfg := m.dbg, m.mode, m.pc, p.s.root, m.cfg
 	reason := m.state.Text
 	go func() {
-		snap := readSnapshot(d, mode, pc, memAt)
+		snap := readSnapshot(d, mode, pc)
 		if snap.err != nil {
 			p.s.dispatch(func() { done(nil, snap.err) })
 			return
