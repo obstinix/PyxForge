@@ -16,6 +16,7 @@ var all = []Name{
 	Ellipsis, File, FileCode, FileText, Flag, Folder, FolderOpen, FolderTree, GitBranch, Hammer, Hash,
 	Info, List, ListTree, MemoryStick, Palette, PanelBottom, PanelLeft, PanelRight, Play, Plus, FileDiff, GitCommit, ChevronUp, Minus, Camera, Compare, Save, Pause, StepForward, Pin, Pencil, Copy, Network,
 	Refresh, Search, Server, Settings, Square, SunMoon, Terminal, TriangleAlert, X,
+	Bookmark, Eye, CircleDot, Layers, Link, Map, LayoutDashboard, GitFork, BookOpen, Monitor,
 }
 
 func TestExplicitArcs(t *testing.T) {

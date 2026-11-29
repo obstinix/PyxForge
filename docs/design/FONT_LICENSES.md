@@ -42,6 +42,11 @@ and network (Phase 5: the graph view), were
 transcribed from Lucide's published icon source rather than copied from the verified zip; they
 are under the same ISC license and have not been checked against the 1.53.0 digest.
 
+Ten more for the workbench's panels (owner review Phase 8, F7: one icon per ribbon entry) were
+transcribed the same way, under the same terms and with the same caveat: bookmark, book-open,
+circle-dot, eye, git-fork, layers, layout-dashboard, link, map, monitor. Icons 20 px and larger
+(the ribbon's) are drawn with a 1.8-unit stroke, 1.5 px at 20 px; smaller ones keep Lucide's 2.
+
 All share one drawing style: 24 px grid, 2 px round strokes, `stroke="currentColor"`, no fills.
 PyxForge recolours them itself (`internal/ui/icons`), because Fyne's themed-resource recolouring
 replaces fills and would fill these outlines solid. It also rewrites Lucide's repeated arc

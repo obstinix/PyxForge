@@ -396,7 +396,7 @@ func (s *Shell) buildBookmarksPanel() {
 			}
 		})
 	add := headerButton(icons.Plus, "Toggle Bookmark at the Cursor", s.toggleBookmark)
-	s.registerPanel(&panel{id: "bookmarks", icon: icons.Pin, home: areaLeft,
+	s.registerPanel(&panel{id: "bookmarks", icon: icons.Bookmark, home: areaLeft,
 		item: container.NewTabItem("Bookmarks", s.bookmarkList.box), actions: []fyne.CanvasObject{add}}, false)
 	s.syncBookmarks()
 }
@@ -512,7 +512,7 @@ func (s *Shell) buildBreakpointsPanel() {
 		s.setBreakpoints(nil)
 		s.refreshBreakpointMarks()
 	})
-	s.registerPanel(&panel{id: "breakpoints", icon: icons.Circle, home: areaRight,
+	s.registerPanel(&panel{id: "breakpoints", icon: icons.CircleDot, home: areaRight,
 		item: container.NewTabItem("Breakpoints", s.breakpointList.box), actions: []fyne.CanvasObject{clear},
 		onShow: s.syncBreakpointList}, false)
 	s.syncBreakpointList()
@@ -575,7 +575,7 @@ func (s *Shell) buildWatchPanel() {
 			s.refreshWatch()
 		}
 	}
-	s.registerPanel(&panel{id: "watch", icon: icons.Bug, home: areaRight, parked: true,
+	s.registerPanel(&panel{id: "watch", icon: icons.Eye, home: areaRight, parked: true,
 		item:   container.NewTabItem("Watch", container.NewBorder(inset(entry), nil, nil, nil, s.watchList.box)),
 		onShow: s.refreshWatch}, true)
 }

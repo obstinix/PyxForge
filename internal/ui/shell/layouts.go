@@ -30,7 +30,7 @@ func (s *Shell) buildWorkbenchPanels() {
 		container.New(layout.NewCustomPaddedLayout(theme.Space2, theme.Space2, theme.Space2, theme.Space2),
 			container.NewVBox(save, reset)),
 		nil, nil, nil, container.NewVScroll(s.layoutList))
-	s.registerPanel(&panel{id: "layouts", icon: icons.PanelRight, home: areaLeft,
+	s.registerPanel(&panel{id: "layouts", icon: icons.LayoutDashboard, home: areaLeft,
 		item: container.NewTabItem("Layouts", body), onShow: s.syncLayoutList}, true)
 	s.syncLayoutList()
 }
