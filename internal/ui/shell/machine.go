@@ -44,10 +44,10 @@ type machine struct {
 	stop      *kit.IconButton
 	monitor   *widget.Entry
 	gdbInput  *widget.Entry
-	controls  *fyne.Container   // the bar holding the buttons, laid out again as they show and hide
+	controls  *fyne.Container // the bar holding the buttons, laid out again as they show and hide
 	resetBtn  *kit.IconButton
-	facts     *fyne.Container // the [qemu] settings (machinepanel.go)
-	reply     *widget.Label   // the QEMU monitor's last reply
+	facts     *fyne.Container   // the [qemu] settings (machinepanel.go)
+	reply     *widget.Label     // the QEMU monitor's last reply
 	setupView fyne.CanvasObject // Set Up Machine…, in place of the output while there is no machine
 	prev      *qemu.Instance    // the QEMU last stopped, which a new launch waits for
 
