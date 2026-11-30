@@ -115,13 +115,7 @@ func (b *backdrop) soon() {
 	b.timer = time.AfterFunc(150*time.Millisecond, func() { b.s.dispatch(b.redraw) })
 }
 
-// backdropNeedsQueue is set by the tests: Fyne's test driver runs fyne.Do on the goroutine
-// that calls it, so the backdrop's timer and worker would set its image off the test's own
-// goroutine. A test shell then draws the backdrop only when it has a queue to post through
-// (Options.Dispatch), as TestBackdrop's does; the others show the base colour.
-var backdropNeedsQueue bool
-
-func (b *backdrop) drawing() bool { return !backdropNeedsQueue || b.s.opts.Dispatch != nil }
+func (b *backdrop) drawing() bool { return b.s.timersAllowed() }
 
 // on says the low-poly background is to be drawn: chosen, and glass on to show it.
 func (b *backdrop) on() bool {

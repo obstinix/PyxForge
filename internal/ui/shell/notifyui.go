@@ -54,6 +54,9 @@ func (s *Shell) flashStatus(l notifications.Level, title string) {
 	s.statusNote.bar.Refresh()
 	s.noteGen++
 	gen := s.noteGen
+	if !s.timersAllowed() {
+		return // a test shell without a queue: the note stays until the next
+	}
 	time.AfterFunc(noteLife, func() {
 		s.dispatch(func() {
 			if gen == s.noteGen {
@@ -149,3 +152,12 @@ func (s *Shell) fileError(p string, err error) {
 		s.Notify(notifications.Error, "Cannot open "+name, err.Error())
 	}
 }
+
+// timersNeedQueue is set by the tests: Fyne's test driver runs fyne.Do on the goroutine that
+// calls it, so a timer or worker that posts UI work would run it beside the test's own. A test
+// shell then starts such background UI work only when it has a queue to post through
+// (Options.Dispatch); the backdrop and the status bar's note use it.
+var timersNeedQueue bool
+
+// timersAllowed says background UI work may be started.
+func (s *Shell) timersAllowed() bool { return !timersNeedQueue || s.opts.Dispatch != nil }
