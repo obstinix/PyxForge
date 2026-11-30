@@ -4,8 +4,7 @@ PyxisOS (the sibling operating-system project) builds with its own Makefile: Cla
 the C and assembly parts, Cargo for the Rust kernel core (`x86_64-unknown-none`), linked into an
 x86-64 ELF kernel with a Multiboot header. This page records what was verified with PyxForge 3.0
 and PyxisOS v7 on 2026-10-11 (Windows 11, QEMU 11.1, GDB 17.2, LLVM-MinGW 22), on a copy of the
-PyxisOS checkout. The 2.x plan this page replaces is in
-[`archive/2.x/pyxisos-integration-study.md`](../archive/2.x/pyxisos-integration-study.md).
+PyxisOS checkout.
 
 ## `pyxforge.toml` for PyxisOS
 

@@ -1,8 +1,8 @@
 package theme
 
 // VerdigrisForge is the tinted industrial dark theme. VF:n cites the Verdigris Forge
-// DESIGN.md. Surfaces use the frontmatter ladder the concept actually renders (SOURCES.md,
-// "Computed values"); the prose canvas #142822 tints the overlays.
+// DESIGN.md. Surfaces use the frontmatter ladder the concept actually renders (the design
+// sources' computed values, in git history); the prose canvas #142822 tints the overlays.
 var VerdigrisForge = Palette{
 	ID:       "verdigris-forge",
 	Name:     "Verdigris Forge",

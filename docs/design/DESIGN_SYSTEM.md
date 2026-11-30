@@ -3,7 +3,7 @@
 Version for Phase 1, 2026-10-08. The code is the source of truth for values:
 `internal/ui/theme/`. This document explains the model, cites every source, and records the
 rules that produced derived values. Owner decisions referenced as D1–D9 and Q1–Q6 are in
-`docs/ARCHITECTURE_DECISIONS.md`; theme requirements are in `THEME_SYSTEM_REQUIREMENTS.md`.
+`docs/ARCHITECTURE_DECISIONS.md`.
 
 ## 1. Principles
 
@@ -63,7 +63,7 @@ every theme.
 | L | 2.x `legacy/desktop/src/themes/ink-and-paper.css` |
 | D | 2.x `docs/DESIGN.md` §3 tokens |
 | M | 2.x `legacy/desktop/src/themes/mono.css` |
-| computed | measured values in `SOURCES.md` → "Computed values" |
+| computed | values measured from the reference concepts (the design sources, in git history) |
 | Section n | `refactor-v2.md` |
 
 ## 4. Rules for derived values
@@ -164,8 +164,8 @@ rendered and JetBrains Mono's ligatures cannot be switched off. Geist SemiBold a
 semibold weights are applied per text object through `canvas.Text.FontSource`, so the theme's
 regular font stays the UI face. Syne, the display face until Phase 9, is no longer bundled.
 
-Before Phase 1 the reference concepts never rendered Syne, Geist or JetBrains Mono (`SOURCES.md`). The Phase 1
-review renders are the first time this pairing is actually seen; see `PHASE1_REVIEW.md`.
+Before Phase 1 the reference concepts never rendered Syne, Geist or JetBrains Mono; the Phase 1
+review renders were the first time this pairing was actually seen.
 
 ## 8. Spacing, sizing, radii
 

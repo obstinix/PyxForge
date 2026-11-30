@@ -46,6 +46,6 @@ Row 36 px (SK:240); Fyne lists add 4 px between rows; panel height = entry + row
 ## Gaps
 
 - Screen-reader semantics: Fyne exposes no accessibility tree, so the list cannot announce
-  results (platform limitation, recorded in `PHASE1_REVIEW.md`).
+  results (a platform limitation: Fyne has no accessibility API).
 - Matched characters are not highlighted.
 - No recent-commands ordering yet.
