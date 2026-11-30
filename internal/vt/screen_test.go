@@ -275,24 +275,40 @@ func TestNoPanicOnNoise(t *testing.T) {
 }
 
 // TestScrollingPastAFullHistory (owner review F13): once the history is full, a line scrolled
-// off costs about what any line does. Dropping the oldest line used to copy the whole history:
-// 2,000,000 lines of `yes` took 95 s; they take about a second.
+// off costs about what any line does, whatever the history's size. Dropping the oldest line used
+// to copy the whole history, so a line cost in proportion to the history: 2,000,000 lines of
+// `yes` took 95 s, and they take about a second.
+//
+// The test compares the same lines past a full history of 1,000 and of 64,000 lines, rather than
+// timing them against a clock: copying the history would make the larger 64 times slower, on a
+// fast machine or a slow one, with the race detector or without (on CI's race runners a fixed
+// 20 s budget failed on speed alone).
 func TestScrollingPastAFullHistory(t *testing.T) {
 	if testing.Short() {
-		t.Skip("writes 2,000,000 lines")
+		t.Skip("writes 2 × 300,000 lines")
 	}
-	s := New(120, 30)
-	data := []byte(strings.Repeat("y\r\n", 2000000))
-	start := time.Now()
-	for i := 0; i < len(data); i += 4096 {
-		s.Write(data[i:min(i+4096, len(data))])
+	const lines = 300000
+	data := []byte(strings.Repeat("y\r\n", lines))
+	past := func(history int) time.Duration {
+		s := New(120, 30)
+		s.SetMaxHistory(history)
+		for i := 0; i < 2*history; i++ { // fill the history first: what is timed is past it
+			s.Write([]byte("y\r\n"))
+		}
+		start := time.Now()
+		for i := 0; i < len(data); i += 4096 {
+			s.Write(data[i:min(i+4096, len(data))])
+		}
+		took := time.Since(start)
+		if v := s.View(0); v.History > history+history/8 || v.History < history {
+			t.Errorf("a history of %d holds %d lines, want %d to %d", history, v.History, history, history+history/8)
+		}
+		return took
 	}
-	took := time.Since(start)
-	t.Logf("2,000,000 lines: %v", took)
-	if v := s.View(0); v.History > DefaultHistory+DefaultHistory/8 || v.History < DefaultHistory {
-		t.Errorf("the history holds %d lines, want %d to %d", v.History, DefaultHistory, DefaultHistory+DefaultHistory/8)
-	}
-	if took > 20*time.Second {
-		t.Errorf("2,000,000 lines took %v", took)
+	small, large := past(1000), past(64000)
+	ratio := float64(large) / float64(small)
+	t.Logf("%d lines past a full history: 1,000 lines %v, 64,000 lines %v (%.2f×)", lines, small, large, ratio)
+	if ratio > 8 {
+		t.Errorf("past a full history, a line costs %.1f× more with 64 times the history: dropping the oldest line copies the history", ratio)
 	}
 }
