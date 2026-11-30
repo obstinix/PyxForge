@@ -71,8 +71,8 @@ The weights are the owner's estimate of each part's share of 3.1, not a measured
 
 ## Known gaps
 
-- Owner review findings F1–F13 open (see the Phase 7–10 prompt): F1–F8 are fixed, F9's type part
-  and F10–F13 remain, for Phases 9 and 10.
+- Owner review findings F1–F13 (the Phase 7–10 prompt) are all fixed: F1–F8 in Phases 7 and 8,
+  F9–F12 in Phase 9, F13 in Phase 10.
 - Symbol links through a language server are untested (none installed here).
 - Fixed in Phase 9: a running session's dot under Crimson is now a filled dot, a failed one a
   cross, a finished one a check.
