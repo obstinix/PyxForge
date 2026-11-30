@@ -1,7 +1,9 @@
 package shell
 
 import (
+	"image/color"
 	"slices"
+	"time"
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/canvas"
@@ -74,7 +76,23 @@ type area struct {
 	body    *fyne.Container // the left sidebar's panel, or the right sidebar's sections
 	banner  *fyne.Container // the right sidebar's one Debug in QEMU, while there is no session
 	box     fyne.CanvasObject
-	heading *kit.Button // the left sidebar's title, which lists its panels
+	heading *kit.Button             // the left sidebar's title, which lists its panels
+	scroll  *container.Scroll       // the right sidebar's sections
+	heads   map[*panel]*sectionHead // the right sidebar's section headers, as last built
+}
+
+// sideCard is a sidebar's surface (owner review, after Phase 13): a card inset from the window's
+// edges on the floating material, as the graph's controls are: frosted glass when glass is on,
+// the flat overlay with its rim when not. The outer margin is the wider; the sash is beside the
+// inner one. collapse is the card's own Hide button, in its header.
+func sideCard(content fyne.CanvasObject, leading bool) fyne.CanvasObject {
+	g := kit.NewGlassFloat(content)
+	g.Padding = theme.Space1
+	l, r := theme.Space2, theme.Space1
+	if !leading {
+		l, r = theme.Space1, theme.Space2
+	}
+	return container.New(layout.NewCustomPaddedLayout(theme.Space2, theme.Space2, l, r), g)
 }
 
 // panelHeaderHeight is a panel header's height (owner review F9: one 28 px row).
@@ -127,14 +145,19 @@ func newArea(s *Shell, id areaID) *area {
 		a.heading.Variant = kit.ButtonGhost
 		a.head = container.NewHBox()
 		a.body = container.NewStack()
-		head := container.NewVBox(kit.Row(panelHeaderHeight, a.head), kit.NewRule(false))
-		a.box = kit.NewPane(kit.Base, newRegionArea(container.NewBorder(head, nil, nil, nil, a.body),
-			func() { s.activate(regionExplorer) }))
+		head := container.NewVBox(container.New(layout.NewCustomPaddedLayout(0, 0, theme.Space1, 0),
+			kit.Row(panelHeaderHeight, a.head)), kit.NewRule(false))
+		a.box = newRegionArea(sideCard(container.NewBorder(head, nil, nil, nil, a.body), true),
+			func() { s.activate(regionExplorer) })
 	case areaRight:
 		a.body = container.New(&stackLayout{a: a})
 		a.banner = s.newDebugBanner()
 		// The sections scroll as one column when what is open does not fit: nothing overlaps.
-		a.box = newSidePanel(newRegionArea(container.NewBorder(a.banner, nil, nil, nil, container.NewVScroll(a.body)),
+		a.scroll = container.NewVScroll(a.body)
+		head := container.NewVBox(container.New(layout.NewCustomPaddedLayout(0, 0, theme.Space2, 0),
+			kit.Row(panelHeaderHeight, container.NewHBox(panelTitle("Inspector"), layout.NewSpacer(),
+				headerButton(icons.PanelRight, "Hide Inspector", s.ToggleInspector)))), kit.NewRule(false), a.banner)
+		a.box = newSidePanel(newRegionArea(sideCard(container.NewBorder(head, nil, nil, nil, a.scroll), false),
 			func() { s.activate(regionInspector) }))
 	}
 	return a
@@ -235,6 +258,7 @@ func (a *area) show(p *panel) {
 		a.head.Add(headerButton(icons.Ellipsis, "More Actions for "+p.title(), func() {
 			a.s.showMenuAt(a.s.panelMenu(p), a.headingPos())
 		}))
+		a.head.Add(headerButton(icons.PanelLeft, "Hide Sidebar", a.s.ToggleExplorer))
 		a.head.Refresh()
 		a.body.Objects = []fyne.CanvasObject{p.item.Content}
 		p.item.Content.Show()
@@ -285,8 +309,11 @@ func (a *area) sync() {
 		return
 	}
 	var objs []fyne.CanvasObject
+	a.heads = map[*panel]*sectionHead{}
 	for _, p := range a.panels {
-		objs = append(objs, a.s.sectionHead(p), p.item.Content)
+		h := a.s.sectionHead(p)
+		a.heads[p] = h
+		objs = append(objs, h, p.item.Content)
 		if p.open {
 			p.item.Content.Show()
 		} else {
@@ -296,6 +323,18 @@ func (a *area) sync() {
 	a.body.Objects = objs
 	a.body.Refresh()
 	a.s.syncDebugBanner()
+	a.s.ribbonMark()
+}
+
+// reveal scrolls the right sidebar to p's section and lights its header for a moment, so what
+// the ribbon or the palette opened is seen.
+func (a *area) reveal(p *panel) {
+	h := a.heads[p]
+	if h == nil || a.scroll == nil {
+		return
+	}
+	a.scroll.ScrollToOffset(fyne.NewPos(0, h.Position().Y))
+	h.flash()
 }
 
 // stackLayout lays the right sidebar's sections out: each header a row; an open section showing
@@ -393,8 +432,27 @@ type sectionHead struct {
 	s       *Shell
 	p       *panel
 	box     fyne.CanvasObject
+	bg      *canvas.Rectangle // clear; lit by flash
 	dragged bool
 	at      fyne.Position
+}
+
+// flashLife is how long a revealed section's header stays lit.
+const flashLife = 900 * time.Millisecond
+
+// flash lights the header with the accent and lets it fade (at once under Reduce Motion).
+func (h *sectionHead) flash() {
+	c := theme.Current().Accent.Primary
+	if kit.ReduceMotion != nil && kit.ReduceMotion() {
+		return
+	}
+	a := fyne.NewAnimation(flashLife, func(t float32) {
+		c.A = uint8(56 * (1 - t))
+		h.bg.FillColor = c
+		h.bg.Refresh()
+	})
+	a.Curve = fyne.AnimationEaseOut
+	a.Start()
 }
 
 var (
@@ -403,7 +461,7 @@ var (
 	_ fyne.Draggable         = (*sectionHead)(nil)
 )
 
-func (s *Shell) sectionHead(p *panel) fyne.CanvasObject {
+func (s *Shell) sectionHead(p *panel) *sectionHead {
 	h := &sectionHead{s: s, p: p}
 	chevron := icons.ChevronRight
 	if p.open {
@@ -419,8 +477,9 @@ func (s *Shell) sectionHead(p *panel) fyne.CanvasObject {
 		d := fyne.CurrentApp().Driver()
 		s.showMenuAt(s.panelMenu(p), d.AbsolutePositionForObject(h).AddXY(0, h.Size().Height))
 	}))
-	bg := canvas.NewRectangle(theme.Pane(theme.Current().Surface.Raised))
-	h.box = container.NewVBox(container.NewStack(bg, container.New(layout.NewCustomPaddedLayout(0, 0, theme.Space2, theme.Space1),
+	h.bg = canvas.NewRectangle(color.Transparent)
+	h.bg.CornerRadius = theme.RadiusControl
+	h.box = container.NewVBox(container.NewStack(h.bg, container.New(layout.NewCustomPaddedLayout(0, 0, theme.Space1, 0),
 		kit.Row(panelHeaderHeight, row))), kit.NewRule(false))
 	h.ExtendBaseWidget(h)
 	return h

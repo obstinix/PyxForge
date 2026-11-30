@@ -541,6 +541,23 @@ func main() {
 			}})
 	}
 
+	// The sidebars as cards, a menu at the far end of the bar on the same glass as the first,
+	// and the setup wizard's tools and install steps (owner review, 2026-11-30).
+	for _, p := range []theme.Palette{ip, sk} {
+		for _, m := range []string{"File", "Help", "Git"} {
+			scenarios = append(scenarios, scenario{"menu-" + strings.ToLower(m) + "-" + p.ID + "-1440", theme.Selection{PaletteID: p.ID, AccentID: theme.ThemeAccent.ID}, wide,
+				func(s *shell.Shell, root string) {
+					openBoot(s, root)
+					s.Commands().Run("view.inspector")
+					s.OpenMenu(m)
+				}})
+		}
+		for i, step := range []string{"tools", "install"} {
+			scenarios = append(scenarios, scenario{"wizard-" + step + "-" + p.ID + "-1440", theme.Selection{PaletteID: p.ID, AccentID: theme.ThemeAccent.ID}, wide,
+				func(s *shell.Shell, root string) { s.OpenSetupWizardAt(2 + i) }})
+		}
+	}
+
 	// Every kit component in every state (identity prompt, Phase 1), in every theme and accent.
 	for _, p := range theme.Palettes {
 		for _, a := range theme.HouseAccents {

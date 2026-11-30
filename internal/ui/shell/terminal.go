@@ -96,9 +96,10 @@ type termSession struct {
 	shell      *pty.Shell // the shell, when not the one Settings chose
 	blocks     bool       // the shell loaded PyxForge's integration: its commands are blocks
 	redraw     atomic.Bool
-	lastDraw   atomic.Int64 // when it was last redrawn, in Unix nanoseconds
-	plainShell bool         // a shell that cannot be integrated (cmd.exe) while blocks are on
-	named      bool         // the user named it: its pill shows that name
+	lastDraw   atomic.Int64     // when it was last redrawn, in Unix nanoseconds
+	plainShell bool             // a shell that cannot be integrated (cmd.exe) while blocks are on
+	named      bool             // the user named it: its pill shows that name
+	onEnd      func(status int) // runs when its program exits (the setup wizard's installs)
 }
 
 // Screen is what the session shows.
@@ -325,7 +326,7 @@ func (t *terminalHost) newSession() {
 // run starts a program in a session of its own and shows it, so it can read what is typed;
 // Restart runs it again. The session is named after it.
 // typeAt and typed, when set, are lines typed into the program at its prompt (Plan.Type).
-func (t *terminalHost) run(name string, argv []string, dir, typeAfter, typeAt string, typed []string) {
+func (t *terminalHost) run(name string, argv []string, dir, typeAfter, typeAt string, typed []string) *termSession {
 	kind := kindRun
 	if strings.HasPrefix(name, "Debug ") {
 		kind = kindDebug
@@ -333,7 +334,7 @@ func (t *terminalHost) run(name string, argv []string, dir, typeAfter, typeAt st
 	ts := &termSession{name: t.freeName(name), kind: kind, argv: argv, dir: dir}
 	if err := t.launch(ts); err != nil {
 		t.s.Notify(notifications.Error, "Cannot run "+name, err.Error())
-		return
+		return nil
 	}
 	t.sessions = append(t.sessions, ts)
 	t.s.showDockItem(t.tab)
@@ -349,6 +350,7 @@ func (t *terminalHost) run(name string, argv []string, dir, typeAfter, typeAt st
 			}
 		}()
 	}
+	return ts
 }
 
 // console is a serial or GDB session: a screen PyxForge writes lines into, read only until
@@ -770,6 +772,9 @@ func (t *terminalHost) closed(ts *termSession, sess *term.Session, status int) {
 	ts.done, ts.status, ts.end = true, status, time.Now()
 	t.s.logf("Terminal: %s: %s", ts.name, exitDescription(ts.who(), status))
 	t.sync()
+	if ts.onEnd != nil {
+		ts.onEnd(status)
+	}
 }
 
 // exitDescription says how a session's shell or program (who) ended, naming the Windows

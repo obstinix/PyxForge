@@ -1,6 +1,8 @@
 package kit
 
 import (
+	"image/color"
+
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/canvas"
 	"fyne.io/fyne/v2/driver/desktop"
@@ -21,6 +23,9 @@ type Sash struct {
 	OnDrag func(delta float32)
 	// OnReset runs on a double click, to restore the default size.
 	OnReset func()
+	// Quiet draws no rule at rest, only while the sash is hovered or dragged: beside panels
+	// that are cards of their own, which a rule would only fence.
+	Quiet bool
 
 	hovered, dragging bool
 }
@@ -84,6 +89,9 @@ type sashRenderer struct {
 func (r *sashRenderer) Refresh() {
 	t := theme.Current()
 	r.line.FillColor = t.Border.Hairline
+	if r.s.Quiet {
+		r.line.FillColor = color.Transparent
+	}
 	if r.s.hovered || r.s.dragging {
 		r.line.FillColor = t.Border.Strong
 	}

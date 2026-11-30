@@ -73,8 +73,17 @@ func TestMenus(t *testing.T) {
 	if s.openMenu == nil || !s.openMenu.Visible() || s.win.Canvas().Overlays().Top() == nil {
 		t.Fatal("tapping File opened no menu")
 	}
-	if _, ok := s.openMenu.Content.(*kit.Float); !ok {
-		t.Errorf("the menu sits on %T, not PyxForge's overlay material", s.openMenu.Content)
+	if s.openMenu.float == nil || !s.openMenu.float.Glass {
+		t.Error("the menu is not on PyxForge's floating material")
+	}
+	// Every menu is the same: Help's, at the far end of the bar, as File's.
+	test.Tap(s.menuBar.Objects[len(s.menuBar.Objects)-1].(*kit.Button))
+	if s.openMenu == nil || !s.openMenu.Visible() || !s.openMenu.float.Glass {
+		t.Fatal("Help's menu is not on the floating material")
+	}
+	s.openMenu.Hide()
+	if s.win.Canvas().Overlays().Top() != nil {
+		t.Error("a closed menu left its layer on the window")
 	}
 }
 

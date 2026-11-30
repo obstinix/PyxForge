@@ -7,6 +7,7 @@ import (
 	"encoding/hex"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"path/filepath"
 	"runtime"
 	"slices"
@@ -82,8 +83,11 @@ func TestSetupWizard(t *testing.T) {
 		t.Errorf("default profile %q", w.profile.id)
 	}
 	test.Tap(w.next) // Your tools
-	if p := page(); !strings.Contains(p, "NASM") || !strings.Contains(p, "missing") || !strings.Contains(p, "Git") {
+	if p := page(); !strings.Contains(p, "NASM") || !strings.Contains(p, "1 of 2 found") || !strings.Contains(p, "Git") {
 		t.Errorf("the tools step says:\n%s", p)
+	}
+	if findButton(w.body, "Install Test toolchain (2 MB)") == nil {
+		t.Errorf("the missing NASM has no Install on the tools step:\n%s", page())
 	}
 	test.Tap(w.next) // Install
 	c := findCheck(w.body, "Test toolchain 1.0 (2 MB)")
@@ -114,5 +118,71 @@ func TestSetupWizard(t *testing.T) {
 	}
 	if !s.Commands().Run("help.setup") || s.setup == nil {
 		t.Error("Help > Setup Wizard… does not open it")
+	}
+}
+
+// TestInstallCommand reads the commands in the tools' install hints, and leaves the rest.
+func TestInstallCommand(t *testing.T) {
+	for hint, want := range map[string]string{
+		"winget install --id NASM.NASM --exact":                               "winget install --id NASM.NASM --exact",
+		"npm install -g pyright (needs Node.js), or pip install basedpyright": "npm install -g pyright",
+		"go install golang.org/x/tools/gopls@latest":                          "go install golang.org/x/tools/gopls@latest",
+		"sudo apt-get install gdb":                                            "sudo apt-get install gdb",
+		"installed with QEMU":                                                 "",
+		"download a release from github.com/LuaLS/lua-language-server":        "",
+		"install Rust with rustup from rustup.rs":                             "",
+		"": "",
+	} {
+		if got, _ := installCommand(hint); got != want {
+			t.Errorf("installCommand(%q) = %q, want %q", hint, got, want)
+		}
+	}
+	if _, prog := installCommand("sudo apt-get install gdb"); prog != "apt-get" {
+		t.Errorf("sudo's program is %q", prog)
+	}
+}
+
+// TestSetupWizardInstallsByCommand: a missing tool whose installer is a command (gopls, by go
+// install) has Install on its row; it runs in a terminal of its own while the wizard steps
+// aside, and when it ends the wizard is back where it was and says how it went.
+func TestSetupWizardInstallsByCommand(t *testing.T) {
+	oldLook, oldArgv := lookInstaller, installArgv
+	t.Cleanup(func() { lookInstaller, installArgv = oldLook, oldArgv })
+	lookInstaller = func(name string) (string, error) { return name, nil }
+	installArgv = func(string) []string { return []string{os.Args[0], "-test.run=^$"} } // exits at once
+	s, _, q := newEditorShell(t)
+	tool := func(id string) toolchain.Tool {
+		return toolchain.Tools[slices.IndexFunc(toolchain.Tools, func(tl toolchain.Tool) bool { return tl.ID == id })]
+	}
+	s.tools = []toolchain.Status{{Tool: tool("gopls")}, {Tool: tool("go"), Path: "go", Version: "1.27.4", Source: toolchain.SourcePath},
+		{Tool: tool("git"), Path: "git", Version: "2.55.0", Source: toolchain.SourcePath}}
+	s.app.Preferences().SetString(prefSetupProfile, "go")
+	s.openSetupWizard()
+	w := s.setup
+	w.go_(2)
+	page := func() string { return strings.Join(texts(w.body), "\n") }
+	if !strings.Contains(page(), "go install golang.org/x/tools/gopls@latest") {
+		t.Fatalf("the command is not shown:\n%s", page())
+	}
+	b := findButton(w.body, "Install")
+	if b == nil {
+		t.Fatalf("no Install for gopls:\n%s", page())
+	}
+	test.Tap(b)
+	if s.cmdInstalls["gopls"] == nil || !w.aside {
+		t.Fatalf("Install did not start in the terminal (running %v, aside %v)", s.cmdInstalls, w.aside)
+	}
+	if s.term.current == nil || !strings.HasPrefix(s.term.current.name, "Install gopls") {
+		t.Errorf("the terminal shows %v", s.term.current)
+	}
+	q.pumpUntil(t, "the install command", func() bool { return len(s.cmdInstalls) == 0 })
+	if w.aside || s.setup != w || w.step != 2 {
+		t.Errorf("the wizard is not back on its step: aside %v, step %d", w.aside, w.step)
+	}
+	if s.app.Preferences().Bool(prefSetupDone) {
+		t.Error("stepping aside recorded setup as done")
+	}
+	if !logged(s, "gopls (Go): install finished") {
+		t.Errorf("no word on how it went: %v", s.logLines)
 	}
 }

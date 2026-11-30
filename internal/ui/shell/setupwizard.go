@@ -6,7 +6,6 @@ import (
 	"path/filepath"
 	"runtime"
 	"slices"
-	"strings"
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/container"
@@ -77,13 +76,16 @@ type setupWizard struct {
 	profile devProfile
 	picks   map[string]bool // managed packages chosen to install, by ID
 	touched bool            // the user changed the picks: profile changes no longer reset them
+	aside   bool            // hidden while an install runs in the terminal
 }
 
 var setupSteps = []string{"Welcome", "What you will build", "Your tools", "Install", "First project"}
 
-// openSetupWizard shows the wizard, from its first step.
+// openSetupWizard shows the wizard, from its first step, or where it was when it stepped aside
+// for an install.
 func (s *Shell) openSetupWizard() {
 	if s.setup != nil {
+		s.setup.comeBack()
 		return
 	}
 	w := &setupWizard{s: s, picks: map[string]bool{},
@@ -105,14 +107,29 @@ func (s *Shell) openSetupWizard() {
 	content := container.NewBorder(head, foot, nil, nil, scroll)
 	w.d = newPyxDialog("Set Up PyxForge", content, s.win)
 	w.d.Resize(fyne.NewSize(760, 560))
+	w.show()
+	w.render()
+}
+
+// OpenSetupWizardAt opens the setup wizard at step i (0 is Welcome).
+func (s *Shell) OpenSetupWizardAt(i int) {
+	s.openSetupWizard()
+	s.setup.go_(i)
+}
+
+// show puts the wizard on screen.
+func (w *setupWizard) show() {
+	s := w.s
 	s.presentWithClosed(w.d, func() { w.go_(w.step + 1) }, func() {
+		if w.aside {
+			return // stepped aside for an install: it comes back
+		}
 		s.app.Preferences().SetBool(prefSetupDone, true) // closed is dismissed: not again at start-up
 		if s.setup == w {
 			s.setup = nil
 		}
 	})
 	s.lastDialog = w.d
-	w.render()
 }
 
 // go_ moves to step i; past the last step it finishes.
@@ -130,6 +147,7 @@ func (w *setupWizard) finish() {
 	p := w.s.app.Preferences()
 	p.SetBool(prefSetupDone, true)
 	p.SetBool(prefSetupOffered, true) // the Dependency Manager is not offered on top of it
+	w.aside = false
 	w.d.Hide()
 }
 
@@ -227,24 +245,18 @@ func (w *setupWizard) tools() fyne.CanvasObject {
 	if len(w.s.tools) == 0 {
 		return container.NewVBox(para("Checking which tools are on this computer…", kit.Secondary), widget.NewProgressBarInfinite())
 	}
-	box := container.NewVBox(para("What "+w.profile.name+" uses, as PyxForge finds it now. Tools: Doctor… shows every tool and lets you point at one by hand.", kit.Secondary))
+	box := container.NewVBox(para("What "+w.profile.name+" uses, as PyxForge finds it now. A missing tool can be installed from here; Tools: Doctor… shows every tool and lets you point at one by hand.", kit.Secondary))
 	found := 0
 	for _, st := range w.wanted() {
-		icon, detail := kit.NewIcon(icons.CircleCheck, kit.Success), st.Version+" · "+sourceName(st.Source)
-		if !st.Found() {
-			icon, detail = kit.NewIcon(icons.Circle, kit.Tertiary), "missing"
-			if st.Tool.Optional {
-				detail += " (optional)"
-			}
-		} else {
+		if st.Found() {
 			found++
 		}
-		feature := kit.NewText(st.Tool.Feature, kit.Body, kit.Tertiary)
-		feature.TextSize = theme.TextSmall
-		box.Add(container.NewBorder(nil, nil, container.NewCenter(icon), kit.NewText(detail, kit.Mono, kit.Secondary),
-			container.NewVBox(kit.NewText(st.Tool.Label, kit.Strong, kit.Primary), feature)))
+		box.Add(w.toolRow(st))
 	}
-	box.Objects = slices.Insert(box.Objects, 1, fyne.CanvasObject(kit.NewText(fmt.Sprintf("%d of %d found", found, len(w.wanted())), kit.Label, kit.Secondary)))
+	head := kit.NewText(fmt.Sprintf("%d of %d found", found, len(w.wanted())), kit.Label, kit.Secondary)
+	again := kit.NewButton("Check Again", func() { w.s.checkTools(false) })
+	again.Variant = kit.ButtonGhost
+	box.Objects = slices.Insert(box.Objects, 1, fyne.CanvasObject(container.NewBorder(nil, nil, head, again)))
 	return box
 }
 
@@ -265,6 +277,9 @@ func (w *setupWizard) candidates() []managed.Package {
 
 func (w *setupWizard) install() fyne.CanvasObject {
 	s := w.s
+	if len(s.tools) == 0 {
+		return container.NewVBox(para("Checking which tools are on this computer…", kit.Secondary), widget.NewProgressBarInfinite())
+	}
 	box := container.NewVBox()
 	cands := w.candidates()
 	m, merr := s.toolchainManager()
@@ -322,30 +337,38 @@ func (w *setupWizard) install() fyne.CanvasObject {
 		box.Add(container.NewHBox(start, kit.NewText(fmt.Sprintf("%.0f MB to download", float64(total)/1e6), kit.Body, kit.Tertiary)))
 		box.Add(para("Installs go on in the background; you can carry on and finish setup meanwhile.", kit.Tertiary))
 	}
-	// Tools PyxForge does not install: how to get them, to review and run.
-	var cmds []string
+	// The other missing tools: installed by their own installer in the terminal, or how to get them.
+	var rest []toolchain.Status
 	for _, st := range w.wanted() {
 		if st.Found() || slices.ContainsFunc(cands, func(p managed.Package) bool { return slices.Contains(p.Provides, st.Tool.ID) }) {
 			continue
 		}
-		if h := st.Hint(); h != "" {
-			cmds = append(cmds, st.Tool.Label+": "+h)
+		rest = append(rest, st)
+	}
+	if len(rest) > 0 {
+		if len(box.Objects) > 0 {
+			box.Add(widget.NewSeparator())
+		}
+		box.Add(para("These come from their own installers. Install runs the command shown in a terminal of its own, where you can answer its questions; the tools are checked again when it ends.", kit.Secondary))
+		for _, st := range rest {
+			box.Add(w.toolRow(st))
 		}
 	}
-	if len(cmds) > 0 {
-		box.Add(widget.NewSeparator())
-		box.Add(para("Install these yourself; PyxForge finds them on PATH or in their usual folders the next time it checks:", kit.Secondary))
-		list := widget.NewLabel(strings.Join(cmds, "\n"))
-		list.TextStyle = fyne.TextStyle{Monospace: true}
-		list.Wrapping = fyne.TextWrapWord
-		box.Add(list)
-		box.Add(container.NewHBox(kit.NewButton("Copy", func() {
-			s.app.Clipboard().SetContent(strings.Join(cmds, "\n"))
-		}), kit.NewButton("Check Again", func() { s.checkTools(false) })))
-	}
 	if len(box.Objects) == 0 {
-		box.Add(para("Everything "+w.profile.name+" uses is already here. Nothing to install.", kit.Primary))
+		box.Add(container.NewHBox(kit.NewIcon(icons.CircleCheck, kit.Success),
+			kit.NewText("Everything "+w.profile.name+" uses is already here.", kit.Strong, kit.Primary)))
 	}
+	if more := w.others(); len(more) > 0 {
+		box.Add(widget.NewSeparator())
+		box.Add(kit.NewText("For other work", kit.Label, kit.Secondary))
+		box.Add(para("Missing tools the other kinds of work use, that PyxForge can install for you.", kit.Tertiary))
+		for _, st := range more {
+			box.Add(w.toolRow(st))
+		}
+	}
+	again := kit.NewButton("Check Again", func() { s.checkTools(false) })
+	again.Variant = kit.ButtonGhost
+	box.Add(container.NewHBox(again))
 	return box
 }
 

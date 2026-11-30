@@ -1,13 +1,16 @@
 package shell
 
 import (
+	"image/color"
 	"net/url"
 	"slices"
 	"strings"
 
 	"fyne.io/fyne/v2"
+	"fyne.io/fyne/v2/canvas"
 	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/layout"
+	fynetheme "fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
 	"github.com/obstinix/PyxForge/internal/ui/kit"
 	"github.com/obstinix/PyxForge/internal/ui/notifications"
@@ -58,24 +61,115 @@ func (s *Shell) buildMenuBar() fyne.CanvasObject {
 	return container.New(layout.NewCustomPaddedVBoxLayout(0), kit.NewPane(kit.Raised, bar), kit.NewRule(false))
 }
 
-// showMenu opens a menu under its title. The menu sits on PyxForge's overlay material: on
-// the Windows build Fyne's own pop-up menu let the workspace show through its items.
+// OpenMenu opens the menu bar's menu with this title, as a click on it does.
+func (s *Shell) OpenMenu(title string) {
+	for i, m := range menus {
+		if m.title == title {
+			s.showMenu(m.title, m.items, s.menuBar.Objects[i])
+		}
+	}
+}
+
+// showMenu opens a menu under its title.
 func (s *Shell) showMenu(title string, ids []string, under fyne.CanvasObject) {
 	pos := fyne.CurrentApp().Driver().AbsolutePositionForObject(under).AddXY(0, under.Size().Height)
 	s.showMenuAt(s.menu(title, ids), pos)
 }
 
-// showMenuAt opens menu with its top-left corner at pos on the window's canvas.
+// showMenuAt opens menu with its top-left corner at pos on the window's canvas. Every menu
+// (the bar's, the context menus, the panels') is on the same floating material as the palette
+// and Settings: frosted glass when glass is on, the flat overlay when not. Fyne's pop-up drew
+// its own opaque plate under it, so the menu is an overlay of PyxForge's own, as dialogs are.
 func (s *Shell) showMenuAt(menu *fyne.Menu, pos fyne.Position) {
+	if s.openMenu != nil {
+		s.openMenu.Hide()
+	}
 	m := widget.NewMenu(menu)
-	g := kit.NewFloat(m)
+	g := kit.NewGlassFloat(container.NewThemeOverride(m, clearMenuTheme{}))
 	g.Padding = 0
-	pop := widget.NewPopUp(g, s.win.Canvas())
-	m.OnDismiss = pop.Hide
-	pop.ShowAtPosition(pos)
-	pop.Resize(g.MinSize())
-	s.openMenu = pop
+	p := &menuPop{c: s.win.Canvas(), float: g, at: pos}
+	m.OnDismiss = p.Hide
+	p.layer = container.New(&menuLayout{p: p}, newMenuCatcher(p.Hide), g)
+	g.Refract(p.c)
+	p.c.Overlays().Add(p.layer)
+	p.shown = true
+	g.Opened()
+	s.openMenu = p
 }
+
+// menuPop is an open menu: the glass under it, and a clear layer over the window that closes
+// it when something else is clicked.
+type menuPop struct {
+	c     fyne.Canvas
+	layer *fyne.Container
+	float *kit.Float
+	at    fyne.Position
+	shown bool
+}
+
+// Hide closes the menu.
+func (p *menuPop) Hide() {
+	if !p.shown {
+		return
+	}
+	p.shown = false
+	p.c.Overlays().Remove(p.layer)
+}
+
+// Visible reports whether the menu is open.
+func (p *menuPop) Visible() bool { return p.shown }
+
+// menuLayout puts the menu at its place, moved in to stay on the window, over a full-window
+// catcher.
+type menuLayout struct{ p *menuPop }
+
+func (l *menuLayout) Layout(objs []fyne.CanvasObject, size fyne.Size) {
+	objs[0].Move(fyne.NewPos(0, 0))
+	objs[0].Resize(size)
+	ms := objs[1].MinSize()
+	ms.Height = min(ms.Height, size.Height)
+	x := max(0, min(l.p.at.X, size.Width-ms.Width))
+	y := max(0, min(l.p.at.Y, size.Height-ms.Height))
+	objs[1].Move(fyne.NewPos(x, y))
+	objs[1].Resize(ms)
+}
+
+func (l *menuLayout) MinSize([]fyne.CanvasObject) fyne.Size { return fyne.NewSize(0, 0) }
+
+// menuCatcher is the clear layer under an open menu: a click outside the menu closes it.
+type menuCatcher struct {
+	widget.BaseWidget
+	onTap func()
+}
+
+func newMenuCatcher(onTap func()) *menuCatcher {
+	c := &menuCatcher{onTap: onTap}
+	c.ExtendBaseWidget(c)
+	return c
+}
+
+func (c *menuCatcher) Tapped(*fyne.PointEvent)          { c.onTap() }
+func (c *menuCatcher) TappedSecondary(*fyne.PointEvent) { c.onTap() }
+
+func (c *menuCatcher) CreateRenderer() fyne.WidgetRenderer {
+	return widget.NewSimpleRenderer(canvas.NewRectangle(color.Transparent))
+}
+
+// clearMenuTheme is the app's theme with the menu's own plate taken away: the floating
+// material under it is the menu's surface.
+type clearMenuTheme struct{}
+
+func (clearMenuTheme) th() fyne.Theme { return fyne.CurrentApp().Settings().Theme() }
+
+func (t clearMenuTheme) Color(n fyne.ThemeColorName, v fyne.ThemeVariant) color.Color {
+	if n == fynetheme.ColorNameMenuBackground {
+		return color.Transparent
+	}
+	return t.th().Color(n, v)
+}
+func (t clearMenuTheme) Font(s fyne.TextStyle) fyne.Resource     { return t.th().Font(s) }
+func (t clearMenuTheme) Icon(n fyne.ThemeIconName) fyne.Resource { return t.th().Icon(n) }
+func (t clearMenuTheme) Size(n fyne.ThemeSizeName) float32       { return t.th().Size(n) }
 
 // menu builds one menu from the registry, as it is now.
 func (s *Shell) menu(title string, ids []string) *fyne.Menu {

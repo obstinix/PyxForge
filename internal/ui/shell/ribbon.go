@@ -1,6 +1,8 @@
 package shell
 
 import (
+	"slices"
+
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/layout"
@@ -141,8 +143,10 @@ func (s *Shell) setRibbonLabels(on bool) {
 	}
 }
 
-// ribbonPick runs a ribbon entry. A panel already showing in the left sidebar hides the
-// sidebar, as a second click on the same icon does in other editors.
+// ribbonPick runs a ribbon entry. A panel already in view is put away again, as a second click
+// on the same icon does in other editors: the left sidebar hides, a right-sidebar section closes
+// (the sidebar with it when no other is open), the bottom dock closes. A panel brought into view
+// is marked in the ribbon, and a section is scrolled to and lit, wherever it is.
 func (s *Shell) ribbonPick(id string) {
 	e, ok := s.ribbonRun[id]
 	if !ok {
@@ -153,22 +157,49 @@ func (s *Shell) ribbonPick(id string) {
 		s.ribbonMark()
 		return
 	}
-	if p := s.panels[e.panel]; p != nil && p.where != nil && p.where.id == areaLeft && s.panelShown(e.panel) {
-		s.ToggleExplorer()
+	p := s.panels[e.panel]
+	if p == nil {
+		return
+	}
+	if s.panelShown(e.panel) {
+		switch p.where.id {
+		case areaLeft:
+			s.ToggleExplorer()
+		case areaRight:
+			p.open = false
+			p.where.sync()
+			if !slices.ContainsFunc(p.where.panels, func(q *panel) bool { return q.open }) {
+				s.ToggleInspector()
+			}
+		case areaBottom:
+			s.ToggleDock()
+		}
+		s.ribbonLast = ""
 		s.ribbonMark()
 		return
 	}
+	s.ribbonLast = e.panel
 	s.showPanel(e.panel)
+	if p.where != nil && p.where.id == areaRight {
+		p.where.reveal(p)
+	}
+	s.ribbonMark()
 }
 
-// ribbonMark marks the entry of the panel showing in the left sidebar.
+// ribbonMark marks the entry of the panel last brought into view from the ribbon while it is in
+// view, wherever it is; otherwise the left sidebar's panel.
 func (s *Shell) ribbonMark() {
 	if s.ribbonTop == nil {
 		return
 	}
 	id := ""
-	if a := s.areas[areaLeft]; a.active != nil && s.bench != nil && s.bench.explorerOn {
-		id = a.active.id
+	switch {
+	case s.ribbonLast != "" && s.bench != nil && s.panelShown(s.ribbonLast):
+		id = s.ribbonLast
+	case s.bench != nil && s.bench.explorerOn:
+		if a := s.areas[areaLeft]; a != nil && a.active != nil {
+			id = a.active.id
+		}
 	}
 	s.ribbonTop.Mark(id)
 	s.ribbonFoot.Mark(id)
