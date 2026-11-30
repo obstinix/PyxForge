@@ -3,6 +3,7 @@ package vt
 import (
 	"strings"
 	"testing"
+	"time"
 )
 
 func feed(s *Screen, parts ...string) {
@@ -270,5 +271,28 @@ func TestNoPanicOnNoise(t *testing.T) {
 		if v.CursorX < 0 || v.CursorY < 0 || v.CursorX >= len(v.Lines[0].Cells) || v.CursorY >= len(v.Lines) {
 			t.Fatalf("cursor %d,%d off a %dx%d screen", v.CursorX, v.CursorY, len(v.Lines[0].Cells), len(v.Lines))
 		}
+	}
+}
+
+// TestScrollingPastAFullHistory (owner review F13): once the history is full, a line scrolled
+// off costs about what any line does. Dropping the oldest line used to copy the whole history:
+// 2,000,000 lines of `yes` took 95 s; they take about a second.
+func TestScrollingPastAFullHistory(t *testing.T) {
+	if testing.Short() {
+		t.Skip("writes 2,000,000 lines")
+	}
+	s := New(120, 30)
+	data := []byte(strings.Repeat("y\r\n", 2000000))
+	start := time.Now()
+	for i := 0; i < len(data); i += 4096 {
+		s.Write(data[i:min(i+4096, len(data))])
+	}
+	took := time.Since(start)
+	t.Logf("2,000,000 lines: %v", took)
+	if v := s.View(0); v.History > DefaultHistory+DefaultHistory/8 || v.History < DefaultHistory {
+		t.Errorf("the history holds %d lines, want %d to %d", v.History, DefaultHistory, DefaultHistory+DefaultHistory/8)
+	}
+	if took > 20*time.Second {
+		t.Errorf("2,000,000 lines took %v", took)
 	}
 }

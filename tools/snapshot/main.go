@@ -294,6 +294,25 @@ func main() {
 		}
 	}
 
+	// The terminal skin (owner review F13, Gate 10): the low-poly background on, the terminal as
+	// a floating card, two panes side by side.
+	for _, c := range []struct {
+		p              theme.Palette
+		ambience, look string
+	}{{sk, "aurora", "beam"}, {theme.CatppuccinMocha, "nebula", "block"}, {theme.PureBlack, "midnight", "beam"}} {
+		c := c
+		scenarios = append(scenarios, scenario{"terminal-skin-" + c.p.ID + "-" + c.ambience + "-1440",
+			theme.Selection{PaletteID: c.p.ID, AccentID: theme.ThemeAccent.ID}, wide,
+			func(s *shell.Shell, root string) {
+				openBoot(s, root)
+				s.SetLowPoly(true)
+				s.SetAmbience(c.ambience)
+				s.SetTerminalCard(true)
+				s.SetTerminalCursor(c.look)
+				s.ShowTerminalDemo(true)
+			}})
+	}
+
 	// The graph view (identity prompt Phase 5): this repository's graph, the Local Graph of
 	// boot.asm, and the controls panel open, in every theme and each colour scheme.
 	graphReady := func(s *shell.Shell, scheme graphview.Scheme) *graphview.View {

@@ -74,7 +74,7 @@ func TestKeyboardPolicy(t *testing.T) {
 		switch {
 		case sc.Modifier&fyne.KeyModifierAlt != 0:
 			t.Errorf("%s uses Alt", shortcutLabel(sc))
-		case IsShellChord(sc), isTabSwitch(sc):
+		case IsShellChord(sc), isTabSwitch(sc), isTerminalToggle(sc):
 		case isPlainCtrl(sc) && conventional[sc.KeyName]:
 		default:
 			t.Errorf("%s is outside the keyboard policy", shortcutLabel(sc))

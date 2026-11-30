@@ -208,7 +208,8 @@ func TestShellSetting(t *testing.T) {
 	}
 	last := shells[len(shells)-1]
 	d.SetSelected(last.Name)
-	if got := s.app.Preferences().String(prefTerminalShell); got != last.Argv[0] {
-		t.Errorf("saved %q, want %q", got, last.Argv[0])
+	// The profile's ID is saved: WSL's distributions all run wsl.exe (owner review F13).
+	if got := s.app.Preferences().String(prefTerminalShell); got != last.ID() || s.terminalShell().Name != last.Name {
+		t.Errorf("saved %q, want %q", got, last.ID())
 	}
 }

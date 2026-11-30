@@ -14,7 +14,8 @@ the editor was an embedded Neovim; since D16 the editor is PyxForge's own
      and Ctrl+P walk the history, Ctrl+C interrupts.
    Only the keys bound below are taken; an unbound one (Ctrl+B, Ctrl+J…) still reaches the editor.
 3. **Ctrl+Tab** and **Ctrl+Shift+Tab** switch tabs wherever focus is (Ctrl on every platform:
-   Cmd+Tab switches applications on macOS).
+   Cmd+Tab switches applications on macOS). **Ctrl+`** shows and hides the terminal wherever focus
+   is, the terminal included (owner review F13, as in other IDEs; a shell has no use for it).
 4. PyxForge never binds **Alt** or **Ctrl+Alt**. On Windows, AltGr arrives as Ctrl+Alt, and code
    needs AltGr for `{ } [ ] \ |` on many layouts (Hungarian AltGr+B is `{`).
 5. Every command is in the command palette (Ctrl+Shift+P), so nothing depends on a key.
@@ -57,6 +58,7 @@ binding the shell registers is missing here.
 | Ctrl+Shift+F5 | Continue |
 | Ctrl+Shift+F10 | Step Over Instruction |
 | Ctrl+Shift+F11 | Step Instruction |
+| Ctrl+` | Show or Hide Terminal |
 | Ctrl+Shift+` | New Terminal |
 | Ctrl+Shift+] | Next Terminal |
 | Ctrl+Shift+[ | Previous Terminal |

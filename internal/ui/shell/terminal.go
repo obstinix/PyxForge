@@ -29,6 +29,7 @@ import (
 // sessions; the others keep running while hidden, their output kept. Shells PyxForge can
 // integrate (shellint) mark their commands, which the panes draw as blocks.
 type terminalHost struct {
+	card     *fyne.Container // the floating-card frame, made the first time it is chosen
 	s        *Shell
 	tab      *container.TabItem
 	body     *fyne.Container // the panes while a session shows; otherwise a message
@@ -95,7 +96,9 @@ type termSession struct {
 	shell      *pty.Shell // the shell, when not the one Settings chose
 	blocks     bool       // the shell loaded PyxForge's integration: its commands are blocks
 	redraw     atomic.Bool
-	plainShell bool // a shell that cannot be integrated (cmd.exe) while blocks are on
+	lastDraw   atomic.Int64 // when it was last redrawn, in Unix nanoseconds
+	plainShell bool         // a shell that cannot be integrated (cmd.exe) while blocks are on
+	named      bool         // the user named it: its pill shows that name
 }
 
 // Screen is what the session shows.
@@ -126,6 +129,9 @@ type termPane struct {
 	box     *fyne.Container // a line about the session (exited, read only) above the view
 }
 
+// frame is the least time between two redraws of a session: about 60 a second.
+const frame = 16 * time.Millisecond
+
 // prefTerminalBlocks turns command blocks on and off (Settings > Terminal > Command blocks).
 const prefTerminalBlocks = "terminal.blocks"
 
@@ -143,6 +149,7 @@ func (s *Shell) buildTerminal() *container.TabItem {
 	t.addPane()
 	t.frame = container.New(&terminalLayout{t: t}, container.NewBorder(t.find.box, nil, nil, nil, t.body), kit.NewRule(true), t.rail.object())
 	t.tab = container.NewTabItem("Terminal", t.frame)
+	s.applyTermCard()
 	return t.tab
 }
 
@@ -152,6 +159,7 @@ func (t *terminalHost) addPane() *termPane {
 	p := &termPane{h: t, view: termview.New()}
 	v := p.view
 	v.SetTextSize(s.textSize(prefTerminalTextSize))
+	s.applyTermLook(v)
 	v.ShellTakes = s.takesFromTerminal
 	v.OnShortcut = func(sc fyne.Shortcut) { s.runChord(sc) }
 	v.Dispatch = s.dispatch
@@ -193,7 +201,15 @@ func (t *terminalHost) activate(p *termPane) {
 		return
 	}
 	t.active, t.view, t.current = i, p.view, p.session
+	t.markPanes()
 	t.rail.refresh()
+}
+
+// markPanes tells each pane whether it is in a split and whether it is the active one.
+func (t *terminalHost) markPanes() {
+	for i, p := range t.panes {
+		p.view.SetSplit(len(t.panes) > 1, i == t.active)
+	}
 }
 
 func (t *terminalHost) pane() *termPane { return t.panes[t.active] }
@@ -234,9 +250,10 @@ func (t *terminalHost) launch(ts *termSession) error {
 			sh = *ts.shell
 		}
 		argv, dir = sh.Argv, t.s.processFolder()
+		env = append(os.Environ(), sh.Env...) // the profile's own (owner review F13)
 		if t.s.blocksOn() {
 			if l, err := shellint.Prepare(sh, shellint.Dir()); err == nil {
-				argv, env, ts.blocks = l.Argv, append(os.Environ(), l.Env...), true
+				argv, env, ts.blocks = l.Argv, append(env, l.Env...), true
 			} else if err == shellint.ErrUnsupported {
 				ts.plainShell = true
 			} else {
@@ -252,10 +269,17 @@ func (t *terminalHost) launch(ts *termSession) error {
 	sess, err := term.Start(pty.Options{Argv: argv, Dir: dir, Env: env, Cols: cols, Rows: rows}, term.Hooks{
 		// From the session's read goroutine: the panes are the UI thread's, so redrawing the
 		// ones showing it waits for that thread, once however much output arrives meanwhile.
+		// At most one redraw a frame (owner review F13): a flood of output (cat of a large file,
+		// yes | head) would otherwise rebuild the grid back to back, as fast as the UI thread
+		// could, and the window would stop answering.
 		Changed: func() {
-			if ts.redraw.CompareAndSwap(false, true) {
+			if !ts.redraw.CompareAndSwap(false, true) {
+				return
+			}
+			draw := func() {
 				t.s.dispatch(func() {
 					ts.redraw.Store(false)
+					ts.lastDraw.Store(time.Now().UnixNano())
 					for _, p := range t.panes {
 						if p.session == ts {
 							p.view.Refresh()
@@ -263,6 +287,11 @@ func (t *terminalHost) launch(ts *termSession) error {
 					}
 				})
 			}
+			if wait := frame - time.Duration(time.Now().UnixNano()-ts.lastDraw.Load()); wait > 0 {
+				time.AfterFunc(wait, draw)
+				return
+			}
+			draw()
 		},
 		Exited: func(status int) {
 			t.s.dispatch(func() { t.closed(ts, self, status) })
@@ -602,7 +631,7 @@ func (t *terminalHost) rename(ts *termSession, name string) {
 			return
 		}
 	}
-	ts.name = name
+	ts.name, ts.named = name, true
 	t.sync()
 }
 
@@ -675,6 +704,7 @@ func (t *terminalHost) sync() {
 		}
 		shown = append(shown, p.box)
 	}
+	t.markPanes()
 	if len(t.panes) == 1 {
 		t.show(t.panes[0].box)
 	} else {

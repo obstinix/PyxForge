@@ -78,7 +78,13 @@ func (s *Shell) takesFromEditor(sc fyne.Shortcut) bool {
 // instead of reaching the shell: only the Ctrl+Shift chords and tab switching do.
 func (s *Shell) takesFromTerminal(sc fyne.Shortcut) bool {
 	c, ok := s.bound(sc)
-	return ok && (c.Modifier == ShellModifier || isTabSwitch(c))
+	return ok && (c.Modifier == ShellModifier || isTabSwitch(c) || isTerminalToggle(c))
+}
+
+// isTerminalToggle is Ctrl+`, which shows and hides the terminal from anywhere, the terminal
+// itself included (owner review F13).
+func isTerminalToggle(c *desktop.CustomShortcut) bool {
+	return c.KeyName == fyne.KeyBackTick && c.Modifier == fyne.KeyModifierShortcutDefault
 }
 
 // shortcutLabel renders a shortcut the way the platform writes it.

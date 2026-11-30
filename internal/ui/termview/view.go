@@ -8,6 +8,7 @@ import (
 	"runtime"
 	"strings"
 	"sync/atomic"
+	"time"
 	"unicode"
 
 	"fyne.io/fyne/v2"
@@ -16,6 +17,7 @@ import (
 	"fyne.io/fyne/v2/widget"
 
 	"github.com/obstinix/PyxForge/internal/term"
+	"github.com/obstinix/PyxForge/internal/ui/kit"
 	"github.com/obstinix/PyxForge/internal/ui/theme"
 	"github.com/obstinix/PyxForge/internal/vt"
 )
@@ -45,6 +47,12 @@ type View struct {
 	focused      bool
 	noCursor     bool // the program ended: no cursor is drawn
 	pending      atomic.Bool
+	cursor       *canvas.Rectangle // drawn on its own so a blink redraws nothing else
+	cursorChar   *canvas.Text      // the character under a block cursor
+	blinkAnim    *fyne.Animation
+	cursorAlpha  float32
+	inSplit      bool // one of two panes side by side
+	activePane   bool // the pane keys go to
 
 	selecting   bool
 	selA, selB  vt.Pos // the selection, absolute lines; empty when equal
@@ -52,6 +60,13 @@ type View struct {
 
 	// BlocksOn draws command blocks (D24, blocks.go).
 	BlocksOn bool
+	// The cursor (owner review F13): its shape, and whether it blinks while focused. It is
+	// drawn in the theme's accent.
+	CursorShape CursorShape
+	Blink       bool
+	// BoldBright draws bold text in the bright ANSI colours too, as old terminals did; off, bold
+	// is weight alone.
+	BoldBright bool
 	// ResolveLink turns a path:line's path, as output names it, into a file in the project
 	// (cwd is the folder of the command that printed it); ok false is no link.
 	ResolveLink func(cwd, path string) (string, bool)
@@ -80,7 +95,9 @@ type View struct {
 
 // New is a view with no screen yet.
 func New() *View {
-	v := &View{textSize: 13, mouseButton: -1, hoverLink: -1, matchAt: -1}
+	v := &View{textSize: 13, mouseButton: -1, hoverLink: -1, matchAt: -1, Blink: true, cursorAlpha: 1}
+	v.cursor = canvas.NewRectangle(color.Transparent)
+	v.cursorChar = canvas.NewText("", color.Transparent)
 	v.hdr = newHeader(v)
 	v.hdr.Hide()
 	v.measure()
@@ -137,7 +154,7 @@ func (v *View) measure() {
 func (v *View) fit(s fyne.Size) {
 	o := origin()
 	cols := max(int((s.Width-o.X-Inset)/v.cellW), 2)
-	rows := max(int((s.Height-2*Inset)/v.cellH), 1)
+	rows := max(int((s.Height-2*InsetY)/v.cellH), 1)
 	if s.Width <= 0 || s.Height <= 0 || (cols == v.cols && rows == v.rows) {
 		return
 	}
@@ -203,6 +220,7 @@ func (v *View) AcceptsTab() bool { return true }
 
 func (v *View) FocusGained() {
 	v.focused = true
+	v.startBlink()
 	v.Refresh()
 	if v.OnFocus != nil {
 		v.OnFocus(true)
@@ -214,6 +232,7 @@ func (v *View) FocusGained() {
 
 func (v *View) FocusLost() {
 	v.focused = false
+	v.stopBlink()
 	v.Refresh()
 	if v.OnFocus != nil {
 		v.OnFocus(false)
@@ -227,6 +246,7 @@ func (v *View) FocusLost() {
 func (v *View) Focused() bool { return v.focused }
 
 func (v *View) TypedRune(r rune) {
+	v.ResetBlink()
 	var b [4]byte
 	n := encodeRune(b[:], r)
 	v.send(b[:n])
@@ -242,6 +262,7 @@ func currentModifiers() fyne.KeyModifier {
 }
 
 func (v *View) TypedKey(e *fyne.KeyEvent) {
+	v.ResetBlink()
 	m := currentModifiers()
 	if m&fyne.KeyModifierShift != 0 {
 		switch e.Name {
@@ -696,7 +717,13 @@ func (r *renderer) Refresh() {
 		// Backgrounds, then text runs of one style.
 		for x := 0; x < len(cells); {
 			c := cells[x]
-			fg, bg := cs.of(c.FG, cs.fg), cs.of(c.BG, cs.bg)
+			fgc := c.FG
+			if v.BoldBright && c.A&vt.Bold != 0 {
+				if i, ok := fgc.Index(); ok && i < 8 {
+					fgc = vt.Indexed(i + 8)
+				}
+			}
+			fg, bg := cs.of(fgc, cs.fg), cs.of(c.BG, cs.bg)
 			if c.A&vt.Inverse != 0 {
 				fg, bg = bg, fg
 			}
@@ -748,24 +775,23 @@ func (r *renderer) Refresh() {
 		l := v.links[v.hoverLink]
 		objs = append(objs, rect(t.Accent.Primary, o.X+float32(l.from)*v.cellW, o.Y+float32(l.row+1)*v.cellH-2, float32(l.to-l.from)*v.cellW, 1))
 	}
-	// The cursor: a block while focused, an outline otherwise.
+	// The cursor: its shape in the accent while focused, an outline of the cell otherwise.
 	if d.cursorVisible && !v.noCursor && d.cursorRow >= 0 && d.cursorRow < len(d.rows) {
 		x, y := o.X+float32(d.cursorX)*v.cellW, o.Y+float32(d.cursorRow)*v.cellH
-		if v.focused {
-			objs = append(objs, rect(cs.fg, x, y, v.cellW, v.cellH))
-			if cells := d.rows[d.cursorRow].line.Cells; d.cursorX < len(cells) {
-				if c := cells[d.cursorX]; c.R != 0 && c.R != ' ' {
-					tx := canvas.NewText(string(c.R), cs.bg)
-					tx.TextSize, tx.TextStyle = v.textSize, fyne.TextStyle{Monospace: true, Bold: c.A&vt.Bold != 0}
-					tx.FontSource = theme.TerminalFont(c.A&vt.Bold != 0, false)
-					tx.Move(fyne.NewPos(x, y+1))
-					objs = append(objs, tx)
-				}
-			}
+		v.placeCursor(t, x, y, d)
+		objs = append(objs, v.cursor, v.cursorChar)
+	}
+	// In a split (owner review F13): the active pane outlined in the accent at 60 %, 1.5 px,
+	// with no glow (D18); the other dimmed to 85 %.
+	if v.inSplit {
+		if v.activePane {
+			ring := canvas.NewRectangle(color.Transparent)
+			ring.StrokeColor, ring.StrokeWidth, ring.CornerRadius = withAlpha(t.Accent.Primary, 0.6), 1.5, theme.RadiusControl
+			ring.Move(fyne.NewPos(1, 1))
+			ring.Resize(fyne.NewSize(size.Width-2, size.Height-2))
+			objs = append(objs, ring)
 		} else {
-			box := rect(color.Transparent, x, y, v.cellW, v.cellH)
-			box.StrokeColor, box.StrokeWidth = t.Text.Secondary, 1
-			objs = append(objs, box)
+			objs = append(objs, rect(withAlpha(t.Surface.Base, 0.15), 0, 0, size.Width, size.Height))
 		}
 	}
 	// Scrolled back: where in the history, on the right edge.
@@ -902,4 +928,124 @@ func rect(c color.Color, x, y, w, h float32) *canvas.Rectangle {
 func mix(a, b color.NRGBA, f float32) color.NRGBA {
 	m := func(x, y uint8) uint8 { return uint8(float32(x)*(1-f) + float32(y)*f) }
 	return color.NRGBA{R: m(a.R, b.R), G: m(a.G, b.G), B: m(a.B, b.B), A: 0xff}
+}
+
+// CursorShape is how the cursor is drawn.
+type CursorShape int
+
+const (
+	CursorBeam      CursorShape = iota // a 2 px bar before the cell (the default)
+	CursorBlock                        // the whole cell, its character in the text colour
+	CursorUnderline                    // a 2 px bar under the cell
+)
+
+// placeCursor puts the cursor at the cell at x, y in the shape chosen, in the accent at the
+// blink's current alpha. Unfocused, it is an outline of the cell and does not blink.
+func (v *View) placeCursor(t theme.Tokens, x, y float32, d display) {
+	c, ch := v.cursor, v.cursorChar
+	ch.Text = ""
+	c.StrokeWidth, c.StrokeColor = 0, color.Transparent
+	if !v.focused {
+		c.FillColor = color.Transparent
+		c.StrokeColor, c.StrokeWidth = withAlpha(t.Accent.Primary, 0.6), 1
+		c.Move(fyne.NewPos(x, y))
+		c.Resize(fyne.NewSize(v.cellW, v.cellH))
+		return
+	}
+	c.FillColor = withAlpha(t.Accent.Primary, v.cursorAlpha)
+	switch v.CursorShape {
+	case CursorBlock:
+		c.Move(fyne.NewPos(x, y))
+		c.Resize(fyne.NewSize(v.cellW, v.cellH))
+		if cells := d.rows[d.cursorRow].line.Cells; d.cursorX < len(cells) {
+			if cell := cells[d.cursorX]; cell.R != 0 && cell.R != ' ' {
+				ch.Text, ch.TextSize = string(cell.R), v.textSize
+				ch.TextStyle = fyne.TextStyle{Monospace: true, Bold: cell.A&vt.Bold != 0}
+				ch.FontSource = theme.TerminalFont(cell.A&vt.Bold != 0, false)
+				ch.Color = withAlpha(t.Accent.OnPrimary, v.cursorAlpha)
+				ch.Move(fyne.NewPos(x, y+v.lead()))
+			}
+		}
+	case CursorUnderline:
+		c.Move(fyne.NewPos(x, y+v.cellH-2))
+		c.Resize(fyne.NewSize(v.cellW, 2))
+	default:
+		c.Move(fyne.NewPos(x, y))
+		c.Resize(fyne.NewSize(2, v.cellH))
+	}
+}
+
+// lead is how far below a cell's top its text is drawn.
+func (v *View) lead() float32 { return 1 }
+
+func withAlpha(c color.NRGBA, a float32) color.NRGBA {
+	c.A = uint8(float32(c.A) * max(min(a, 1), 0))
+	return c
+}
+
+// blinkPeriod is one blink: on, a short fade, off, a short fade back.
+const blinkPeriod = 1100 * time.Millisecond
+
+// startBlink starts the cursor's blink while the view has focus: a smooth fade between on and
+// off, which redraws only the cursor and only while it is fading. Reduce Motion keeps it still.
+func (v *View) startBlink() {
+	v.stopBlink()
+	v.cursorAlpha = 1
+	if !v.Blink || (kit.ReduceMotion != nil && kit.ReduceMotion()) {
+		return
+	}
+	last := float32(-1)
+	v.blinkAnim = fyne.NewAnimation(blinkPeriod, func(p float32) {
+		// On for 45 %, a 10 % fade out, off for 35 %, a 10 % fade in.
+		var a float32
+		switch {
+		case p < 0.45:
+			a = 1
+		case p < 0.55:
+			a = 1 - (p-0.45)/0.10
+		case p < 0.90:
+			a = 0
+		default:
+			a = (p - 0.90) / 0.10
+		}
+		a = float32(int(a*8+0.5)) / 8 // eight steps: enough for the eye, few redraws
+		if a == last {
+			return
+		}
+		last = a
+		v.cursorAlpha = a
+		v.cursor.FillColor = withAlpha(theme.Current().Accent.Primary, a)
+		v.cursor.Refresh()
+		if v.cursorChar.Text != "" {
+			v.cursorChar.Color = withAlpha(theme.Current().Accent.OnPrimary, a)
+			v.cursorChar.Refresh()
+		}
+	})
+	v.blinkAnim.Curve = fyne.AnimationLinear
+	v.blinkAnim.RepeatCount = fyne.AnimationRepeatForever
+	v.blinkAnim.Start()
+}
+
+func (v *View) stopBlink() {
+	if v.blinkAnim != nil {
+		v.blinkAnim.Stop()
+		v.blinkAnim = nil
+	}
+	v.cursorAlpha = 1
+}
+
+// ResetBlink shows the cursor at once and starts its blink again: what was typed is seen.
+func (v *View) ResetBlink() {
+	if v.focused {
+		v.startBlink()
+	}
+}
+
+// SetSplit says whether the view is one of two panes, and whether it is the active one.
+func (v *View) SetSplit(inSplit, active bool) {
+	if v.inSplit == inSplit && v.activePane == active {
+		return
+	}
+	v.inSplit, v.activePane = inSplit, active
+	v.Refresh()
 }

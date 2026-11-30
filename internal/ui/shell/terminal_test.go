@@ -19,9 +19,10 @@ import (
 func rendersCursor(tm *terminalHost) bool {
 	v := tm.view.Screen().View(0)
 	cell := tm.view.CellSize()
-	at := fyne.NewPos(termview.Inset+termview.Gutter+float32(v.CursorX)*cell.Width, termview.Inset+float32(v.CursorY)*cell.Height)
+	at := fyne.NewPos(termview.Inset+float32(v.CursorX)*cell.Width, termview.InsetY+float32(v.CursorY)*cell.Height)
 	for _, o := range test.WidgetRenderer(tm.view).Objects() {
-		if r, ok := o.(*canvas.Rectangle); ok && r.Position() == at && r.Size() == cell {
+		// A beam (the default) or a block: drawn from the cursor's cell, the cell's height.
+		if r, ok := o.(*canvas.Rectangle); ok && r.Position() == at && r.Size().Height == cell.Height && r.Size().Width <= cell.Width {
 			return true
 		}
 	}
@@ -187,8 +188,14 @@ func TestTerminalUsesTheChosenShell(t *testing.T) {
 	if got := s.terminalShell(); got.Argv[0] != shells[0].Argv[0] {
 		t.Errorf("with no choice: %v, want %v", got.Argv, shells[0].Argv)
 	}
-	last := shells[len(shells)-1]
-	s.app.Preferences().SetString(prefTerminalShell, last.Argv[0])
+	// The last profile that is not a WSL distribution: a test does not boot one.
+	last := shells[0]
+	for _, sh := range shells {
+		if !strings.HasPrefix(sh.ID(), "wsl:") {
+			last = sh
+		}
+	}
+	s.app.Preferences().SetString(prefTerminalShell, last.ID())
 	tm := s.term
 	s.showDockItem(tm.tab)
 	q.pumpUntil(t, "a session", func() bool { return tm.current != nil && tm.current.t != nil })

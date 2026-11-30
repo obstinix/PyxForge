@@ -421,7 +421,7 @@ func (m *settingsModal) terminalPage() *settingsPage {
 	choose := kit.NewDropdown(names, current.Name, func(name string) {
 		for _, sh := range shells {
 			if sh.Name == name {
-				s.app.Preferences().SetString(prefTerminalShell, sh.Argv[0])
+				s.app.Preferences().SetString(prefTerminalShell, sh.ID())
 			}
 		}
 	})
@@ -436,6 +436,7 @@ func (m *settingsModal) terminalPage() *settingsPage {
 		m.row(p, prefTerminalTextSize, "Text size", "The size of text in the terminal, in points.",
 			s.textSizeControl(prefTerminalTextSize, "$ git status --short && make -j8"), "font", "zoom"),
 	)
+	p.content = container.NewVBox(p.content, kit.NewSettingGroup("Look", m.termLookRows(p)...))
 	return p
 }
 
