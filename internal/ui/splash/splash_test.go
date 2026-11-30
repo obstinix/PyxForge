@@ -156,3 +156,39 @@ func TestFrames(t *testing.T) {
 		}
 	}
 }
+
+// TestPrepareRunsBeforeDone: Prepare (the main window's building) runs once, after the steps and
+// before done, so the window is ready the moment the screen's minimum is up.
+func TestPrepareRunsBeforeDone(t *testing.T) {
+	a := test.NewTempApp(t)
+	var mu sync.Mutex
+	var order []string
+	note := func(s string) { mu.Lock(); order = append(order, s); mu.Unlock() }
+	got := make(chan struct{})
+	Run(a, theme.Current(), []Step{{Label: "step", Run: func() error { note("step"); return nil }}},
+		Options{Prepare: func() { note("prepare") }}, func([]error) { note("done"); close(got) })
+	select {
+	case <-got:
+	case <-time.After(5 * time.Second):
+		t.Fatal("done was not called")
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	if !slices.Equal(order, []string{"step", "prepare", "done"}) {
+		t.Errorf("order %v", order)
+	}
+}
+
+// TestEnteredWithReducedMotion: with motion reduced the entrance counts as played at once, so
+// Prepare is not held up waiting for an animation that never runs.
+func TestEnteredWithReducedMotion(t *testing.T) {
+	test.NewTempApp(t)
+	sp := newScreen(test.NewWindow(nil), theme.Current(), 1, Options{ReduceMotion: true})
+	sp.enter()
+	select {
+	case <-sp.entered:
+	default:
+		t.Error("the entrance is not marked as played with motion reduced")
+	}
+	sp.introPlayed() // twice is harmless
+}

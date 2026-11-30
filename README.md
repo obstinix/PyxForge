@@ -500,12 +500,11 @@ git history up to commit `fd193a2` and documented in [`docs/archive/2.x`](docs/a
 ## Roadmap
 
 **Current development**
-- Launch time: 2.2 s against the 1.5 s target, to be found.
+- An offline CI job that runs the suite with the network cut.
 
 **Short term**
 - Testing the configured language servers beyond clangd against the editor.
 - Installers tried on clean machines, and Linux packages tested beyond Ubuntu.
-- An offline CI job that runs the suite with the network cut.
 
 **Long-term research (exploratory)**
 - macOS support, once the app and integration tests have run there.

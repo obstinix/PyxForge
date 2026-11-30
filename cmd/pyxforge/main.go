@@ -87,7 +87,9 @@ func main() {
 			return nil
 		}},
 	}
-	splash.Run(a, tokens, steps, splash.Options{ReduceMotion: reduce, MinDuration: minimum}, func(errs []error) {
+	// The main window is built while the start-up screen holds still after its entrance, and
+	// shown when the screen's minimum is up: its building no longer follows the minimum.
+	build := func() {
 		folder := res.Folder
 		if folder == "" && len(res.Files) == 0 {
 			folder = shell.ReopenFolder(a) // Settings > Files & Explorer > Reopen Last Workspace
@@ -102,6 +104,11 @@ func main() {
 		}
 		for _, f := range res.Files {
 			s.OpenFile(f)
+		}
+	}
+	splash.Run(a, tokens, steps, splash.Options{ReduceMotion: reduce, MinDuration: minimum, Prepare: build}, func(errs []error) {
+		if s == nil {
+			build()
 		}
 		for _, err := range errs {
 			s.Notify(notifications.Warning, "Start-up", err.Error())

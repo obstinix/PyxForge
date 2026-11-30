@@ -28,6 +28,10 @@ type Step struct {
 type Options struct {
 	ReduceMotion bool          // draw it still: the user or the system asked for less motion
 	MinDuration  time.Duration // keep it up at least this long, so it does not flash by
+	// Prepare, when set, runs on the UI thread once the steps are done and the entrance has
+	// played, while the screen holds still before done: the main window is built there, so its
+	// building overlaps the screen's minimum instead of following it.
+	Prepare func()
 }
 
 // Size of the window, in Fyne units.
@@ -56,6 +60,15 @@ func Run(a fyne.App, t theme.Tokens, steps []Step, o Options, done func(errs []e
 			if sp != nil {
 				fyne.Do(func() { sp.status(st.Label, i+1, len(steps)) })
 			}
+		}
+		if o.Prepare != nil {
+			if sp != nil {
+				select { // the entrance plays undisturbed; a stuck animation does not hold the start
+				case <-sp.entered:
+				case <-time.After(introLength + 500*time.Millisecond):
+				}
+			}
+			fyne.DoAndWait(o.Prepare)
 		}
 		if wait := o.MinDuration - time.Since(start); wait > 0 && sp != nil {
 			time.Sleep(wait)
@@ -88,6 +101,16 @@ type screen struct {
 	target  float32
 	barAnim *fyne.Animation
 	intro   *fyne.Animation
+	entered chan struct{} // closed when the entrance has played (at once with motion reduced)
+	inDone  bool
+}
+
+// introPlayed marks the entrance as played. It runs on the UI thread.
+func (sp *screen) introPlayed() {
+	if !sp.inDone {
+		sp.inDone = true
+		close(sp.entered)
+	}
 }
 
 // Where things are, in Fyne units on the 560 by 340 window.
@@ -102,7 +125,7 @@ const (
 )
 
 func newScreen(w fyne.Window, t theme.Tokens, steps int, o Options) *screen {
-	sp := &screen{win: w, t: t, o: o}
+	sp := &screen{win: w, t: t, o: o, entered: make(chan struct{})}
 	parts := brand.SplashParts(t.Polarity == theme.Light)
 	bg := canvas.NewRectangle(t.Surface.Sunken)
 	bg.Resize(size)
@@ -213,9 +236,15 @@ func (sp *screen) frame(f float32) {
 // enter plays the entrance. Reduced motion skips it; the screen is already drawn as it ends.
 func (sp *screen) enter() {
 	if sp.o.ReduceMotion {
+		sp.introPlayed()
 		return
 	}
-	sp.intro = fyne.NewAnimation(introLength, sp.frame)
+	sp.intro = fyne.NewAnimation(introLength, func(f float32) {
+		sp.frame(f)
+		if f >= 1 {
+			sp.introPlayed()
+		}
+	})
 	sp.intro.Curve = fyne.AnimationLinear // frame has each part's own easing
 	sp.intro.Start()
 }
