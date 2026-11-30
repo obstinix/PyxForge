@@ -224,6 +224,9 @@ func runVersion(env Env, args []string) Result {
 			rev += "+modified"
 		}
 	}
+	if info.Packaged {
+		rev += ", MSIX package"
+	}
 	fmt.Fprintf(env.Stdout, "pyxforge %s (%s, Fyne %s, %s/%s%s)\n", info.Version, info.Go, info.Fyne, info.OS, info.Arch, rev)
 	return Result{Exit: ExitOK}
 }

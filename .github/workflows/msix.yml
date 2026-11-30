@@ -1,0 +1,102 @@
+name: MSIX package
+
+# Builds the MSIX for the Microsoft Store (tools/msixpkg) from the same staged files as the
+# Windows release (tools/winpkg), registers it on the runner to prove it installs and runs as a
+# package, and keeps it as a workflow artifact to upload to Partner Center. It is unsigned: the
+# Store signs what it distributes. Nothing is published or attached to a release here.
+#
+# Run by hand with the three identity values from Partner Center (the app's Product identity
+# page). Left empty, the package carries placeholders that Partner Center rejects.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Release version (such as 3.1.0); the package version is its first three numbers and 0
+        required: true
+      identity_name:
+        description: Package/Identity/Name from Partner Center (empty for a placeholder)
+        required: false
+        default: ''
+      publisher:
+        description: Package/Identity/Publisher from Partner Center, CN=… (empty for a placeholder)
+        required: false
+        default: ''
+      publisher_display_name:
+        description: Publisher display name from Partner Center (empty for a placeholder)
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  msix:
+    name: Build, register and check (Windows x64)
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Go
+        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: go.mod
+
+      - name: Install a C compiler for cgo
+        shell: bash
+        run: |
+          if ! command -v gcc >/dev/null 2>&1; then
+            choco install mingw --no-progress -y
+            echo "C:/ProgramData/mingw64/mingw64/bin" >> "$GITHUB_PATH"
+          fi
+
+      - name: Stage the files (tools/winpkg, no installer)
+        shell: bash
+        env:
+          VERSION: ${{ inputs.version }}
+        run: go run ./tools/winpkg -version "$VERSION" -no-installer -out dist/windows
+
+      - name: Build the MSIX (tools/msixpkg)
+        shell: bash
+        env:
+          VERSION: ${{ inputs.version }}
+          NAME: ${{ inputs.identity_name }}
+          PUBLISHER: ${{ inputs.publisher }}
+          DISPLAY: ${{ inputs.publisher_display_name }}
+        run: |
+          args=(-version "$VERSION" -out dist/msix)
+          [ -n "$NAME" ] && args+=(-identity-name "$NAME")
+          [ -n "$PUBLISHER" ] && args+=(-publisher "$PUBLISHER")
+          [ -n "$DISPLAY" ] && args+=(-publisher-display-name "$DISPLAY")
+          go run ./tools/msixpkg "${args[@]}"
+
+      # The layout registered as a package (an unsigned layout needs Developer Mode, turned on
+      # here on the throwaway runner), then the console build run through its execution alias:
+      # it must say it runs as a package.
+      - name: Register the package and run it
+        shell: pwsh
+        run: |
+          reg add "HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\AppModelUnlock" /t REG_DWORD /f /v AllowDevelopmentWithoutDevLicense /d 1
+          Add-AppxPackage -Register "dist\msix\layout\AppxManifest.xml"
+          $pkg = Get-AppxPackage | Where-Object { $_.InstallLocation -eq (Resolve-Path "dist\msix\layout").Path }
+          if (-not $pkg) { throw "the package did not register" }
+          "Registered: $($pkg.PackageFullName)"
+          $out = & "$env:LOCALAPPDATA\Microsoft\WindowsApps\pyxforge.exe" version
+          $out
+          if ($out -notmatch 'MSIX package') { throw "pyxforge version does not report the package identity" }
+          Remove-AppxPackage $pkg.PackageFullName
+
+      - name: Checksum
+        shell: bash
+        run: cd dist/msix && sha256sum *.msix | tee SHA256SUMS-msix.txt
+
+      - name: Upload the MSIX
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pyxforge-msix-${{ inputs.version }}
+          path: |
+            dist/msix/*.msix
+            dist/msix/SHA256SUMS-msix.txt
+          retention-days: 30
