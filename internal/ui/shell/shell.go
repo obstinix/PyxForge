@@ -561,7 +561,9 @@ func (s *Shell) build() *fyne.Container {
 	s.registerPanel(&panel{id: "explorer", group: "Workspace", icon: icons.FolderTree, home: areaLeft,
 		item: container.NewTabItem("Explorer", s.explorerFrame), actions: []fyne.CanvasObject{reload}}, false)
 	inspector := s.areas[areaRight].box.(*sidePanel)
-	s.bench = &workbench{explorerOn: true, dockOn: true, inspectorOn: s.machineProject(), inspector: inspector,
+	// Every panel area starts collapsed (owner, Beta): the editor has the window until a panel
+	// is asked for. A workspace's saved layout, when there is one, is restored over this.
+	s.bench = &workbench{inspector: inspector,
 		empty: func(a areaID) bool { return len(s.areas[a].panels) == 0 }}
 	// Below the breakpoint the inspector collapses; if that was automatic, it comes back when
 	// the window widens again. Fyne lays out at transient sizes during start-up, so a one-way
@@ -849,8 +851,11 @@ func (s *Shell) buildInspector() {
 	views := s.buildMachineViews()
 	right := func(id, title string, icon icons.Name, group string, it *container.TabItem, onShow func(), parked, open bool) {
 		it.Text = title
+		// Sections start closed, as every panel area does; open says what a click on its ribbon
+		// entry or the palette opens first.
+		_ = open
 		s.registerPanel(&panel{id: id, icon: icon, group: group, home: areaRight, item: it, onShow: onShow,
-			parked: parked, open: open, openByDefault: open}, parked)
+			parked: parked}, parked)
 	}
 	image := func() {
 		if !s.mach.paused {

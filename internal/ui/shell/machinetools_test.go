@@ -65,7 +65,9 @@ func TestEditorFirstByDefault(t *testing.T) {
 	machineToml(t, root)
 	m := NewWithOptions(test.NewTempApp(t), root, Options{})
 	noToastExpiry(m)
-	if !m.bench.inspectorOn || !slices.Contains(tabNames(m), "Machine") || m.dock.Selected() != m.term.tab {
+	// The machine's tools are in the dock, the terminal first; the inspector starts collapsed, as
+	// every panel area does, and opens at a debug stop.
+	if m.bench.inspectorOn || !slices.Contains(tabNames(m), "Machine") || m.dock.Selected() != m.term.tab {
 		t.Errorf("a QEMU project: inspector %v, tabs %v, selected %q", m.bench.inspectorOn, tabNames(m), m.dock.Selected().Text)
 	}
 }

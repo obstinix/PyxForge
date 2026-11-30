@@ -4,9 +4,11 @@ import (
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/canvas"
 	"fyne.io/fyne/v2/container"
+	"fyne.io/fyne/v2/layout"
 	"fyne.io/fyne/v2/widget"
 	"github.com/obstinix/PyxForge/internal/buildinfo"
 	"github.com/obstinix/PyxForge/internal/ui/brand"
+	"github.com/obstinix/PyxForge/internal/ui/icons"
 	"github.com/obstinix/PyxForge/internal/ui/kit"
 	"github.com/obstinix/PyxForge/internal/ui/theme"
 )
@@ -30,33 +32,54 @@ func welcomeLink(label string, run func()) *widget.Hyperlink {
 }
 
 func (s *Shell) welcomeView() fyne.CanvasObject {
-	title := s.brandRow(52, theme.TextDisplay, true)
-	subtitle := kit.NewText("Write, run and ship code in one place", kit.Body, kit.Secondary)
+	title := container.NewHBox(s.brandRow(56, theme.TextDisplay, true), container.NewCenter(welcomeChip("Beta", kit.Accent)))
+	subtitle := kit.NewText("Edit, build, boot in QEMU and debug with GDB, in one window.", kit.Body, kit.Secondary)
+	subtitle.TextSize = theme.TextLarge
+	openFolder := newWelcomeTile(icons.FolderOpen, "Open Folder", "Work on a project you have", s.openFolder)
+	openFolder.primary = true
 	start := container.NewVBox(kit.Title("Start"),
-		welcomeLink("New File", s.newUntitled),
-		welcomeLink("Open File", s.openFileDialog),
-		welcomeLink("Open Folder", s.openFolder),
-		welcomeLink("New Project", s.newProject),
-		welcomeLink("Clone Git Repository", s.cloneRepository))
-	guide := container.NewVBox(kit.Title("Get Going"),
-		welcomeLink("Find Any Command (Ctrl+Shift+P)", s.ShowCommands),
-		welcomeLink("Set Up Languages and Tools", func() { s.cmds.Run("tools.dependencies") }),
-		welcomeLink("Themes, Fonts and Settings", s.OpenSettings),
-		welcomeLink("Documentation", func() { s.openURL("https://github.com/obstinix/PyxForge/tree/main/docs") }))
+		openFolder,
+		newWelcomeTile(icons.Layers, "New Project", "An empty folder, a boot sector or a C program", s.newProject),
+		newWelcomeTile(icons.GitFork, "Clone Repository", "Copy a Git repository and open it", s.cloneRepository))
+	open := container.NewVBox(kit.Title("Open"),
+		newWelcomeTile(icons.File, "Open File", "Edit a single file", s.openFileDialog),
+		newWelcomeTile(icons.Plus, "New File", "An empty, untitled file", s.newUntitled),
+		newWelcomeTile(icons.Command, "Command Palette", "Every command, by name ("+s.keyLabel("view.commands")+")", s.ShowCommands))
+	next := container.NewHBox(
+		welcomeAction(icons.Hammer, "Set Up Tools", func() { s.cmds.Run("help.setup") }),
+		welcomeAction(icons.Palette, "Themes and Settings", s.OpenSettings),
+		welcomeAction(icons.Command, "Keyboard Shortcuts", func() { s.OpenSettingsAt("hotkeys") }),
+		welcomeAction(icons.BookOpen, "Documentation", func() { s.cmds.Run("help.docs") }))
 	s.welcomeRecent = container.NewVBox()
-	check := widget.NewCheck("Show Welcome Page on Startup", func(on bool) { s.app.Preferences().SetBool(prefWelcome, on) })
+	check := widget.NewCheck("Show this page on start-up", func(on bool) { s.app.Preferences().SetBool(prefWelcome, on) })
 	check.Checked = s.app.Preferences().BoolWithFallback(prefWelcome, true)
 	body := container.NewVBox(title, subtitle,
-		container.New(&welcomeColumns{}, start, guide),
-		kit.Title("Recent Projects"), s.welcomeRecent, check)
+		container.New(&welcomeColumns{}, start, open),
+		kit.Title("Next steps"), next,
+		container.New(layout.NewCustomPaddedLayout(theme.Space4, 0, 0, 0), kit.Title("Recent projects")), s.welcomeRecent)
 	if s.root != "" {
-		body.Add(welcomeLink("Close Workspace", s.closeWorkspace))
+		body.Add(container.NewHBox(welcomeAction(icons.Folder, "Close Workspace", s.closeWorkspace)))
 	}
-	footer := kit.NewText("PyxForge "+buildinfo.Version+" · works offline · drop a folder here to open it", kit.Body, kit.Tertiary)
-	footer.TextSize = theme.TextSmall
-	body.Add(container.NewPadded(footer))
+	version := kit.NewText("PyxForge "+buildinfo.Version+" · works offline · drop a folder here to open it", kit.Body, kit.Tertiary)
+	version.TextSize = theme.TextSmall
+	body.Add(container.New(layout.NewCustomPaddedLayout(theme.Space4, 0, 0, 0), container.NewBorder(nil, nil, check, nil, container.NewHBox(layout.NewSpacer(), version))))
 	s.welcomeScroll = container.NewVScroll(container.New(&welcomeLayout{}, body))
 	return s.welcomeScroll
+}
+
+// welcomeAction is a compact action under Next steps: an icon and a name, as a ghost button.
+func welcomeAction(icon icons.Name, label string, run func()) fyne.CanvasObject {
+	b := kit.NewButtonWithIcon(label, icon, run)
+	b.Variant = kit.ButtonGhost
+	return b
+}
+
+// keyLabel is a command's key as the keymap shows it, or "" when it has none.
+func (s *Shell) keyLabel(id string) string {
+	if c, ok := s.cmds.Get(id); ok {
+		return c.Keys
+	}
+	return ""
 }
 
 func (s *Shell) refreshWelcomeRecent() {
@@ -90,7 +113,7 @@ func (s *Shell) relayoutWelcome() {
 type welcomeLayout struct{}
 
 func (*welcomeLayout) Layout(objects []fyne.CanvasObject, size fyne.Size) {
-	w := max(float32(0), min(float32(640), size.Width-2*theme.Space4))
+	w := max(float32(0), min(float32(760), size.Width-2*theme.Space6))
 	o := objects[0]
 	o.Resize(fyne.NewSize(w, o.MinSize().Height))
 	h := o.MinSize().Height

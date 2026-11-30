@@ -144,8 +144,10 @@ func TestWelcomeHistoryAndPreferenceSurviveNewShell(t *testing.T) {
 		t.Fatalf("history order/cap: %v", list)
 	}
 	// Exercise the actual checkbox rather than directly writing its preference.
-	body := s.welcome.Content.(*container.Scroll).Content.(*fyne.Container).Objects[0].(*fyne.Container)
-	check := body.Objects[5].(*widget.Check)
+	check := findCheck(s.welcome.Content.(*container.Scroll).Content, "Show this page on start-up")
+	if check == nil {
+		t.Fatal("no start-up checkbox on the Welcome page")
+	}
 	test.Tap(check)
 	if a.Preferences().BoolWithFallback(prefWelcome, true) {
 		t.Fatal("checkbox did not save")

@@ -44,3 +44,6 @@ node_modules/
 *.test.exe
 *.prof
 *.pprof
+
+# Programs built with go build in the repository root.
+/*.exe

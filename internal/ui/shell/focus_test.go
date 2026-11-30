@@ -21,6 +21,9 @@ func TestOpeningFromTheExplorerFocusesTheEditor(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+	if !s.bench.explorerOn {
+		s.ToggleExplorer() // panels start collapsed; the explorer is opened to be used
+	}
 	c := s.win.Canvas()
 	tree := s.explorer.Widget().(fyne.Focusable)
 	current := func() string { // the document in the selected tab

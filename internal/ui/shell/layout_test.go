@@ -21,6 +21,10 @@ func TestPanelsResize(t *testing.T) {
 	s := NewWithOptions(a, root, Options{State: store})
 	noToastExpiry(s)
 	s.win.Resize(fyne.NewSize(1600, 1000))
+	// Every panel area starts collapsed; shown, each has its default size.
+	s.ToggleExplorer()
+	s.ToggleDock()
+	s.ToggleInspector()
 	objs := s.content.Objects
 	width := func(i int) float32 { return objs[i].Size().Width }
 	height := func(i int) float32 { return objs[i].Size().Height }
@@ -74,5 +78,28 @@ func TestPanelsResize(t *testing.T) {
 		ro[objInspector].Size().Width != maxInspector {
 		t.Errorf("restored: explorer %v, dock %v, inspector %v", ro[objExplorer].Size().Width, ro[objDock].Size().Height,
 			ro[objInspector].Size().Width)
+	}
+}
+
+// TestPanelsStartCollapsed (Beta): a workspace with no saved layout, a QEMU project included,
+// opens with the editor alone: the left sidebar, the bottom dock and the right sidebar closed,
+// and every right-sidebar section closed. A saved layout comes back over this
+// (TestWorkspaceStateRestores).
+func TestPanelsStartCollapsed(t *testing.T) {
+	root := t.TempDir()
+	machineToml(t, root)
+	s := NewWithOptions(test.NewTempApp(t), root, Options{State: &workspace.StateStore{Dir: t.TempDir()}})
+	noToastExpiry(s)
+	if s.bench.explorerOn || s.bench.dockOn || s.bench.inspectorOn {
+		t.Errorf("panels: explorer %v, dock %v, inspector %v; want all collapsed", s.bench.explorerOn, s.bench.dockOn, s.bench.inspectorOn)
+	}
+	for _, p := range s.areas[areaRight].panels {
+		if p.open {
+			t.Errorf("the %s section starts open", p.title())
+		}
+	}
+	s.resetLayout()
+	if s.bench.explorerOn || s.bench.dockOn || s.bench.inspectorOn {
+		t.Error("Reset Layout does not return to the collapsed default")
 	}
 }
