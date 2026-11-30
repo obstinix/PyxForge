@@ -1,7 +1,8 @@
 # Accessibility
 
-What PyxForge 3.0 offers people who don't use a mouse or who use a screen reader, what it
-doesn't yet, and the alternatives. Checked on Windows 11 with PyxForge at 3.0.0-rc.3 (#49).
+What PyxForge offers people who don't use a mouse or who use a screen reader, what it doesn't
+yet, and the alternatives. Checked on Windows 11 with PyxForge at 3.0.0-rc.3 (#49); updated for
+the native editor (D16), the default glass (D26) and changeable keys (D33).
 
 ## Keyboard
 
@@ -13,25 +14,28 @@ Everything PyxForge does can be done from the keyboard.
 - **The main actions have chords**, all Ctrl+Shift, listed in the
   [keymap](architecture/KEYMAP.md): Build (Ctrl+Shift+B), Run Current File (Ctrl+Shift+F9), the
   explorer, panel and inspector toggles, Go to File (Ctrl+P), and more. The editor keeps the
-  conventional keys (Ctrl+S, Ctrl+F, Ctrl+W); every other key goes to Neovim.
+  conventional keys (Ctrl+S, Ctrl+F, Ctrl+W, Ctrl+Z). Settings › Hotkeys changes a command's
+  key within the keyboard policy (`TestHotkeyRebinding`).
 - **Dialogs**: Tab moves between fields and buttons; Enter confirms; Esc cancels, whichever
   control has focus (`TestEscClosesADialogFromAFocusedButton`), except inside Fyne's own Open and
   Save file pickers, where Esc needs the focus off their buttons.
 - **Settings** (Ctrl+Shift+,): a search field, then the list of pages (Up, Down, Enter), then
   every theme and accent card, switch, list and button on the page, each taking focus with Tab
   and operated with Space or Enter; Esc closes Settings.
-- **The editor is Neovim**, so its whole keyboard language is there.
+- **The editor** is PyxForge's own: arrows, Home and End, Page Up and Down, Shift to select,
+  Ctrl with the arrows by word, and the conventional editing keys.
 
 ## Seeing the screen
 
-- Five themes, two light and three dark, each with two accents; every text and accent colour is
-  checked against WCAG contrast ratios (`TestContrast`).
+- 24 themes, including High Contrast Dark and Light and Pure Black, with System following the
+  operating system, and an accent fitted to each theme; every text and accent colour is checked
+  against WCAG contrast ratios (`TestContrast`).
 - Settings > Appearance > Reduce motion draws the start-up screen still, and so does Windows' own "Animation effects"
   setting. It also makes glass surfaces appear at once instead of growing and fading in.
-- Liquid Glass is off by default. When it is on, lists, setting pages and message bodies sit on
-  a solid plate, and the text left on bare glass is primary, checked against the glass as drawn
-  over a busy editor in every theme (`TestGlassContrast`). Flat is the choice for the steadiest
-  contrast.
+- Glass is on by default (`TestGlassIsDefault`): code, lists, setting pages and message bodies
+  sit on a near-solid plate, and the text left on bare glass is checked against the glass as
+  drawn over a busy editor in every theme (`TestGlassContrast`). Settings › Appearance ›
+  Material › Flat makes everything opaque, the choice for the steadiest contrast.
 - The interface follows the system's scaling.
 
 ## Screen readers
@@ -53,8 +57,8 @@ What works with a screen reader today:
   serial output), `pyxforge inspect` (a binary's sections, symbols and disassembly),
   `pyxforge info`, `pyxforge doctor` (which tools are found and how to install the rest),
   `pyxforge toolchains install`, `pyxforge clean`. `pyxforge help` lists them all.
-- **Neovim in a terminal.** The editor PyxForge embeds is Neovim; run in a terminal, it works
-  with screen readers that read the console, with PyxForge's projects as they are.
+- **A terminal editor.** PyxForge's projects are plain folders with a `pyxforge.toml`; any editor
+  that works with your screen reader, run in a terminal, edits them as they are.
 - **Git** from the terminal, on the same repositories the Git tab shows.
 
 ## Reporting a problem

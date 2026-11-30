@@ -50,7 +50,7 @@ stack in narrow editor panes, and the content scrolls when space is limited.
 The existing empty editor placeholder remains available when startup Welcome is
 disabled or the Welcome tab is closed.
 
-Open File uses the existing Neovim/file-opening workflow. When an opened file
+Open File uses the existing file-opening workflow. When an opened file
 belongs to a discovered project and no workspace is active, PyxForge offers to
 open that project; standalone file editing remains available. Build explains
 when a workspace is required. Open Folder uses a single owner-modal Fyne folder
@@ -100,7 +100,7 @@ changes are intentional. Existing layout tests also exercise panel proportions.
 ## Windows build and run
 
 Use Go 1.27.4 or newer and a working MinGW-w64 C compiler on PATH, as documented
-in SETUP.md. Neovim is required for editing and terminal integration.
+in SETUP.md. Nothing else is required: the editor and the terminal are PyxForge's own (D16, D17).
 
 ```powershell
 go build -ldflags "-H=windowsgui" -o dist/PyxForge.exe ./cmd/pyxforge

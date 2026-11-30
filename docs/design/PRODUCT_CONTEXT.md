@@ -38,9 +38,9 @@ than doing it by hand with shell scripts and GDB init files (PRD §2, §8).
 ## Positioning
 
 No other tool packages QEMU, GDB with real-mode, protected-mode and long-mode awareness, and
-bare-metal build profiles as one workflow (PRD §4). PyxForge does it with a real Neovim process as
-the editor, structured instrumentation (QMP, GDB/MI, ELF) rather than scraped terminal output,
-and AI agents that work in isolated git worktrees and can only propose changes.
+bare-metal build profiles as one workflow (PRD §4). PyxForge does it with its own editor and
+terminal (D16, D17) and structured instrumentation (QMP, GDB/MI, ELF) rather than scraped
+terminal output. It has no AI agents or coding assistant (owner decision, 2026-11-25).
 
 ## Operating Context
 
@@ -50,17 +50,19 @@ and AI agents that work in isolated git worktrees and can only propose changes.
   `gdb-multiarch`.
 - Each project has a `pyxforge.toml` (build profiles, `[qemu]`, `[gdb]`), which must stay
   compatible across versions.
-- Users are Vim users or expect Vim motions; everything must be reachable from the keyboard.
+- Users expect conventional editor keys (KEYMAP.md, K2); everything must be reachable from the
+  keyboard, and keys can be changed (D33).
 
 ## Capabilities and Constraints
 
 - Core loop works fully offline. No network request at startup unless the user enabled a
   networked feature. No account, login, telemetry or online license check.
-- Real Neovim (UI protocol, Lua config, Tree-sitter, local LSP) is the editor.
+- PyxForge's own editor (`internal/ui/codeedit`, D16) with Chroma highlighting and a local LSP
+  client is the editor; there is no embedded Neovim, Lua or Tree-sitter.
 - Build profiles and presets, diagnostics from GNU, Cargo JSON, rustc text, MSVC and GNU ld,
   QEMU with QMP and snapshots, GDB/MI with registers, memory, stack and disassembly, hex and ELF
   inspection, a 512-byte boot sector map and `0xAA55` signature check, native PTY terminals,
-  local Git and worktrees, an optional agent layer.
+  local Git and worktrees, a project graph and Markdown notes.
 - Forbidden in the application: HTML, CSS, JavaScript, TypeScript, any web framework, Electron,
   Tauri, WebView, CodeMirror, Monaco, Node.js at runtime.
 - Licensed Apache-2.0. No GPL code may enter the repository.
@@ -90,7 +92,7 @@ and AI agents that work in isolated git worktrees and can only propose changes.
 
 1. Every control drives real state; a placeholder says so on screen.
 2. The core loop never depends on the network.
-3. Neovim owns text; PyxForge owns the workspace around it and the machine-level instruments.
+3. PyxForge owns the text, the workspace around it and the machine-level instruments.
 4. Structured data over scraped text: QMP, GDB/MI, porcelain git, JSON diagnostics.
 5. Density serves the work; decoration has to earn its place.
 

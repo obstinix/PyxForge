@@ -33,7 +33,7 @@ Tokens = Palette (surfaces, text, borders, states, float, status, syntax)
    │
    ├── Fyne theme adapter (internal/ui/theme/fyne.go) → every Fyne widget
    ├── PyxForge widgets: theme.Current(), re-read in Refresh on every theme change
-   ├── Editor theme (Phase 3): Syntax + Surface → Neovim highlight groups
+   ├── Editor theme (Phase 3): Syntax + Surface → the editor's token colours (internal/ui/codeedit)
    ├── Terminal theme (Phase 4): Surface.Sunken, Text, Syntax/Status → ANSI 16
    └── Diagnostics: Status colours
 ```
