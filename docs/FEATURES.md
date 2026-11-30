@@ -99,3 +99,4 @@ macOS is compile-checked on CI only: nothing has been run there, so every macOS 
 | AppImage | No | CI | CI builds it, runs it and checks its SHA-256 |
 | Update check against GitHub Releases, SHA-256 verified download | CI | CI | `internal/update` tests, against local test servers |
 | `pyxforge clean`, including the Neovim configuration release candidates left | CI | CI | `TestClean` |
+| The whole suite passes with the network cut (Phase 16): only loopback, the cut proved first | No | CI | `TestOfflineJobRunsTheWholeSuite`; CI job `Go (Ubuntu, network cut)` |
