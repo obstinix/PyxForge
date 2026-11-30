@@ -215,7 +215,9 @@ func (m *settingsModal) sourceControlPage() *settingsPage {
 			}
 		}
 	}
-	read()
+	// Git is asked when the page is shown, not when Settings is built (its search index builds
+	// every page).
+	p.onShow = read
 
 	cur := s.app.Preferences().Int(prefGitAutoFetch)
 	var labels []string
