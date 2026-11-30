@@ -28,14 +28,16 @@ import (
 // blocks, a header with the command and its actions on hover, a single summary line for a
 // collapsed block, and the command pinned at the top while its long output scrolls.
 
-// Inset is the space around the grid; Gutter is the strip left of it for block bars.
+// The space around the grid (owner review F13, Phase 10: 14 px across, 10 px down). A command
+// block's bar is drawn in the left margin, at BarX.
 const (
-	Inset  = theme.Space3
-	Gutter = 8
+	Inset  float32 = 14 // left and right
+	InsetY float32 = 10 // top and bottom
+	BarX   float32 = 4
 )
 
 // origin is where the grid's first cell is drawn.
-func origin() fyne.Position { return fyne.NewPos(Inset+Gutter, Inset) }
+func origin() fyne.Position { return fyne.NewPos(Inset, InsetY) }
 
 // row is one row on view: a line of the screen, or a collapsed block's summary.
 type row struct {
@@ -216,9 +218,12 @@ func (v *View) decorate(objs []fyne.CanvasObject, t theme.Tokens, d display, wid
 			continue
 		}
 		b := bs[bi]
-		objs = append(objs, rect(statusColour(t, b), Inset, y, 3, v.cellH))
+		objs = append(objs, rect(statusColour(t, b), BarX, y, 3, v.cellH))
 		if r.abs == b.PromptLine && i > 0 {
 			objs = append(objs, rect(t.Border.Hairline, o.X, y, gridW, 1))
+		}
+		if r.abs == b.PromptLine && r.summary < 0 {
+			objs = append(objs, v.exitChip(t, b, o.X+gridW, y)...)
 		}
 		if r.summary >= 0 {
 			tx := canvas.NewText(Summary(b), t.Text.Secondary)
@@ -232,12 +237,12 @@ func (v *View) decorate(objs []fyne.CanvasObject, t theme.Tokens, d display, wid
 		if bi := blockAt(bs, d.rows[0].abs); bi >= 0 && d.rows[0].abs > bs[bi].PromptLine {
 			b := bs[bi]
 			prompt, _ := v.screen.LineText(b.PromptLine)
-			objs = append(objs, rect(t.Surface.Raised, o.X-Gutter, o.Y, gridW+Gutter, v.cellH),
-				rect(statusColour(t, b), Inset, o.Y, 3, v.cellH))
+			objs = append(objs, rect(t.Surface.Raised, BarX, o.Y, gridW+o.X-BarX, v.cellH),
+				rect(statusColour(t, b), BarX, o.Y, 3, v.cellH))
 			tx := canvas.NewText(prompt, t.Text.Primary)
 			tx.TextSize, tx.TextStyle, tx.FontSource = v.textSize, fyne.TextStyle{Monospace: true, Bold: true}, theme.TerminalFont(true, false)
 			tx.Move(fyne.NewPos(o.X, o.Y+1))
-			objs = append(objs, tx, rect(t.Border.Strong, o.X-Gutter, o.Y+v.cellH, gridW+Gutter, 1))
+			objs = append(objs, tx, rect(t.Border.Strong, BarX, o.Y+v.cellH, gridW+o.X-BarX, 1))
 			v.sticky = b.Seq
 		} else {
 			v.sticky = 0
@@ -613,4 +618,51 @@ func (v *View) CurrentBlock() (term.Block, bool) {
 		}
 	}
 	return term.Block{}, false
+}
+
+// exitChip is a finished block's status at the end of its prompt line (owner review F13), in
+// the session rail's shapes so no accent makes two alike: a check and 0, a cross and the
+// status, a dot while it runs; then how long it took. right is where the grid ends.
+func (v *View) exitChip(t theme.Tokens, b term.Block, right, y float32) []fyne.CanvasObject {
+	col := statusColour(t, b)
+	label := FormatDuration(b.Duration())
+	glyph := icons.Circle
+	switch {
+	case b.Running:
+		glyph = ""
+	case b.Exit == 0:
+		glyph, label = icons.Check, "0 · "+label
+	case b.Exit > 0:
+		glyph, label = icons.X, strconv.Itoa(b.Exit)+" · "+label
+	default:
+		return nil // the shell gave no status
+	}
+	tx := canvas.NewText(label, t.Text.Secondary)
+	tx.TextSize = theme.TextSmall
+	ts := tx.MinSize()
+	g := float32(10)
+	h := min(v.cellH-2, ts.Height+2)
+	w := theme.Space1 + g + theme.Space1 + ts.Width + theme.Space2
+	x := right - w
+	top := y + (v.cellH-h)/2
+	plate := canvas.NewRectangle(t.Surface.Raised)
+	plate.CornerRadius = h / 2
+	plate.StrokeColor, plate.StrokeWidth = withAlpha(col, 0.5), 1
+	plate.Move(fyne.NewPos(x, top))
+	plate.Resize(fyne.NewSize(w, h))
+	out := []fyne.CanvasObject{plate}
+	gx, gy := x+theme.Space1, top+(h-g)/2
+	if glyph == "" {
+		dot := canvas.NewCircle(col)
+		dot.Move(fyne.NewPos(gx+2, gy+2))
+		dot.Resize(fyne.NewSize(g-4, g-4))
+		out = append(out, dot)
+	} else {
+		img := canvas.NewImageFromResource(icons.Get(glyph, col))
+		img.Move(fyne.NewPos(gx, gy))
+		img.Resize(fyne.NewSize(g, g))
+		out = append(out, img)
+	}
+	tx.Move(fyne.NewPos(gx+g+theme.Space1, top+(h-ts.Height)/2))
+	return append(out, tx)
 }

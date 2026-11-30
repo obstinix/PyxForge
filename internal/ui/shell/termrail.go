@@ -192,7 +192,7 @@ func statusDot(t theme.Tokens, ts *termSession) color.NRGBA {
 
 func (row *railRow) CreateRenderer() fyne.WidgetRenderer {
 	rr := &railRowRenderer{row: row, bg: canvas.NewRectangle(color.Transparent), dot: canvas.NewCircle(color.Transparent),
-		icon: kit.NewIcon(row.ts.kind.icon(), kit.Secondary), name: kit.NewText("", kit.Body, kit.Secondary),
+		icon: kit.NewIcon(row.r.t.sessionIcon(row.ts), kit.Secondary), name: kit.NewText("", kit.Body, kit.Secondary),
 		state: kit.NewText("", kit.Label, kit.Tertiary), mark: canvas.NewRectangle(color.Transparent),
 		glyph: kit.NewIcon(icons.Check, kit.Secondary)}
 	rr.Refresh()
@@ -214,18 +214,19 @@ func (rr *railRowRenderer) Refresh() {
 	t := theme.Current()
 	row := rr.row
 	shown, active := row.shown()
-	rr.bg.FillColor = color.Transparent
+	// A pill (owner review F13): the active session's in the accent's tint, another on view
+	// outlined, the rest a faint wash that deepens under the pointer.
+	rr.bg.FillColor, rr.bg.StrokeColor, rr.bg.StrokeWidth = t.State.Hover, color.Transparent, 0
 	switch {
 	case active:
-		rr.bg.FillColor = t.State.Selected
+		rr.bg.FillColor = t.Accent.Muted
 	case row.hovered:
-		rr.bg.FillColor = t.State.Hover
+		rr.bg.FillColor = t.State.Pressed
 	}
-	rr.bg.CornerRadius = theme.RadiusControl
+	if shown && !active {
+		rr.bg.StrokeColor, rr.bg.StrokeWidth = t.Border.Strong, 1
+	}
 	rr.mark.FillColor = color.Transparent
-	if shown {
-		rr.mark.FillColor = t.Accent.Primary
-	}
 	c := statusDot(t, row.ts)
 	shape := statusShape(row.ts)
 	rr.dot.FillColor, rr.dot.StrokeColor, rr.dot.StrokeWidth = c, color.Transparent, 0
@@ -248,7 +249,7 @@ func (rr *railRowRenderer) Refresh() {
 	}
 	rr.icon.Role = role
 	rr.name.Role = role
-	rr.name.SetText(row.ts.name)
+	rr.name.SetText(row.r.t.sessionTitle(row.ts))
 	rr.state.SetText("")
 	if row.ts.done {
 		rr.state.SetText(sessionState(row.ts))
@@ -261,8 +262,9 @@ func (rr *railRowRenderer) Refresh() {
 }
 
 func (rr *railRowRenderer) Layout(s fyne.Size) {
-	rr.bg.Move(fyne.NewPos(0, 2))
-	rr.bg.Resize(fyne.NewSize(s.Width, s.Height-4))
+	rr.bg.Move(fyne.NewPos(0, 3))
+	rr.bg.Resize(fyne.NewSize(s.Width, s.Height-6))
+	rr.bg.CornerRadius = (s.Height - 6) / 2
 	rr.mark.Move(fyne.NewPos(0, 10))
 	rr.mark.Resize(fyne.NewSize(2, s.Height-20))
 	is := theme.IconSize

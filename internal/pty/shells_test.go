@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"sync"
 	"testing"
 )
 
@@ -93,5 +94,53 @@ func TestShellsOnThisMachine(t *testing.T) {
 		if _, err := os.Stat(got[0].Argv[0]); err != nil {
 			t.Errorf("%v: %v", got[0], err)
 		}
+	}
+}
+
+// TestWSLProfiles (owner review F13): each installed WSL distribution is a profile of its own,
+// read from wsl.exe's UTF-16 list (Docker's own left out); profiles are told apart by ID, not
+// by program, since all of WSL's run wsl.exe; every profile starts with 256-colour variables,
+// and WSL's pass them through.
+func TestWSLProfiles(t *testing.T) {
+	utf16le := func(s string) []byte {
+		b := []byte{0xff, 0xfe}
+		for _, r := range s {
+			b = append(b, byte(r), byte(r>>8))
+		}
+		return b
+	}
+	if got := parseDistros(utf16le("Ubuntu-24.04\r\ndocker-desktop\r\nDebian\r\n")); len(got) != 2 || got[0] != "Ubuntu-24.04" || got[1] != "Debian" {
+		t.Errorf("UTF-16 list read as %q", got)
+	}
+	if got := parseDistros([]byte("Arch\nUbuntu\n")); len(got) != 2 {
+		t.Errorf("plain list read as %q", got)
+	}
+
+	fakeMachine(t, map[string]string{"powershell": `C:\ps.exe`, "wsl": `C:\Windows\System32\wsl.exe`}, map[string]string{"COMSPEC": `C:\cmd.exe`})
+	ol, od := listDistros, distros
+	t.Cleanup(func() { listDistros, distros, distrosOnce = ol, od, sync.Once{} })
+	distrosOnce = sync.Once{}
+	listDistros = func(string) ([]byte, error) { return utf16le("Ubuntu\r\nDebian\r\n"), nil }
+	shells := windowsShells()
+	if got := names(shells); len(got) != 4 || got[2] != "Ubuntu (WSL)" || got[3] != "Debian (WSL)" {
+		t.Fatalf("profiles: %q", got)
+	}
+	deb := ShellFor("wsl:Debian", shells)
+	if deb.Name != "Debian (WSL)" || len(deb.Argv) != 3 || deb.Argv[2] != "Debian" {
+		t.Errorf("wsl:Debian chose %+v", deb)
+	}
+	if ShellFor(`C:\ps.exe`, shells).Name != "Windows PowerShell" {
+		t.Error("a saved program no longer finds its profile")
+	}
+	has := func(env []string, kv string) bool {
+		for _, e := range env {
+			if e == kv {
+				return true
+			}
+		}
+		return false
+	}
+	if !has(deb.Env, "COLORTERM=truecolor") || !has(deb.Env, "WSLENV=TERM/u:COLORTERM/u") || !has(shells[0].Env, "TERM=xterm-256color") {
+		t.Errorf("profile environments: %v / %v", deb.Env, shells[0].Env)
 	}
 }

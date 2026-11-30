@@ -96,6 +96,13 @@ func (s *Shell) SetLowPoly(on bool) {
 	s.backdrop.setDrift(on && p.Bool(prefAmbienceDrift))
 }
 
+// SetAmbience chooses the low-poly background's preset and saves it, as Settings does.
+func (s *Shell) SetAmbience(id string) {
+	s.app.Preferences().SetString(prefAmbience, id)
+	s.app.Preferences().SetString(prefAmbienceImage, "")
+	s.backdrop.redraw()
+}
+
 // BackdropDrawn says the glass's backdrop is up to date: drawn for the window's size and the
 // current theme, or not needed. The snapshot tool waits for it before a capture.
 func (s *Shell) BackdropDrawn() bool {

@@ -189,6 +189,7 @@ func (s *Shell) registerCommands() {
 	add("notes.backlinks", "Notes", "Show Backlinks", nil, s.ShowBacklinks)
 	add("view.localGraph", "View", "Show Local Graph", nil, s.ShowLocalGraph)
 	add("terminal.new", "Terminal", "New Terminal", chord(fyne.KeyBackTick), showTerm(s.term.newSession))
+	add("terminal.toggle", "Terminal", "Show or Hide Terminal", ctrl(fyne.KeyBackTick), s.toggleTerminal)
 	add("terminal.switch", "Terminal", "Switch Terminal…", nil, s.term.chooseSession)
 	add("terminal.next", "Terminal", "Next Terminal", chord(fyne.KeyRightBracket), showTerm(func() { s.term.cycle(1) }))
 	add("terminal.previous", "Terminal", "Previous Terminal", chord(fyne.KeyLeftBracket), showTerm(func() { s.term.cycle(-1) }))

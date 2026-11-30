@@ -53,7 +53,7 @@ func TestBlockBars(t *testing.T) {
 	tk := theme.Current()
 	seen := map[string]bool{}
 	for _, r := range rects(v) {
-		if r.Position().X == Inset && r.Size().Width == 3 {
+		if r.Position().X == BarX && r.Size().Width == 3 {
 			switch r.FillColor {
 			case tk.Status.Success:
 				seen["ok"] = true
@@ -70,7 +70,7 @@ func TestBlockBars(t *testing.T) {
 	v.BlocksOn = false
 	v.Refresh()
 	for _, r := range rects(v) {
-		if r.Position().X == Inset && r.Size().Width == 3 {
+		if r.Position().X == BarX && r.Size().Width == 3 {
 			t.Fatal("a bar is drawn with blocks off")
 		}
 	}

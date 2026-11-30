@@ -345,7 +345,11 @@ func (s *Screen) scrollUp(n int) {
 		for i := range n {
 			s.history = append(s.history, s.lines[i])
 		}
-		s.trimHistory()
+		// Trimmed in chunks, not every line: dropping the oldest line copied the whole history,
+		// which made yes | head -n 2000000 take a minute and a half (owner review F13).
+		if len(s.history) > s.maxHistory+s.maxHistory/8 {
+			s.trimHistory()
+		}
 	}
 	copy(s.lines[s.top:], s.lines[s.top+n:s.bot+1])
 	for i := s.bot - n + 1; i <= s.bot; i++ {
@@ -365,6 +369,8 @@ func (s *Screen) scrollDown(n int) {
 	}
 }
 
+// trimHistory drops the oldest lines past maxHistory. While output scrolls it runs once the
+// history is an eighth over, so the history may hold up to that much more for a while.
 func (s *Screen) trimHistory() {
 	if over := len(s.history) - s.maxHistory; over > 0 {
 		s.history = append(s.history[:0:0], s.history[over:]...)
