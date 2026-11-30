@@ -1,14 +1,59 @@
 # Changelog
 
-PyxForge 3.0 is a native rewrite (Go, Fyne and an embedded Neovim) of the 2.x desktop app and VS
-Code extension, which stay under `legacy/` until the 3.0 release. Versions follow
-[Semantic Versioning](https://semver.org/); pre-releases are tagged `v3.0.0-rc.N`.
+PyxForge 3 is a native rewrite in Go and Fyne of the 2.x desktop app and VS Code extension (in
+git history up to `fd193a2`). Its editor and terminal are its own; early 3.0 builds embedded
+Neovim, which was removed (D16, D17). Versions follow [Semantic Versioning](https://semver.org/);
+pre-releases are tagged `vX.Y.Z-rc.N`.
 
-## Unreleased (3.1.0-dev)
+## 3.1.0-rc.1 (2026-12-01)
 
-Work toward 3.1 (the identity prompt: decisions D21–D25). Not released.
+The first release built from the native architecture: everything since 3.0.0-rc.2, including the
+never-tagged 3.0.0-rc.3 below. A release candidate: the programs are not code-signed yet (#33),
+so Windows SmartScreen warns on first run.
 
-### New
+### New since the 3.1 identity work
+
+- **Neutral frosted glass by default** (D26): the dock, header and tab rows show the desktop
+  through them, blurred and never tinted; the sidebars are inset glass cards with their own Hide
+  button; every menu, the palette, Settings and dialogs float on the same material. Flat makes
+  everything opaque. An optional low-poly background, off by default.
+- **A workbench you arrange**: a ribbon whose entries open any panel and put it away on a second
+  click, panels movable between the left and right sidebars and the bottom dock, named layouts,
+  Search, Outline, Bookmarks, Breakpoints, Watch and a paged hex view.
+- **24 themes** with System mode, contrast checked in CI for every theme and accent; accents
+  fitted to each theme, or a colour of your own; Inter, Geist and JetBrains Mono.
+- **Terminal skin**: an inset grid, cursor shapes and blink, exit chips, WSL and Git Bash
+  profiles; 50 MB of output in about three seconds without the window stalling.
+- **Graph symbols** (D32): functions and labels as nodes, calls between files, and a linker
+  script's includes, inputs, objects and entry.
+- **Change any command's key** (D33) in Settings › Hotkeys, within the keyboard policy.
+- **Settings › Machine and Source Control** (D34): QEMU's accelerator (Windows Hypervisor
+  Platform or KVM) and window for every project; your Git name, email and first branch in Git's
+  own settings; fetch in the background.
+- **The setup wizard installs what is missing**: managed toolchains by a pinned, checked
+  download, other tools by their own installer (winget, npm, `go install`, rustup, cargo, pip,
+  apt-get) in a terminal tab.
+- **Notifications**: routine ones in the status bar, warnings and errors as toasts, repeats
+  counted, a history behind the bell.
+- **Launch in about 1.4 s** (warm): the window is built while the start-up screen holds still.
+- **Microsoft Store packaging** (`tools/msixpkg`, `packaging/msix`): an MSIX of the same files as
+  the installer; a copy installed from the Store leaves updates to the Store.
+
+### Fixed since the 3.1 identity work
+
+- Menus opened from some titles were opaque while others were glass; the ribbon's Debug entries
+  seemed to do nothing; the setup wizard only listed commands.
+- The right sidebar's sections overlapped their headers; notifications showed a dark band.
+- Three timing tests failed on CI's race runners; the graph's first background was filled pixel by
+  pixel on the UI thread; a zsh on a runner with group-writable function folders waited on
+  compinit's question.
+
+### Tests and CI
+
+- The whole suite runs in CI with the network cut (Phase 16): no test or feature needs the
+  internet.
+
+### New in the 3.1 identity work
 
 - **Controls in the Obsidian manner** (`internal/ui/kit`): Button (Default, CTA, Ghost, Danger,
   Icon), Switch, SettingRow and SettingGroup, SearchField, NavList, Dropdown and Slider, each
@@ -20,7 +65,7 @@ Work toward 3.1 (the identity prompt: decisions D21–D25). Not released.
 - **Terminal > Shell**: choose PowerShell 7, Windows PowerShell, the Command Prompt or Git Bash
   (on Linux, `$SHELL` or another installed shell). On Windows new terminals now start PowerShell
   when it is installed, instead of the Command Prompt.
-- **Liquid Glass** (Settings > Appearance > Material, off by default): the palette, Settings,
+- **Liquid Glass** (Settings > Appearance > Material; on by default since D26): the palette, Settings,
   notifications, tooltips and completion boxes float as blurred, tinted glass with a lit edge.
   Lists and descriptions stay on a solid plate so they read as on Flat. Blur strength Subtle,
   Normal or Strong, with a live preview; Reduce Motion turns off its opening motion.
@@ -48,13 +93,13 @@ Work toward 3.1 (the identity prompt: decisions D21–D25). Not released.
 - **Help works offline**: the keymap, feature list, install guide, accessibility notes and this
   changelog ship with PyxForge, and Help > Documentation… opens them in the editor.
 
-### Fixed
+### Fixed in the 3.1 identity work
 
 - The About dialog described the editor as an embedded Neovim, which was removed.
 - Two racy tests and a stale clean-Ubuntu check had kept CI red since `de4b45b`; paths spelled
   with Windows 8.3 short names now match their long spelling (Show Changes, Find References).
 
-## Unreleased (3.0.0-rc.3)
+## 3.0.0-rc.3 (never tagged; in 3.1.0-rc.1)
 
 Since 3.0.0-rc.2: the Windows x64 installer, the portable archive and the programs on their own,
 each with SHA-256 sums, signed build provenance and an SPDX SBOM, each installed and used in a
