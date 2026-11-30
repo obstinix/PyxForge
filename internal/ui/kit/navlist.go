@@ -54,6 +54,14 @@ func (l *NavList) Mark(id string) {
 	l.Refresh()
 }
 
+// Marked is the ID of the item shown as selected, or "".
+func (l *NavList) Marked() string {
+	if l.selected < 0 || l.selected >= len(l.Items) {
+		return ""
+	}
+	return l.Items[l.selected].ID
+}
+
 // MouseIn implements desktop.Hoverable.
 func (l *NavList) MouseIn(e *desktop.MouseEvent) { l.MouseMoved(e) }
 

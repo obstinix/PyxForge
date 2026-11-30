@@ -80,7 +80,8 @@ type Shell struct {
 	tips        *kit.Tooltips   // icon buttons' tooltips
 	emptyNote   *widget.Label   // the editor's empty state's note, which wraps
 	emptyTitle  *kit.Text       // its "No file open"
-	openMenu    *widget.PopUp   // the menu showing, if one is
+	openMenu    *menuPop        // the menu showing, if one is
+	ribbonLast  string          // the panel the ribbon last brought into view
 	// The project graph (graphhost.go), the Graph view's settings and its saved views.
 	graphs          *graphHost
 	forge           *notesHost // Forge Notes (noteshost.go)
@@ -101,6 +102,7 @@ type Shell struct {
 	doctor      *doctor                                                             // the Doctor dialog last opened
 	setup       *setupWizard                                                        // the setup wizard, while it is open
 	deps        *depsDialog                                                         // the Dependency Manager, while it is open
+	cmdInstalls map[string]*termSession                                             // the setup wizard's installs running in the terminal, by tool
 	depInstalls map[string]*depInstall                                              // toolchain installs in progress, by package
 	updates     *updater                                                            // Check for Updates, while it is open
 	// startInstaller starts a downloaded update's installer; nil means os/exec. Tests replace it.
@@ -595,10 +597,12 @@ func (s *Shell) build() *fyne.Container {
 	// The sizes are kept at least at each minimum: 0 means "the default", not "as small as can be".
 	objs[objExplorerRule] = sash(true, func(d float32) { s.bench.explorerW = max(minExplorer, s.bench.laidExplorer+d) },
 		func() { s.bench.explorerW = 0 })
+	objs[objExplorerRule].(*kit.Sash).Quiet = true // the sidebars are cards: no rule fences them
 	objs[objDockRule] = sash(false, func(d float32) { s.bench.dockH = max(minDock, s.bench.laidDock-d) },
 		func() { s.bench.dockH = 0 })
 	objs[objInspectorRule] = sash(true, func(d float32) { s.bench.inspectorW = max(minInspector, s.bench.laidIns-d) },
 		func() { s.bench.inspectorW = 0 })
+	objs[objInspectorRule].(*kit.Sash).Quiet = true
 	objs[objStatusRule] = kit.NewRule(false)
 	objs[objStatus] = s.buildStatus()
 	s.tips = kit.NewTooltips()

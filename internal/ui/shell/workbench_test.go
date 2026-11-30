@@ -28,12 +28,18 @@ func TestRibbonHasNoDeadEntries(t *testing.T) {
 	for _, e := range entries {
 		switch {
 		case e.panel != "":
-			if s.panelShown(e.panel) && s.panels[e.panel].where.id == areaLeft {
-				s.ToggleExplorer() // a second click would hide it: start hidden
+			if s.panelShown(e.panel) {
+				s.ribbonPick(e.id) // a click on a panel in view puts it away
+				if s.panelShown(e.panel) {
+					t.Errorf("ribbon %q did not put the %s panel away", e.label, e.panel)
+				}
 			}
 			s.ribbonPick(e.id)
 			if !s.panelShown(e.panel) {
 				t.Errorf("ribbon %q did not show the %s panel", e.label, e.panel)
+			}
+			if got := s.ribbonTop.Marked(); got != e.id && s.ribbonFoot.Marked() != e.id {
+				t.Errorf("ribbon %q is not marked once its panel shows (marked %q)", e.label, got)
 			}
 			if c := s.panels[e.panel].item.Content; c == nil {
 				t.Errorf("ribbon %q shows a panel with nothing in it", e.label)

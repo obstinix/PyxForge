@@ -84,9 +84,10 @@ func medallion(o fyne.CanvasObject) *kit.Facet {
 	return nil
 }
 
-// sidePanel is the inspector's frame. Docked, it is a flush surface with a leading hairline;
-// below DockBreakpoint it floats over the editor (Section 11.6). One widget, two
-// appearances, so nothing is re-parented when the window is resized.
+// sidePanel is the inspector's frame. Its surface is the card inside it (sideCard), docked at the
+// window's right or, below DockBreakpoint, floating over the editor (Section 11.6); the card's
+// own shadow sets it apart there. One widget, so nothing is re-parented when the window is
+// resized.
 type sidePanel struct {
 	widget.BaseWidget
 	content  fyne.CanvasObject
@@ -100,53 +101,8 @@ func newSidePanel(content fyne.CanvasObject) *sidePanel {
 }
 
 func (p *sidePanel) CreateRenderer() fyne.WidgetRenderer {
-	r := &sidePanelRenderer{p: p, body: canvas.NewRectangle(nil), edge: canvas.NewRectangle(nil)}
-	r.Refresh()
-	return r
+	return widget.NewSimpleRenderer(p.content)
 }
-
-type sidePanelRenderer struct {
-	p          *sidePanel
-	body, edge *canvas.Rectangle
-}
-
-func (r *sidePanelRenderer) Refresh() {
-	t := theme.Current()
-	if r.p.floating {
-		kit.StyleFloat(r.body)
-		r.edge.FillColor = color.Transparent
-	} else {
-		// Docked, it is a pane of the frame like the explorer, with a hairline on its edge.
-		r.body.FillColor, r.body.StrokeColor, r.body.StrokeWidth = theme.Pane(t.Surface.Base), color.Transparent, 0
-		r.body.CornerRadius = 0
-		r.body.Shadow = canvas.Shadow{}
-		r.edge.FillColor = t.Border.Hairline
-	}
-	r.body.Refresh()
-	r.edge.Refresh()
-	r.p.content.Refresh()
-}
-
-func (r *sidePanelRenderer) Layout(s fyne.Size) {
-	r.body.Resize(s)
-	if r.p.floating {
-		// Content inset inside the rim.
-		r.p.content.Move(fyne.NewPos(theme.Space1, theme.Space1))
-		r.p.content.Resize(fyne.NewSize(s.Width-2*theme.Space1, s.Height-2*theme.Space1))
-		return
-	}
-	// Docked: a hairline on the leading edge, content flush beside it.
-	r.edge.Move(fyne.NewPos(0, 0))
-	r.edge.Resize(fyne.NewSize(1, s.Height))
-	r.p.content.Move(fyne.NewPos(1, 0))
-	r.p.content.Resize(fyne.NewSize(s.Width-1, s.Height))
-}
-
-func (r *sidePanelRenderer) MinSize() fyne.Size { return r.p.content.MinSize() }
-func (r *sidePanelRenderer) Objects() []fyne.CanvasObject {
-	return []fyne.CanvasObject{r.body, r.p.content, r.edge}
-}
-func (r *sidePanelRenderer) Destroy() {}
 
 // statusItem is a compact status-bar fact. It is not interactive; statusAction is.
 type statusItem struct {

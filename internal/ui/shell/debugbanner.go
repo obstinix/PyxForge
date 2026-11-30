@@ -20,8 +20,9 @@ func (s *Shell) newDebugBanner() *fyne.Container {
 	title := kit.NewText("No debug session", kit.Strong, kit.Secondary)
 	start := kit.NewButton("Debug in QEMU", func() { s.mach.start(true) })
 	start.Variant = kit.ButtonCTA
-	row := container.New(layout.NewCustomPaddedLayout(theme.Space2, theme.Space2, theme.Space3, theme.Space3),
-		container.NewBorder(nil, nil, container.NewHBox(kit.NewIcon(icons.Bug, kit.Secondary), title), start))
+	// The words above the button: side by side they do not fit the sidebar at its least width.
+	row := container.New(layout.NewCustomPaddedLayout(theme.Space2, theme.Space2, theme.Space2, theme.Space2),
+		container.NewVBox(container.NewHBox(kit.NewIcon(icons.Bug, kit.Secondary), title), start))
 	b := container.NewVBox(row, kit.NewRule(false))
 	b.Hide()
 	return b
