@@ -7,6 +7,35 @@ says what would make it worth revisiting. Earlier decisions (D1–D15, answered 
 [ADR 0007](architecture/0007-agents.md) (agents); the 2.x records are in [`archive/2.x/adr/`](archive/2.x/adr/).
 Where things stand is in [`PROJECT_STATE.md`](PROJECT_STATE.md).
 
+## D32 — Symbol nodes and linker-script links in the project graph
+
+- **Date:** 2026-11-30. **Status:** Done (Phase 12, the roadmap's "Planned later": graph symbol
+  nodes and linker-script links).
+- **Problem.** The graph showed which files include or import which, but not what a systems
+  project most needs to see: which function lives where and who calls it across files, and how
+  the linker script ties the image together from the objects.
+- **Options.** (a) Symbols from a language server, as D23 left open. (b) The Outline's static
+  scanner. (c) Parse object files or the ELF.
+- **Selected.** (b), with linker scripts read as text.
+  - **Symbols.** The Outline's scanner moves to `internal/outline`, shared by the Outline panel and
+    the graph. With the Graph view's Symbols switch on (off by default), each code file's
+    definitions are nodes joined to it ("defines"); a C call (`name(`) or an assembly `call` or
+    jump to a name defined in exactly one other file joins the caller to it ("calls"). A name
+    defined in more than one file links nowhere. At most 300 symbols a file and 50,000 in all.
+    The graph is built with symbols only while they are shown, and built again, on a worker, when
+    files change under it.
+  - **Linker scripts** (`.ld`, `.lds`): `INCLUDE`, `INPUT` and `GROUP` link to the files they
+    name; an object in an input-section description (`*boot.o(.text)`, `KEEP(*crt0.o(.init))`)
+    links to the one source with its stem (`boot.asm`, `crt0.s`), or the one beside the script;
+    `ENTRY(sym)` links to the symbol when symbols are on. Comments are skipped; an object with no
+    single source is listed as unresolved, never guessed; libraries (`-l…`) are not the project's.
+- **Trade-offs.** Static and best effort: a C call through a function pointer, a macro or a name
+  defined twice links nowhere; a language server would know more, and a project without one
+  still gets these. A rebuild with symbols costs about 50 ms more on this repository (753 files,
+  4,008 symbols).
+- **Revisit when** a language server's workspace symbols are worth asking for, or object files'
+  symbol tables are.
+
 ## D31 — The terminal's skin, profiles and output pace
 
 - **Date:** 2026-11-30. **Status:** Done (Phase 10, owner review F13).

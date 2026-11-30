@@ -22,6 +22,9 @@ type env struct {
 	byBase   map[string][]string // lower-case base name -> files
 	goDocs   map[string]string   // Go package folder -> the file that represents it
 	goLister map[string][]string
+	// symbols are the symbol nodes by name (Options.Symbols), for a linker script's ENTRY.
+	symbols   map[string][]string
+	symbolsOn bool
 }
 
 func newEnv(g *Graph, o Options) *env {
@@ -118,6 +121,8 @@ func (e *env) resolve(from string, r ref) (string, bool) {
 		}
 	case "go":
 		return e.resolveGo(r.ref)
+	case "ld":
+		return e.resolveLD(from, r)
 	case "rust":
 		return e.resolveRust(from, r)
 	case "python":
@@ -414,6 +419,9 @@ func (e *env) ours(r ref) bool {
 		return false
 	case "python":
 		return r.kind == "import" && strings.HasPrefix(r.ref, ".")
+	case "ld":
+		// An entry names a symbol, not a file: missing only when symbols are on to find it.
+		return r.kind != "entry" || e.symbolsOn
 	}
 	return true
 }

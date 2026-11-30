@@ -23,7 +23,7 @@ type Kind int
 const (
 	File   Kind = iota
 	Note        // a Markdown file: Forge Notes (D25) are these
-	Symbol      // a symbol from a language server (optional; off by default)
+	Symbol      // a definition in a code file (Options.Symbols; off by default)
 	Folder      // a folder's files collapsed into one node (Collapse)
 )
 
@@ -43,13 +43,16 @@ func (n Node) Name() string {
 	if n.Kind == Folder {
 		return path.Base(n.Dir) + "/ (" + strconv.Itoa(n.Size) + ")"
 	}
+	if n.Kind == Symbol {
+		return n.ID[strings.LastIndex(n.ID, "#")+1:]
+	}
 	return n.ID[strings.LastIndex(n.ID, "/")+1:]
 }
 
 // Edge is a link from one node to another, by index into Nodes.
 type Edge struct {
 	From, To int
-	Kind     string // "include", "import", "mod", "link", "wikilink"
+	Kind     string // "include", "import", "mod", "link", "wikilink"; "defines", "calls"; a linker script's "input", "object", "entry"
 }
 
 // Unresolved is a reference a parser found but could not tie to a file in the project.
@@ -68,6 +71,7 @@ type Graph struct {
 
 	index map[string]int
 	out   map[int][]Edge // edges by source, for incremental updates
+	opts  Options
 	env   *env
 	mu    sync.Mutex
 }
@@ -79,6 +83,9 @@ type Options struct {
 	IncludeDirs []string
 	// MaxFiles bounds the walk; 0 means 20,000.
 	MaxFiles int
+	// Symbols adds each code file's definitions as nodes, with the calls between files
+	// (Phase 12, symbols.go). Off by default: a project has many more symbols than files.
+	Symbols bool
 }
 
 // Skipped folders: version control, dependencies and build output.
@@ -120,8 +127,15 @@ func Build(root string, o Options) (*Graph, error) {
 		return nil, err
 	}
 	g.env = newEnv(g, o)
+	g.opts = o
+	if o.Symbols {
+		g.addSymbols()
+	}
 	for i := range g.Nodes {
 		g.parse(i)
+	}
+	if o.Symbols {
+		g.symbolEdges()
 	}
 	g.finish()
 	return g, nil
@@ -158,6 +172,9 @@ func (g *Graph) Index(id string) (int, bool) {
 // parse reads node i's references and records its edges.
 func (g *Graph) parse(i int) {
 	n := &g.Nodes[i]
+	if n.Kind == Symbol {
+		return // a definition in its file: its edges are the file's (symbolEdges)
+	}
 	parser := parserFor(n.Ext)
 	if parser == nil {
 		g.out[i] = nil
@@ -219,7 +236,13 @@ func (g *Graph) finish() {
 // Update re-reads the files that changed (absolute paths, as the explorer's watcher reports
 // them): new files become nodes, deleted ones go with their edges, and only changed files are
 // parsed again. It reports whether the graph changed.
+//
+// A graph with symbols is not updated in place (a file's symbols would go stale with it): it
+// reports no change, and its owner builds it again (HasSymbols).
 func (g *Graph) Update(paths []string) bool {
+	if g.opts.Symbols {
+		return false
+	}
 	g.mu.Lock()
 	defer g.mu.Unlock()
 	changed := false
@@ -494,3 +517,6 @@ func max0(a, b int) int {
 	}
 	return b
 }
+
+// HasSymbols says the graph was built with symbol nodes (Options.Symbols).
+func (g *Graph) HasSymbols() bool { return g.opts.Symbols }

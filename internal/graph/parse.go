@@ -30,6 +30,8 @@ func parserFor(ext string) func(string) []ref {
 		return parseJS
 	case "md", "markdown":
 		return parseMarkdown
+	case "ld", "lds":
+		return parseLD
 	}
 	return nil
 }

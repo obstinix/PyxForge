@@ -354,3 +354,68 @@ func BenchmarkBuildRepository(b *testing.B) {
 		}
 	}
 }
+
+// TestLinkerScript (Phase 12): a linker script links to the script it includes, to the sources
+// of the objects its sections and INPUT name (*boot.o is boot.asm), never through a comment; an
+// object with no source is unresolved; ENTRY is not, while symbols are off.
+func TestLinkerScript(t *testing.T) {
+	g, err := Build(filepath.Join("testdata", "ld"), Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := map[string]bool{}
+	for _, e := range g.Edges {
+		if g.Nodes[e.From].ID == "linker.ld" {
+			got[e.Kind+" "+g.Nodes[e.To].ID] = true
+		}
+	}
+	for _, want := range []string{"include memory.ld", "object boot.asm", "object crt0.s", "object kernel.c", "object extra.c"} {
+		if !got[want] {
+			t.Errorf("no link %q; have %v", want, got)
+		}
+	}
+	var unresolved []string
+	for _, u := range g.Unresolved {
+		if u.From == "linker.ld" {
+			unresolved = append(unresolved, u.Ref)
+		}
+	}
+	if len(unresolved) != 1 || unresolved[0] != "missing.o" {
+		t.Errorf("unresolved %v, want missing.o alone (old.o is in a comment; ENTRY needs symbols)", unresolved)
+	}
+}
+
+// TestSymbols (Phase 12): with Options.Symbols each code file's definitions are nodes it
+// defines; a call or jump to a function or label in another file links the caller to it, a call
+// within the file does not; ENTRY(_start) links the script to boot.asm's _start; a node's name
+// is the symbol's.
+func TestSymbols(t *testing.T) {
+	g, err := Build(filepath.Join("testdata", "ld"), Options{Symbols: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !g.HasSymbols() {
+		t.Fatal("HasSymbols is false")
+	}
+	edges := map[string]bool{}
+	for _, e := range g.Edges {
+		edges[g.Nodes[e.From].ID+" "+e.Kind+" "+g.Nodes[e.To].ID] = true
+	}
+	for _, want := range []string{
+		"kernel.c defines kernel.c#kmain", "kernel.c defines kernel.c#helper", "boot.asm defines boot.asm#_start",
+		"boot.asm calls kernel.c#kmain", "lib.c calls kernel.c#kmain", "linker.ld entry boot.asm#_start",
+	} {
+		if !edges[want] {
+			t.Errorf("no edge %q", want)
+		}
+	}
+	if edges["kernel.c calls kernel.c#helper"] {
+		t.Error("a call within a file links the file to its own symbol")
+	}
+	if i, ok := g.Index("kernel.c#kmain"); !ok || g.Nodes[i].Kind != Symbol || g.Nodes[i].Name() != "kmain" {
+		t.Errorf("kmain's node: %v", g.Nodes[i])
+	}
+	if g.Update([]string{filepath.Join(g.Root, "kernel.c")}) {
+		t.Error("a graph with symbols was updated in place")
+	}
+}

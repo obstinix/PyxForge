@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"path/filepath"
 	"slices"
+	"time"
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/container"
@@ -39,6 +40,8 @@ type graphHost struct {
 	localDepth *kit.Slider
 	localNote  *kit.Text
 	localFor   string // the file the Local Graph shows
+
+	rebuildTimer *time.Timer // a graph with symbols is built again a moment after files change
 }
 
 // graphSeed fixes the layout's start, so the same project lays out the same way.
@@ -67,6 +70,7 @@ func (h *graphHost) withGraph(f func()) {
 	}
 	h.building = true
 	root := h.s.root
+	symbols := h.s.graphSettings().Symbols // symbol nodes only while the Graph shows them (Phase 12)
 	var include []string
 	if cfg, err := config.Load(root); err == nil {
 		include = graph.IncludeDirs(cfg)
@@ -78,7 +82,7 @@ func (h *graphHost) withGraph(f func()) {
 				h.s.dispatch(func() { h.building, h.waiting = false, nil })
 			}
 		}()
-		g, err := graph.Build(root, graph.Options{IncludeDirs: include})
+		g, err := graph.Build(root, graph.Options{IncludeDirs: include, Symbols: symbols})
 		built = true
 		h.s.dispatch(func() {
 			h.building = false
@@ -97,8 +101,16 @@ func (h *graphHost) withGraph(f func()) {
 	})
 }
 
-// filesChanged is the explorer's watcher reporting changes: the graph re-reads those files.
+// filesChanged is the explorer's watcher reporting changes: the graph re-reads those files. A
+// graph with symbols is built again instead, on a worker, once the changes settle.
 func (h *graphHost) filesChanged(paths []string) {
+	if h != nil && h.g != nil && h.g.HasSymbols() {
+		if h.rebuildTimer != nil {
+			h.rebuildTimer.Stop()
+		}
+		h.rebuildTimer = time.AfterFunc(600*time.Millisecond, func() { h.s.dispatch(h.rebuild) })
+		return
+	}
 	if h == nil || h.g == nil || !h.g.Update(paths) {
 		return
 	}
@@ -122,7 +134,12 @@ func (s *Shell) openGraph() {
 		h.view.Dispatch = s.dispatch
 		h.view.OnOpen = func(id string, other bool) { s.openGraphNode(id, other) }
 		h.view.SetSettings(s.graphSettings())
-		h.view.OnSettings = func(gs graphview.Settings) { s.graphState = &gs }
+		h.view.OnSettings = func(gs graphview.Settings) {
+			s.graphState = &gs
+			if h.g != nil && gs.Symbols != h.g.HasSymbols() {
+				h.rebuild() // symbols are in the graph only while they are shown
+			}
+		}
 		h.controls = graphview.NewControls(h.view)
 		h.controls.Presets = s.graphPresets()
 		h.controls.OnPresets = func(p map[string]graphview.Settings) { s.saveGraphPresets(p) }
@@ -207,6 +224,10 @@ func (h *graphHost) syncLocal() {
 		sub, _ := h.g.Sub(h.g.Neighbours(i, int(h.localDepth.Value)))
 		h.localNote.Hide()
 		h.localFor = key
+		if ls := h.local.Settings(); ls.Symbols != h.g.HasSymbols() {
+			ls.Symbols = h.g.HasSymbols() // the neighbourhood shows symbols when the graph has them
+			h.local.SetSettings(ls)
+		}
 		h.local.SetGraph(sub, graphSeed)
 		h.local.Pick(rel)
 	})
@@ -263,3 +284,20 @@ func (s *Shell) ShowLocalGraph() {
 
 // LocalGraph is the Local Graph's view; for review renders.
 func (s *Shell) LocalGraph() *graphview.View { return s.graphHost().local }
+
+// rebuild builds the graph again (symbols turned on or off, or files changed under a graph with
+// symbols) and shows it in the Graph view and the Local Graph.
+func (h *graphHost) rebuild() {
+	if h.building {
+		return
+	}
+	h.g = nil
+	h.withGraph(func() {
+		if h.view != nil {
+			h.view.SetGraph(h.g, graphSeed)
+			h.controls.Rebuild()
+		}
+		h.localFor = ""
+		h.syncLocal()
+	})
+}

@@ -124,7 +124,11 @@ func (c *Controls) updateCount() {
 			n++
 		}
 	}
-	c.count.SetText(fmt.Sprintf("%d of %d files", n, len(g.Nodes)))
+	what := "files"
+	if g.HasSymbols() {
+		what = "nodes" // files and their symbols
+	}
+	c.count.SetText(fmt.Sprintf("%d of %d %s", n, len(g.Nodes), what))
 }
 
 // Rebuild makes the panel's controls again from the view's settings (a preset was chosen).
@@ -169,6 +173,7 @@ func (c *Controls) Rebuild() {
 		sw("Orphans", s.Orphans, func(on bool) { c.set(func(s *Settings) { s.Orphans = on }) }),
 		sw("Attachments", s.Attachments, func(on bool) { c.set(func(s *Settings) { s.Attachments = on }) }),
 		sw("Notes only", s.NotesOnly, func(on bool) { c.set(func(s *Settings) { s.NotesOnly = on }) }),
+		sw("Symbols", s.Symbols, func(on bool) { c.set(func(s *Settings) { s.Symbols = on }) }),
 	)
 
 	// Groups.
