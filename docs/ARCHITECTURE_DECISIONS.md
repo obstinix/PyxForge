@@ -2,10 +2,11 @@
 
 The authoritative record of what PyxForge has decided and why. Newest decisions first; each
 says what would make it worth revisiting. Earlier decisions (D1–D15, answered by the owner,
-`obstinix`, from 2026-10-08) are in the table further down. Longer records: [ADR 0005](architecture/0005-native-go-fyne.md)
-(Go + Fyne), [ADR 0006](architecture/0006-embedded-neovim.md) (embedded Neovim, superseded by D16),
-[ADR 0007](architecture/0007-agents.md) (agents); the 2.x records are in [`archive/2.x/adr/`](archive/2.x/adr/).
-Where things stand is in [`PROJECT_STATE.md`](PROJECT_STATE.md).
+`obstinix`, from 2026-10-08) are in the table further down. The longer record for the current
+stack is [ADR 0005](architecture/0005-native-go-fyne.md) (Go + Fyne). Superseded records (the
+embedded Neovim, the agent design, the 2.x stack), and the working documents older decisions
+name (phase plans and reviews, the design sources, the project state), are in the repository's
+git history.
 
 ## D34 — Settings pages for the machine and for source control
 

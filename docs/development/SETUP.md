@@ -58,6 +58,6 @@ installed and report a skip, not a pass, when they are not (`go test -v` shows w
 ## The 2.x stack
 
 The 2.x implementation (a Rust core, a VS Code extension and a Tauri shell) is no longer in the
-tree (decision D19). It is in git history up to `fd193a2`, and its documents are in
-[`docs/archive/2.x`](../archive/2.x/README.md). PyxForge itself needs no Node.js, Lua or Neovim;
+tree (decision D19). It and its documents are in git history up to `fd193a2`. PyxForge itself
+needs no Node.js, Lua or Neovim;
 the editor and the terminal are its own (decisions D16 and D17).

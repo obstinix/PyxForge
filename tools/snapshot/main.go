@@ -1,7 +1,7 @@
 // Command snapshot renders the PyxForge shell with Fyne's software renderer, for the design
 // reviews in refactor-v2.md Section 16.2. It writes one PNG per scenario.
 //
-//	go run ./tools/snapshot -out docs/design/phase1-screens
+//	go run ./tools/snapshot -out dist/renders
 //
 // The renders use the real shell; review-only steps (opening a dialog, posting a notification)
 // are listed in the scenario table below.
@@ -39,7 +39,7 @@ type scenario struct {
 var scenarioRoots = map[string]string{}
 
 func main() {
-	out := flag.String("out", "docs/design/phase1-screens", "folder for the PNG files")
+	out := flag.String("out", filepath.Join("dist", "renders"), "folder for the PNG files")
 	rootFlag := flag.String("root", ".", "workspace shown in the explorer")
 	emptyWorkspace := flag.Bool("empty-workspace", false, "render without selecting a workspace")
 	only := flag.String("only", "", "render only the scenarios whose names contain one of these, comma-separated")

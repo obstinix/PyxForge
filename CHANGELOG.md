@@ -172,5 +172,4 @@ clean Windows container before it is attached.
 
 ## 3.0.0-rc.2 (2026-10-20) and earlier
 
-See the [releases page](https://github.com/obstinix/PyxForge/releases) and
-[`docs/audit/defect-register.md`](docs/audit/defect-register.md).
+See the [releases page](https://github.com/obstinix/PyxForge/releases).

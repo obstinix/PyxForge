@@ -37,4 +37,4 @@ PyxForge 3.0 is one Go program built with Fyne 2.8:
 
 - One language for the application, and a single static binary per platform.
 - cgo is required on every platform; cross-compiling the desktop app needs a C cross-toolchain.
-- Fyne has no accessibility tree for screen readers (recorded in `docs/design/PHASE1_REVIEW.md`).
+- Fyne has no accessibility tree for screen readers (see `docs/ACCESSIBILITY.md`).
