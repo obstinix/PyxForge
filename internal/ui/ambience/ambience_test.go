@@ -25,7 +25,7 @@ func TestRenderIsQuickAndWithinItsLimit(t *testing.T) {
 				t.Fatalf("%s: pixel %v is lighter than the limit %v", p.Name, c, limit)
 			}
 		}
-		if took > 80*time.Millisecond {
+		if took > 80*time.Millisecond && !raceEnabled { // the race detector slows it several times
 			t.Errorf("%s took %v at a quarter of 1440×900", p.Name, took)
 		}
 	}
