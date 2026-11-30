@@ -4,9 +4,11 @@ import (
 	"fmt"
 	"image"
 	"image/color"
+	"image/draw"
 	_ "image/jpeg" // a custom ambience may be a JPEG
 	_ "image/png"
 	"os"
+	"sync"
 	"sync/atomic"
 	"time"
 
@@ -16,6 +18,7 @@ import (
 	"github.com/obstinix/PyxForge/internal/crash"
 	"github.com/obstinix/PyxForge/internal/ui/ambience"
 	"github.com/obstinix/PyxForge/internal/ui/theme"
+	"github.com/obstinix/PyxForge/internal/wallpaper"
 )
 
 // The backdrop under the workbench (D26, Phase 9): the theme's base, which the glass panes show
@@ -26,6 +29,7 @@ import (
 // timed.
 const (
 	prefLowPoly       = "appearance.lowPoly"       // the low-poly background; absent means off
+	prefWallpaper     = "appearance.wallpaper"     // the desktop's picture behind the glass; absent means on
 	prefAmbience      = "appearance.ambience"      // a preset ID
 	prefAmbienceImage = "appearance.ambienceImage" // a picture's path, or ""
 	prefAmbienceDrift = "appearance.ambienceDrift" // the field drifts slowly
@@ -52,7 +56,18 @@ type backdrop struct {
 	gen      atomic.Int64
 	phase    float64       // drift
 	drift    chan struct{} // closed to stop the drift
+
+	// The desktop's picture, for the glass when the low-poly background is off: its path, looked
+	// up on a worker (gsettings is a process on Linux), and the picture decoded once.
+	wallPath atomic.Value // string
+	wallMu   sync.Mutex
+	wallKey  string // the path and modification time decoded
+	wallSrc  image.Image
 }
+
+// WallpaperPath finds the desktop's picture; the snapshot tool and tests replace it, so renders
+// never show the machine's own wallpaper.
+var WallpaperPath = wallpaper.Path
 
 func newBackdrop(s *Shell) *backdrop {
 	b := &backdrop{s: s, base: canvas.NewRectangle(theme.Current().Surface.Base), img: canvas.NewImageFromImage(nil)}
@@ -61,7 +76,64 @@ func newBackdrop(s *Shell) *backdrop {
 	b.img.ScaleMode = canvas.ImageScaleSmooth
 	b.ExtendBaseWidget(b)
 	s.onWindowAppearance(b.redraw)
+	b.wallPath.Store("")
+	b.lookForWallpaper()
 	return b
+}
+
+// lookForWallpaper looks the desktop's picture up on a worker, and draws the backdrop again if
+// it changed. It runs at start and whenever the window comes back to the front.
+func (b *backdrop) lookForWallpaper() {
+	if !b.drawing() {
+		return
+	}
+	crash.Go("Wallpaper", func() {
+		p := WallpaperPath()
+		if p == b.wallPath.Load().(string) {
+			return
+		}
+		b.wallPath.Store(p)
+		b.s.dispatch(b.redraw)
+	})
+}
+
+// RefreshWallpaper looks the desktop's picture up again (WallpaperPath) and draws it.
+func (s *Shell) RefreshWallpaper() { s.backdrop.lookForWallpaper() }
+
+// lowPoly says the low-poly background is chosen; it goes before the wallpaper.
+func (b *backdrop) lowPoly() bool { return b.s.app.Preferences().BoolWithFallback(prefLowPoly, false) }
+
+// wallpaper is the desktop picture to show behind the glass, or "".
+func (b *backdrop) wallpaper() string {
+	if !b.s.app.Preferences().BoolWithFallback(prefWallpaper, true) {
+		return ""
+	}
+	return b.wallPath.Load().(string)
+}
+
+// decodeWallpaper is the desktop picture, decoded once a file (and again when it changes).
+func (b *backdrop) decodeWallpaper(path string) image.Image {
+	fi, err := os.Stat(path)
+	if err != nil {
+		return nil
+	}
+	key := path + "|" + fi.ModTime().String()
+	b.wallMu.Lock()
+	defer b.wallMu.Unlock()
+	if key == b.wallKey {
+		return b.wallSrc
+	}
+	f, err := os.Open(path)
+	if err != nil {
+		return nil
+	}
+	defer f.Close()
+	src, _, err := image.Decode(f)
+	if err != nil {
+		return nil
+	}
+	b.wallKey, b.wallSrc = key, src
+	return src
 }
 
 func (b *backdrop) CreateRenderer() fyne.WidgetRenderer { return &backdropRenderer{b: b} }
@@ -124,9 +196,11 @@ func (b *backdrop) soon() {
 
 func (b *backdrop) drawing() bool { return b.s.timersAllowed() }
 
-// on says the low-poly background is to be drawn: chosen, and glass on to show it.
+// on says there is something to draw behind the glass: the low-poly background, or the
+// desktop's picture (the owner's review, 2026-11-30: over a flat backdrop the docked glass looked
+// opaque). Without glass, nothing.
 func (b *backdrop) on() bool {
-	return theme.GlassOn() && b.s.app.Preferences().BoolWithFallback(prefLowPoly, false)
+	return theme.GlassOn() && (b.lowPoly() || b.wallpaper() != "")
 }
 
 // redraw draws the backdrop for the current size, theme and preferences, on a worker.
@@ -152,9 +226,14 @@ func (b *backdrop) redraw() {
 		W: int(size.Width) / ambienceScale, H: int(size.Height) / ambienceScale, Seed: 42,
 		Phase: b.phase, Blur: ambienceBlur[glassBlurStep(p)]}
 	custom := p.String(prefAmbienceImage)
+	wall := ""
+	if !b.lowPoly() {
+		wall, custom = b.wallpaper(), ""
+		spec.Limit = ambience.WallpaperRoom(t, spec.Light)
+	}
 	// The same backdrop again costs a render and a window-sized rescale for nothing: the
 	// theme's hooks, a layout and a resize can each ask at start-up.
-	key := fmt.Sprint(size, spec.Base, spec.Limit, spec.Preset.ID, custom, spec.Blur, spec.Phase)
+	key := fmt.Sprint(size, spec.Base, spec.Limit, spec.Preset.ID, custom, wall, spec.Blur, spec.Phase)
 	if key == b.key {
 		return
 	}
@@ -162,7 +241,17 @@ func (b *backdrop) redraw() {
 	gen := b.gen.Add(1)
 	crash.Go("Ambience", func() {
 		var img image.Image
-		if custom != "" {
+		if wall != "" {
+			// Blurred past recognition: the glass shows its colour and light, not the picture.
+			if src := b.decodeWallpaper(wall); src != nil {
+				img = ambience.Wallpaper(src, spec.Base, spec.Limit, spec.Light, spec.W, spec.H, spec.Blur*2+3)
+			} else { // unreadable: the base, at the size drawn (image.Uniform's bounds are infinite)
+				flat := image.NewNRGBA(image.Rect(0, 0, max(spec.W, 1), max(spec.H, 1)))
+				draw.Draw(flat, flat.Bounds(), image.NewUniform(spec.Base), image.Point{}, draw.Src)
+				img = flat
+			}
+		}
+		if img == nil && custom != "" {
 			if f, err := os.Open(custom); err == nil {
 				if src, _, err := image.Decode(f); err == nil {
 					img = ambience.FromImage(src, spec.Base, spec.Limit, spec.Light, spec.W, spec.H, spec.Blur*2)
@@ -191,7 +280,7 @@ func (b *backdrop) setDrift(on bool) {
 		close(b.drift)
 		b.drift = nil
 	}
-	if !on || ReduceMotion(b.s.app) || !b.drawing() || !b.on() {
+	if !on || ReduceMotion(b.s.app) || !b.drawing() || !b.on() || !b.lowPoly() {
 		return
 	}
 	stop := make(chan struct{})

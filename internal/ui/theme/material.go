@@ -61,7 +61,7 @@ var (
 const (
 	GlassIntensityMin     float32 = 0.55
 	GlassIntensityMax     float32 = 0.75
-	GlassIntensityDefault float32 = 0.62
+	GlassIntensityDefault float32 = 0.55
 	GlassHighlightDefault float32 = 0.5
 	// GlassPlate is the plate under text-dense areas: never less than 0.85 (owner review F10).
 	GlassPlate float32 = 0.88

@@ -10,6 +10,8 @@ package main
 import (
 	"flag"
 	"fmt"
+	"image"
+	"image/color"
 	"image/png"
 	"os"
 	"path/filepath"
@@ -299,7 +301,7 @@ func main() {
 	for _, c := range []struct {
 		p              theme.Palette
 		ambience, look string
-	}{{sk, "aurora", "beam"}, {theme.CatppuccinMocha, "nebula", "block"}, {theme.PureBlack, "midnight", "beam"}} {
+	}{{sk, "facets", "beam"}, {theme.CatppuccinMocha, "facets", "block"}, {theme.PureBlack, "facets", "beam"}} {
 		c := c
 		scenarios = append(scenarios, scenario{"terminal-skin-" + c.p.ID + "-" + c.ambience + "-1440",
 			theme.Selection{PaletteID: c.p.ID, AccentID: theme.ThemeAccent.ID}, wide,
@@ -456,6 +458,51 @@ func main() {
 			func(s *shell.Shell, _ string) { s.ShowSetting("appearance", "appearance.accent") }})
 	}
 
+	// The README's screenshots (Phase 11): three theme and ambience combinations, the workbench
+	// with a boot sector open, its outline, the terminal's blocks and the right sidebar.
+	for _, c := range []struct {
+		p        theme.Palette
+		ambience string
+	}{{sk, "wallpaper"}, {theme.CatppuccinMocha, "facets"}, {ip, "wallpaper"}} {
+		c := c
+		scenarios = append(scenarios, scenario{"readme-" + c.p.ID + "-" + c.ambience + "-1440",
+			theme.Selection{PaletteID: c.p.ID, AccentID: theme.ThemeAccent.ID}, wide,
+			func(s *shell.Shell, root string) {
+				openBoot(s, root)
+				if c.ambience == "facets" {
+					s.SetLowPoly(true)
+					s.SetAmbience(c.ambience)
+				} else { // the glass over a stand-in desktop picture, never the machine's own
+					shell.WallpaperPath = func() string { return standInWallpaper() }
+					s.RefreshWallpaper()
+				}
+				s.Commands().Run("panel.outline")
+				s.Commands().Run("panel.breakpoints")
+				s.ShowTerminalDemo(false)
+				for range 15 {
+					time.Sleep(20 * time.Millisecond)
+					drain()
+				}
+			}})
+	}
+
+	// The glass over a desktop picture (the owner's review, 2026-11-30), with a stand-in for the
+	// picture: a render never shows the machine's own wallpaper.
+	for _, p := range []theme.Palette{sk, ip, theme.CatppuccinMocha} {
+		scenarios = append(scenarios, scenario{"glass-wallpaper-" + p.ID + "-1440", theme.Selection{PaletteID: p.ID, AccentID: theme.ThemeAccent.ID}, wide,
+			func(s *shell.Shell, root string) {
+				shell.WallpaperPath = func() string { return standInWallpaper() }
+				s.RefreshWallpaper()
+				s.OpenFile(filepath.Join(root, "README.md"))
+				s.Commands().Run("panel.breakpoints")
+				s.ShowTerminalDemo(false)
+				for range 10 {
+					time.Sleep(30 * time.Millisecond)
+					drain()
+				}
+			}})
+	}
+
 	// The right sidebar with every panel open and no debug session (owner review, 2026-11-30): one
 	// Debug in QEMU banner, compact empty states, nothing overlapping.
 	for _, p := range []theme.Palette{ip, sk} {
@@ -492,10 +539,42 @@ func main() {
 	}
 }
 
+// standInWallpaper writes a stand-in desktop picture once: a pale sky, a warm band and dark
+// ground, in large flat shapes the blur softens.
+func standInWallpaper() string {
+	p := filepath.Join(os.TempDir(), "pyxforge-snapshot-wallpaper.png")
+	if _, err := os.Stat(p); err == nil {
+		return p
+	}
+	img := image.NewNRGBA(image.Rect(0, 0, 320, 200))
+	for y := 0; y < 200; y++ {
+		for x := 0; x < 320; x++ {
+			c := color.NRGBA{R: 96, G: 150, B: 214, A: 255}
+			switch {
+			case y > 140:
+				c = color.NRGBA{R: 38, G: 70, B: 52, A: 255}
+			case y > 104 && x < 210:
+				c = color.NRGBA{R: 214, G: 130, B: 74, A: 255}
+			case x > 230 && y < 60:
+				c = color.NRGBA{R: 240, G: 226, B: 180, A: 255}
+			}
+			img.SetNRGBA(x, y, c)
+		}
+	}
+	f, err := os.Create(p)
+	if err != nil {
+		return ""
+	}
+	defer f.Close()
+	png.Encode(f, img)
+	return p
+}
+
 func render(path, root string, sc scenario) error {
 	if r, ok := scenarioRoots[sc.name]; ok {
 		root = r
 	}
+	shell.WallpaperPath = func() string { return "" } // never this machine's own picture
 	a := test.NewApp()
 	defer a.Quit()
 	// No toolchain probe, so renders stay deterministic. Background work (a build, QEMU, GDB)

@@ -41,7 +41,7 @@ func newSessionRail(t *terminalHost) *sessionRail {
 	title := kit.NewText("SESSIONS", kit.Label, kit.Tertiary)
 	r.head = container.NewBorder(nil, nil, container.NewCenter(title), container.NewHBox(r.newBtn, r.kinds))
 	r.list = container.NewVBox()
-	bg := kit.NewSurface(kit.Raised, nil)
+	bg := kit.NewPane(kit.Raised, nil) // glass, as the panels around it (it was opaque)
 	r.box = container.NewStack(bg, container.New(layout.NewCustomPaddedLayout(theme.Space1, theme.Space1, theme.Space2, theme.Space1),
 		container.NewBorder(r.head, nil, nil, nil, container.NewVScroll(r.list))))
 	return r

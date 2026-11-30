@@ -1,6 +1,7 @@
 package ambience
 
 import (
+	"image"
 	"image/color"
 	"math"
 	"testing"
@@ -54,12 +55,49 @@ func TestFacetsShow(t *testing.T) {
 }
 
 func TestRenderIsDeterministic(t *testing.T) {
-	s := Spec{Preset: ByID("dusk"), Base: color.NRGBA{R: 30, G: 30, B: 30, A: 255},
+	s := Spec{Preset: ByID("facets"), Base: color.NRGBA{R: 30, G: 30, B: 30, A: 255},
 		Limit: color.NRGBA{R: 44, G: 44, B: 44, A: 255}, W: 64, H: 40, Seed: 3, Blur: 2}
 	a, b := Render(s), Render(s)
 	for i := range a.Pix {
 		if a.Pix[i] != b.Pix[i] {
 			t.Fatal("the same spec drew two backdrops")
+		}
+	}
+}
+
+// TestBackdropsAreNeutral (the owner's review, 2026-11-30: neutral frosted glass, no coloured
+// light): a picture behind the glass, however coloured, and the low-poly field only make the
+// theme's base lighter or darker. Over Monochrome's grey base every pixel stays grey; over Smoked
+// Kraft's warm base every pixel keeps the base's order of red, green and blue.
+func TestBackdropsAreNeutral(t *testing.T) {
+	sky := image.NewNRGBA(image.Rect(0, 0, 40, 30))
+	for y := 0; y < 30; y++ {
+		for x := 0; x < 40; x++ {
+			c := color.NRGBA{R: 40, G: 120, B: 240, A: 255}
+			if y > 15 {
+				c = color.NRGBA{R: 30, G: 200, B: 60, A: 255}
+			}
+			sky.SetNRGBA(x, y, c)
+		}
+	}
+	for _, p := range []theme.Palette{theme.Monochrome, theme.SmokedKraft, theme.InkPaper} {
+		tk := theme.Resolve(p, theme.ThemeAccent)
+		light := p.Polarity == theme.Light
+		base := tk.Surface.Base
+		imgs := map[string]*image.NRGBA{
+			"wallpaper": Wallpaper(sky, base, WallpaperRoom(tk, light), light, 40, 30, 0),
+			"facets":    Render(Spec{Preset: ByID(Default), Base: base, Limit: Room(tk, light), Light: light, W: 80, H: 50, Seed: 1}),
+		}
+		for name, img := range imgs {
+			for i := 0; i < len(img.Pix); i += 4 {
+				r, g, b := int(img.Pix[i]), int(img.Pix[i+1]), int(img.Pix[i+2])
+				if base.R == base.G && base.G == base.B && (abs(r-g) > 1 || abs(g-b) > 1) {
+					t.Fatalf("%s %s: (%d,%d,%d) over a grey base is not grey", p.Name, name, r, g, b)
+				}
+				if base.R > base.B+3 && b > r+1 {
+					t.Fatalf("%s %s: (%d,%d,%d) turned blue over a warm base", p.Name, name, r, g, b)
+				}
+			}
 		}
 	}
 }
