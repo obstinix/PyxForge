@@ -26,10 +26,12 @@ func (s *Shell) registerCommands() {
 	// add registers a command; its first shortcut is the one the palette and menus show.
 	add := func(id, category, title string, sc *desktop.CustomShortcut, run func(), more ...*desktop.CustomShortcut) {
 		keys := ""
+		s.cmdRuns[id] = run
 		if sc != nil {
 			keys = shortcutLabel(sc)
 			bind(sc, run)
 			s.cmdKeys[id] = sc
+			s.defaultKeys[id] = sc
 		}
 		for _, m := range more {
 			bind(m, run)

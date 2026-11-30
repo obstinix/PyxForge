@@ -7,6 +7,23 @@ says what would make it worth revisiting. Earlier decisions (D1–D15, answered 
 [ADR 0007](architecture/0007-agents.md) (agents); the 2.x records are in [`archive/2.x/adr/`](archive/2.x/adr/).
 Where things stand is in [`PROJECT_STATE.md`](PROJECT_STATE.md).
 
+## D33 — Keys can be changed, within the keyboard policy
+
+- **Date:** 2026-11-30. **Status:** Done (Phase 13, the 3.1 roadmap's "Planned later": hotkey
+  rebinding; D22 had left Settings › Hotkeys display only).
+- **Problem.** Every key was fixed; anyone used to another editor's keys had to learn PyxForge's.
+- **Options.** (a) A keymap file to edit. (b) Settings › Hotkeys changes keys in place.
+- **Selected.** (b). Change captures the next chord in a field that has focus, so even a key
+  PyxForge already uses is captured rather than run. The keyboard policy (KEYMAP.md) holds for
+  new keys too: Ctrl+Shift or Ctrl with a key; never Alt (AltGr arrives as Ctrl+Alt); never a
+  key alone, Tab, Enter, Esc, Backspace or Delete; never the editor's and terminal's copy, paste,
+  cut, undo, redo and select all. A key another command has moves after a question naming both.
+  Changes are a JSON object of command to key, put in force at start; Reset and Reset All Keys
+  return the defaults. Menus, the palette and the empty editor's list read the new keys.
+- **Trade-offs.** One key a command: a command's extra default keys (where it has two) stay. The
+  editor's own keys (F9, F12, Shift+F12) are not rebindable.
+- **Revisit when** a keymap preset (another editor's keys) is asked for.
+
 ## D32 — Symbol nodes and linker-script links in the project graph
 
 - **Date:** 2026-11-30. **Status:** Done (Phase 12, the roadmap's "Planned later": graph symbol

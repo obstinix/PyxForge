@@ -70,13 +70,17 @@ type Shell struct {
 	cmds             command.Registry
 	sel              theme.Selection
 
-	shortcuts  []*desktop.CustomShortcut          // every keybinding registered on the window
-	cmdKeys    map[string]*desktop.CustomShortcut // each command's first shortcut, for the menus
-	menuBar    *fyne.Container                    // File, Edit, View, Go, Run, Help (menus.go)
-	tips       *kit.Tooltips                      // icon buttons' tooltips
-	emptyNote  *widget.Label                      // the editor's empty state's note, which wraps
-	emptyTitle *kit.Text                          // its "No file open"
-	openMenu   *widget.PopUp                      // the menu showing, if one is
+	shortcuts []*desktop.CustomShortcut          // every keybinding registered on the window
+	cmdKeys   map[string]*desktop.CustomShortcut // each command's first shortcut, for the menus
+	// defaultKeys are each command's keys as registered, and cmdRuns what each runs: Settings >
+	// Hotkeys rebinds from them (keybind.go).
+	defaultKeys map[string]*desktop.CustomShortcut
+	cmdRuns     map[string]func()
+	menuBar     *fyne.Container // File, Edit, View, Go, Run, Help (menus.go)
+	tips        *kit.Tooltips   // icon buttons' tooltips
+	emptyNote   *widget.Label   // the editor's empty state's note, which wraps
+	emptyTitle  *kit.Text       // its "No file open"
+	openMenu    *widget.PopUp   // the menu showing, if one is
 	// The project graph (graphhost.go), the Graph view's settings and its saved views.
 	graphs          *graphHost
 	forge           *notesHost // Forge Notes (noteshost.go)
@@ -306,6 +310,7 @@ func NewWithOptions(a fyne.App, root string, opts Options) *Shell {
 		regionBars: map[region]*kit.Tabs{}, probe: opts.Probe, recheck: opts.Recheck, askpassExe: opts.Askpass,
 		editorEnabled: opts.Editor,
 		dispatch:      opts.Dispatch, chordRuns: map[string]func(){}, cmdKeys: map[string]*desktop.CustomShortcut{},
+		defaultKeys: map[string]*desktop.CustomShortcut{}, cmdRuns: map[string]func(){},
 		projectOffers: map[string]bool{},
 		states:        opts.State}
 	s.opts = opts
@@ -355,6 +360,7 @@ func NewWithOptions(a fyne.App, root string, opts Options) *Shell {
 	s.backdrop.setDrift(a.Preferences().Bool(prefAmbienceDrift))
 	s.addRecent(prefRecentFolders, s.root)
 	s.registerCommands()
+	s.applyKeyOverrides() // Settings > Hotkeys' changes
 	s.fillEmptyKeys()
 	if opts.window == nil {
 		s.fitWindow(fyne.NewSize(1440, 900))

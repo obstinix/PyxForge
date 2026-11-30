@@ -9,6 +9,7 @@ import (
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/canvas"
 	"fyne.io/fyne/v2/container"
+	"fyne.io/fyne/v2/driver/desktop"
 	"fyne.io/fyne/v2/layout"
 	"fyne.io/fyne/v2/widget"
 
@@ -440,19 +441,47 @@ func (m *settingsModal) terminalPage() *settingsPage {
 	return p
 }
 
-// hotkeysPage lists every command and its keys; changing them is planned (D22).
+// hotkeysPage lists every command and its keys, and changes them (Phase 13, keybind.go).
 func (m *settingsModal) hotkeysPage() *settingsPage {
 	s := m.s
 	p := &settingsPage{id: "hotkeys", title: "Hotkeys", icon: icons.Command}
 	list := container.NewVBox()
-	fill := func(filter string) {
+	var fill func(filter string)
+	current := ""
+	editing := ""
+	refill := func() { fill(current) }
+	control := func(id, keys string) fyne.CanvasObject {
+		if editing == id {
+			c := newKeyCapture(func(sc *desktop.CustomShortcut) {
+				editing = ""
+				s.askToSetKey(id, sc, refill)
+			}, func() { editing = ""; refill() })
+			s.dispatch(func() { s.win.Canvas().Focus(c) })
+			return c
+		}
+		text := kit.NewText(keys, kit.Mono, kit.Secondary)
+		if !s.rebindable(id) {
+			return container.NewHBox(text, kit.NewText("the editor's own", kit.Label, kit.Tertiary))
+		}
+		change := kit.NewButton("Change", func() { editing = id; refill() })
+		change.Variant = kit.ButtonGhost
+		row := container.NewHBox(text, change)
+		if _, changed := s.keyOverrides()[id]; changed {
+			reset := kit.NewButton("Reset", func() { s.resetKey(id); refill() })
+			reset.Variant = kit.ButtonGhost
+			row.Add(reset)
+		}
+		return row
+	}
+	fill = func(filter string) {
+		current = filter
 		var rows []*kit.SettingRow
 		for _, c := range s.cmds.All() {
 			keys := c.Keys
 			if keys == "" {
 				keys = "—"
 			}
-			r := kit.NewSettingRow(c.Title, c.Category, kit.NewText(keys, kit.Mono, kit.Secondary))
+			r := kit.NewSettingRow(c.Title, c.Category, control(c.ID, keys))
 			if filter == "" || r.Matches(filter) || strings.Contains(strings.ToLower(keys), strings.ToLower(filter)) {
 				rows = append(rows, r)
 			}
@@ -462,7 +491,9 @@ func (m *settingsModal) hotkeysPage() *settingsPage {
 	}
 	filter := kit.NewSearchField("Filter commands or keys…", fill)
 	fill("")
-	note := m.row(p, "", "Changing keys", "Shown here as registered. Changing a key is planned; the keymap document explains which keys PyxForge takes and why.", nil, "rebind", "shortcut")
+	resetAll := kit.NewButton("Reset All Keys", func() { s.resetAllKeys(); refill() })
+	note := m.row(p, "", "Changing keys", "Change gives a command the next Ctrl or Ctrl+Shift chord you press; a key another command has is taken from it after you say so. Alt is never used, nor the editor's own keys. The keymap document explains why.",
+		resetAll, "rebind", "shortcut", "keybinding", "reset")
 	p.content = container.New(layout.NewCustomPaddedVBoxLayout(theme.Space4), kit.NewSettingGroup("", note), filter, list)
 	return p
 }
