@@ -38,6 +38,7 @@ type settingsPage struct {
 	icon      icons.Name
 	content   fyne.CanvasObject
 	rows      []*kit.SettingRow // the rows search looks through, in page order
+	onShow    func()            // runs each time the page is shown; nil for none
 }
 
 // settingsModal is Settings while it is open.
@@ -204,6 +205,9 @@ func (m *settingsModal) show(id string) {
 	}
 	m.scroll.Show()
 	m.resultsScroll.Hide()
+	if p.onShow != nil {
+		p.onShow()
+	}
 }
 
 func (m *settingsModal) page(id string) *settingsPage {
