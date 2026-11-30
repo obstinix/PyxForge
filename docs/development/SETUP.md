@@ -26,8 +26,6 @@ Platform notes:
 
 | Tool | Used for | Phase |
 |---|---|---|
-| Neovim 0.9 or newer (0.10+ clipboard, 0.11+ for `pyxforge setup editor` parsers) | the editor and the Terminal panel (`nvim --embed`, `ext_linegrid`) | 3 |
-| StyLua, Luacheck | formatting and linting PyxForge's Lua configuration | 3 |
 | Language servers: gopls, rust-analyzer, clangd, asm-lsp, lua-language-server, pyright or basedpyright, typescript-language-server, jdtls, bash-language-server, marksman, taplo | editor intelligence; each is optional, and `pyxforge doctor` shows how to install the ones it lists | 3 |
 | NASM, gcc or clang, GNU ld or lld | building boot sectors, kernels and bare-metal code | 4 |
 | Git | the Git tab: status, diffs, stage, commit, branches, stash | 4 |
@@ -51,18 +49,15 @@ gofmt -l .
 go vet ./...
 staticcheck ./...
 go test -race ./...                         # the integration tests skip tools that are missing
-(cd nvim && stylua --check . && luacheck .)
 go run ./tools/release                      # optional: a reproducible release build in dist/
 ```
 
-The integration tests run real Neovim, Git, QEMU, `qemu-img`, GDB and NASM when they are
+The integration tests run real Git, QEMU, `qemu-img`, GDB and NASM when they are
 installed and report a skip, not a pass, when they are not (`go test -v` shows which).
 
-## The 2.x stack in `legacy/`
+## The 2.x stack
 
-| Part | Needs | Checks |
-|---|---|---|
-| Rust core (`legacy/core`) | Rust stable with rustfmt and Clippy | `cargo fmt --check`, `cargo clippy --all-targets --all-features -- -D warnings`, `cargo test` |
-| VS Code extension (`legacy/extension`) | Node.js 22 or newer | `npm ci`, `npm run check-types`, `npm run lint`, `npm run compile`, `npm test` |
-
-The Node.js requirement applies only to `legacy/`; PyxForge 3.0 contains no JavaScript.
+The 2.x implementation (a Rust core, a VS Code extension and a Tauri shell) is no longer in the
+tree (decision D19). It is in git history up to `fd193a2`, and its documents are in
+[`docs/archive/2.x`](../archive/2.x/README.md). PyxForge itself needs no Node.js, Lua or Neovim;
+the editor and the terminal are its own (decisions D16 and D17).

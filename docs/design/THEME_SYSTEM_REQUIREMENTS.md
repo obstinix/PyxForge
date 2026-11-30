@@ -284,7 +284,7 @@ Users must always be able to explicitly choose their theme.
 
 # EDITOR THEME
 
-The application theme and Neovim/editor theme must remain synchronized.
+The application theme and the editor theme must remain synchronized.
 
 Changing:
 
@@ -292,9 +292,9 @@ Changing:
 PyxForge Theme
 ```
 
-should update the Neovim/editor appearance where technically possible.
+should update the editor appearance where technically possible.
 
-However, do not tightly couple the Fyne UI implementation to Neovim internals.
+However, do not tightly couple the Fyne UI implementation to the editor widget's internals.
 
 Create a clear theme synchronization boundary.
 
