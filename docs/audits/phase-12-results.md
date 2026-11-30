@@ -30,7 +30,7 @@
 |---|---|
 | Graph, outline and shell tests | Pass |
 | Renders | `graph-symbols-linker-script-smoked-kraft` (every link of the test project), `graph-symbols-repo-smoked-kraft`, looked at |
-| Static checks, `go test -race` on Windows 11 and Ubuntu under WSL | See the gate commit |
+| Static checks, `go test -race` on Windows 11 and Ubuntu under WSL | Clean at `5eba0c1` |
 
 ## Known issues
 
