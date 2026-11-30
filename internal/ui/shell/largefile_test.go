@@ -3,6 +3,7 @@ package shell
 import (
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -19,6 +20,19 @@ import (
 func TestLargeFiles(t *testing.T) {
 	if testing.Short() {
 		t.Skip("writes 100 MB and a 1 GB file")
+	}
+	// The heap is measured in a process of its own: in the whole package's run, what earlier
+	// tests' shells hold came and went during the measurement (from −10 to +29 MB on whichever
+	// file was being opened), which no open of a file causes.
+	if os.Getenv("PYXFORGE_LARGEFILES_CHILD") == "" {
+		cmd := exec.Command(os.Args[0], "-test.run=^TestLargeFiles$", "-test.v", "-test.count=1")
+		cmd.Env = append(os.Environ(), "PYXFORGE_LARGEFILES_CHILD=1")
+		out, err := cmd.CombinedOutput()
+		t.Logf("in its own process: %s", out)
+		if err != nil {
+			t.Fatalf("TestLargeFiles failed in its own process: %v", err)
+		}
+		return
 	}
 	s, root, _ := newEditorShell(t)
 	noToastExpiry(s)
@@ -43,11 +57,21 @@ func TestLargeFiles(t *testing.T) {
 	}
 	f.Close()
 
+	// The least of three readings 100 ms apart: memory a file's open keeps is in all three,
+	// while a worker that an earlier test left running holds its garbage for a moment only
+	// (in a full run it showed as 14–29 MB on whichever file was measured then).
 	heap := func() uint64 {
-		runtime.GC()
-		var m runtime.MemStats
-		runtime.ReadMemStats(&m)
-		return m.HeapAlloc
+		least := uint64(1<<63 - 1)
+		for i := range 3 {
+			if i > 0 {
+				time.Sleep(100 * time.Millisecond)
+			}
+			runtime.GC()
+			var m runtime.MemStats
+			runtime.ReadMemStats(&m)
+			least = min(least, m.HeapAlloc)
+		}
+		return least
 	}
 	for _, c := range []struct {
 		path   string

@@ -131,23 +131,44 @@ type Accent struct {
 	Name  string
 	Dark  AccentSet
 	Light AccentSet
+	// Seed, when set, is the one colour a preset or custom accent is made from, fitted to each
+	// theme by accentFrom; Dark and Light then hold it only for swatches.
+	Seed color.NRGBA
 }
 
 // Tokens are a palette resolved with an accent: what widgets actually read.
 type Tokens struct {
 	Palette
-	AccentID string
-	Accent   AccentSet
+	AccentID   string // the accent chosen: "theme" for the theme's own
+	AccentName string // what the accent in force is called
+	Accent     AccentSet
 }
 
 // Resolve pairs a palette with the accent values for its polarity.
 func Resolve(p Palette, a Accent) Tokens {
-	if p.Fixed != nil {
-		a = *p.Fixed
+	id := a.ID
+	switch {
+	case a.ID == ThemeAccent.ID || a.ID == "":
+		id = ThemeAccent.ID
+		if p.Fixed != nil {
+			a = *p.Fixed
+		} else {
+			a = Crimson
+		}
+	case a.Seed.A != 0:
+		a = accentFrom(a.ID, a.Name, a.Seed, p)
+	case p.Fixed != nil:
+		// A hand-made accent was made for PyxForge's own surfaces; on a community theme it is
+		// fitted from its colour like a preset.
+		seed := a.Dark.Primary
+		if p.Polarity == Light {
+			seed = a.Light.Primary
+		}
+		a = accentFrom(a.ID, a.Name, seed, p)
 	}
 	set := a.Dark
 	if p.Polarity == Light {
 		set = a.Light
 	}
-	return Tokens{Palette: p, AccentID: a.ID, Accent: set}
+	return Tokens{Palette: p, AccentID: id, AccentName: a.Name, Accent: set}
 }

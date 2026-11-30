@@ -88,6 +88,7 @@ const (
 	LayoutDashboard Name = "layout-dashboard"
 	GitFork         Name = "git-fork"
 	BookOpen        Name = "book-open"
+	Bell            Name = "bell" // the notification history (owner review, 2026-11-30)
 	Monitor         Name = "monitor"
 )
 

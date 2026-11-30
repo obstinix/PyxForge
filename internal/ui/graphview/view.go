@@ -308,7 +308,13 @@ func (v *View) fit(size fyne.Size) {
 		minX, minY, maxX, maxY = -1, -1, 1, 1
 	}
 	w, h := math.Max(maxX-minX, 60), math.Max(maxY-minY, 60)
-	v.zoom = math.Min(float64(size.Width)/(w*1.15), float64(size.Height)/(h*1.15))
+	// Labels are centred under their nodes, so the outermost reach past them: leave room for
+	// half a label each side and one line below (owner review, 2026-11-30: labels were cropped).
+	mx := math.Min(80, float64(size.Width)*0.18)
+	my := 24.0
+	availW := math.Max(float64(size.Width)-2*mx, float64(size.Width)*0.4)
+	availH := math.Max(float64(size.Height)-2*my, float64(size.Height)*0.4)
+	v.zoom = math.Min(availW/(w*1.08), availH/(h*1.08))
 	// Never so close that the largest node is more than 24 px across its radius: a graph of
 	// one or two nodes would otherwise fill the view.
 	maxR := 1.0

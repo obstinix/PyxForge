@@ -155,7 +155,7 @@ type mapView struct {
 
 func newMapView(onSeek func(int)) *mapView {
 	v := &mapView{onSeek: onSeek}
-	v.empty = placeholder(icons.Binary, "No boot image", "Build a project whose [qemu] boot_image is a raw image; its first sector is mapped here.")
+	v.empty = placeholder(icons.Binary, "No boot sector", "Shown for a raw [qemu] boot_image once it is built.")
 	v.head = kit.NewText("", kit.Body, kit.Secondary)
 	v.head.TextSize = theme.TextSmall
 	v.grid = newSectorGrid(onSeek)

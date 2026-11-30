@@ -256,9 +256,7 @@ func newAccentCard(s *Shell, a theme.Accent) *accentCard {
 }
 
 func (c *accentCard) Tapped(*fyne.PointEvent) {
-	sel := c.s.Selection()
-	sel.AccentID = c.a.ID
-	c.s.SetSelection(sel)
+	c.s.setAccent(c.a.ID)
 }
 func (c *accentCard) MouseIn(*desktop.MouseEvent)    { c.hovered = true; c.Refresh() }
 func (c *accentCard) MouseMoved(*desktop.MouseEvent) {}
@@ -293,6 +291,14 @@ type accentCardRenderer struct {
 
 func (r *accentCardRenderer) Refresh() {
 	selected := r.c.s.Selection().AccentID == r.c.a.ID
+	// One swatch: the accent as it is in the theme in use (a preset is fitted to each theme).
+	a := r.c.a
+	if a.ID == theme.CustomAccentID {
+		a, _ = theme.AccentByID(theme.CustomAccentID)
+	}
+	r.dark.FillColor = theme.Resolve(theme.Current().Palette, a).Accent.Primary
+	r.dark.Refresh()
+	r.light.Hide()
 	styleCardFrame(r.frame, r.c.hovered || selected)
 	r.badge.show(selected)
 	kit.StyleFocusRing(r.ring, r.c.focused)
@@ -304,16 +310,14 @@ func (r *accentCardRenderer) Layout(s fyne.Size) {
 	d := float32(20)
 	r.dark.Move(fyne.NewPos(theme.Space3, (s.Height-d)/2))
 	r.dark.Resize(fyne.NewSquareSize(d))
-	r.light.Move(fyne.NewPos(theme.Space3+d+theme.Space1, (s.Height-d)/2))
-	r.light.Resize(fyne.NewSquareSize(d))
 	m := r.name.MinSize()
-	r.name.Move(fyne.NewPos(theme.Space3+2*d+theme.Space3, (s.Height-m.Height)/2))
+	r.name.Move(fyne.NewPos(theme.Space3+d+theme.Space3, (s.Height-m.Height)/2))
 	r.name.Resize(m)
 	r.badge.place(s.Width-theme.Space3-badgeSize, (s.Height-badgeSize)/2)
 	r.ring.Resize(s)
 }
 
-func (r *accentCardRenderer) MinSize() fyne.Size { return fyne.NewSize(176, 48) }
+func (r *accentCardRenderer) MinSize() fyne.Size { return fyne.NewSize(168, 44) }
 func (r *accentCardRenderer) Objects() []fyne.CanvasObject {
 	return []fyne.CanvasObject{r.frame, r.dark, r.light, r.name, r.badge.disc, r.badge.check, r.ring}
 }

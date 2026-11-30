@@ -93,6 +93,7 @@ func (s *Shell) syncHeader() {
 	if s.crumb == nil {
 		return
 	}
+	s.syncDebugBanner()
 	parts := []string{workspaceName(s.root)}
 	if p := s.activeFile(); p != "" {
 		if rel, err := filepath.Rel(s.root, p); err == nil && s.root != "" && !strings.HasPrefix(rel, "..") {
