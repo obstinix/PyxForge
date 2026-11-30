@@ -17,11 +17,14 @@ import (
 	"github.com/obstinix/PyxForge/internal/ui/theme"
 )
 
-// The backdrop under the workbench (D26, Phase 9): with glass on, the low-poly ambience,
-// blurred, which every pane shows through its tint; with glass off, the theme's base. It is
-// drawn on a worker at a quarter of the window's size, cached for that size, and drawn again
-// 150 ms after a resize stops; meanwhile the last one is stretched to fit.
+// The backdrop under the workbench (D26, Phase 9): the theme's base, which the glass panes show
+// through their tint. With Settings › Appearance › Low-Poly Background on (off by default, the
+// owner's review of 2026-11-30), and glass on, it is the low-poly ambience instead, blurred: drawn
+// on a worker at a quarter of the window's size, cached for that size, and drawn again 150 ms
+// after a resize stops, the last one stretched meanwhile. Off, nothing of it is drawn, kept or
+// timed.
 const (
+	prefLowPoly       = "appearance.lowPoly"       // the low-poly background; absent means off
 	prefAmbience      = "appearance.ambience"      // a preset ID
 	prefAmbienceImage = "appearance.ambienceImage" // a picture's path, or ""
 	prefAmbienceDrift = "appearance.ambienceDrift" // the field drifts slowly
@@ -51,10 +54,11 @@ type backdrop struct {
 
 func newBackdrop(s *Shell) *backdrop {
 	b := &backdrop{s: s, base: canvas.NewRectangle(theme.Current().Surface.Base), img: canvas.NewImageFromImage(nil)}
+	b.img.Hidden = true // until the low-poly background is on and drawn
 	b.img.FillMode = canvas.ImageFillStretch
 	b.img.ScaleMode = canvas.ImageScaleSmooth
 	b.ExtendBaseWidget(b)
-	s.onAppearance(b.redraw)
+	s.onWindowAppearance(b.redraw)
 	return b
 }
 
@@ -73,7 +77,7 @@ func (r *backdropRenderer) MinSize() fyne.Size { return fyne.Size{} }
 func (r *backdropRenderer) Refresh() {
 	r.b.base.FillColor = theme.Current().Surface.Base
 	r.b.base.Refresh()
-	r.b.img.Hidden = !theme.GlassOn()
+	r.b.img.Hidden = !r.b.on()
 	r.b.img.Refresh()
 }
 func (r *backdropRenderer) Objects() []fyne.CanvasObject {
@@ -81,17 +85,26 @@ func (r *backdropRenderer) Objects() []fyne.CanvasObject {
 }
 func (r *backdropRenderer) Destroy() {}
 
+// SetLowPoly turns the low-poly background on or off and saves the choice, as Settings ›
+// Appearance › Low-Poly Background does.
+func (s *Shell) SetLowPoly(on bool) {
+	p := s.app.Preferences()
+	p.SetBool(prefLowPoly, on)
+	s.backdrop.redraw()
+	s.backdrop.setDrift(on && p.Bool(prefAmbienceDrift))
+}
+
 // BackdropDrawn says the glass's backdrop is up to date: drawn for the window's size and the
 // current theme, or not needed. The snapshot tool waits for it before a capture.
 func (s *Shell) BackdropDrawn() bool {
 	b := s.backdrop
-	return !theme.GlassOn() || b.Size().Width <= 0 || (b.drawn == b.Size() && b.drawnFor == theme.Current().Surface.Base &&
+	return !b.on() || b.Size().Width <= 0 || (b.drawn == b.Size() && b.drawnFor == theme.Current().Surface.Base &&
 		b.gen.Load() == b.shown)
 }
 
 // soon draws the backdrop again 150 ms after the last call: a resize draws it once, at its end.
 func (b *backdrop) soon() {
-	if !b.drawing() {
+	if !b.drawing() || !b.on() {
 		return
 	}
 	if b.timer != nil {
@@ -108,14 +121,25 @@ var backdropNeedsQueue bool
 
 func (b *backdrop) drawing() bool { return !backdropNeedsQueue || b.s.opts.Dispatch != nil }
 
+// on says the low-poly background is to be drawn: chosen, and glass on to show it.
+func (b *backdrop) on() bool {
+	return theme.GlassOn() && b.s.app.Preferences().BoolWithFallback(prefLowPoly, false)
+}
+
 // redraw draws the backdrop for the current size, theme and preferences, on a worker.
 func (b *backdrop) redraw() {
+	if !b.on() {
+		b.gen.Add(1) // a render still under way is not shown
+		b.img.Image, b.drawn = nil, fyne.Size{}
+		b.Refresh()
+		return
+	}
 	b.Refresh()
 	if !b.drawing() {
 		return
 	}
 	size := b.Size()
-	if !theme.GlassOn() || size.Width <= 0 {
+	if size.Width <= 0 {
 		return
 	}
 	p := b.s.app.Preferences()
@@ -157,7 +181,7 @@ func (b *backdrop) setDrift(on bool) {
 		close(b.drift)
 		b.drift = nil
 	}
-	if !on || ReduceMotion(b.s.app) || !b.drawing() {
+	if !on || ReduceMotion(b.s.app) || !b.drawing() || !b.on() {
 		return
 	}
 	stop := make(chan struct{})

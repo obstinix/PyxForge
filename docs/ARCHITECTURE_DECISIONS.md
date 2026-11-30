@@ -65,10 +65,11 @@ Where things stand is in [`PROJECT_STATE.md`](PROJECT_STATE.md).
 - **Trade-offs.** Text between 50 and 512 MB is in memory whole; (a) would page it.
 - **Revisit when** files over 512 MB need editing as text.
 
-## D26 — Glass on by default, over a low-poly ambience (supersedes D21's opt-in, revises D18)
+## D26 — Glass on by default; an optional low-poly background (supersedes D21's opt-in, revises D18)
 
-- **Date:** 2026-11-29. **Status:** Done (Phase 9, owner review F10, F12). The owner's prompt
-  calls it D22; D22–D25 were taken.
+- **Date:** 2026-11-29; the background made optional and off by default on 2026-11-30, at the
+  owner's review. **Status:** Done (Phase 9, owner review F10, F12). The owner's prompt calls it
+  D22; D22–D25 were taken.
 - **Problem.** Opt-in glass on floating surfaces only (D21) left the workbench itself flat and
   plain; the owner wants the material to be PyxForge's look, on by default, without costing text
   its contrast.
@@ -81,9 +82,13 @@ Where things stand is in [`PROJECT_STATE.md`](PROJECT_STATE.md).
     the bottom and right (strength from the Highlight setting). The editor's, the terminal's
     and the hex view's text sit on a plate of the base colour at 0.88. Floating surfaces keep
     D21's recipe.
-  - **Behind.** A procedural low-poly field (`internal/ui/ambience`): a jittered grid split into
-    triangles, each the theme's base tinted 26 % toward a preset's two hues and shaded by its
-    tilt, blurred. It is drawn on a worker at a quarter of the window's size, cached, and drawn
+  - **Behind.** By default, the theme's base colour: glass with nothing decorative under it. The
+    owner found the low-poly field distracting as a default, so Settings › Appearance ›
+    Low-Poly Background turns it on (off for fresh installs; saved across restarts; applies at
+    once). While it is off nothing of it is drawn, kept in memory or timed, and Ambience and
+    Drift are disabled. On, it is a procedural low-poly field (`internal/ui/ambience`): about
+    five large facets across the window, each the theme's base tinted 14 % toward a preset's
+    two hues and lit smoothly from the top left, blurred. It is drawn on a worker at a quarter of the window's size, cached, and drawn
     again 150 ms after the last resize or theme change; the old image is stretched meanwhile.
     Presets: Aurora (default), Nebula, Dusk, Deep Sea, Ember, Moss, Regolith, Frost, Midnight,
     None, or a custom image through the same tint, limit and blur. Drift is off by default; on,
@@ -91,8 +96,8 @@ Where things stand is in [`PROJECT_STATE.md`](PROJECT_STATE.md).
     Reduce Motion is on. No image is bundled.
   - **Contrast.** The field is held within a limit per theme (`ambience.Room`): the furthest a
     grey can go toward the text before any text colour, on any pane at the weakest tint (0.55),
-    falls under 4.6:1. Facets go three quarters of the way there, at most 24 levels on a dark
-    theme and 40 on a light one; the tint keeps the base's lightness, so the facets' shading is
+    falls under 4.6:1. Facets go half of the way there, at most 12 levels on a dark theme and
+    20 on a light one; the tint keeps the base's lightness, so the facets' shading is
     all the light and dark there is. `TestAmbienceKeepsContrast` draws every preset under every
     theme and checks text on panes and code on the plate against the darkest and lightest pixel.
     Built themes thicken their floating glass's tint until primary text keeps 4.6:1 over a
@@ -105,7 +110,8 @@ Where things stand is in [`PROJECT_STATE.md`](PROJECT_STATE.md).
 - **Unchanged from D18.** No glows, no neon, no gradient meshes; the field is flat-shaded
   facets, blurred.
 - **Trade-offs.** On dark themes the facets are a few grey levels apart through the glass: a
-  texture, not a picture. A light theme has more room and shows more. The backdrop costs one
+  texture, not a picture. With the background off, the glass shows the base colour, so on a
+  dark theme it reads close to Flat apart from the panes' edge highlights. A light theme has more room and shows more. The backdrop costs one
   window-sized image in memory (a quarter-size one stretched) and a few milliseconds a redraw.
   Opening a glass float captures the window for its refraction band.
 - **Revisit when** idle CPU with glass exceeds 2 %, or a surface must sit over content the

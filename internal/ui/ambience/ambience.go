@@ -52,7 +52,7 @@ func ByID(id string) Preset {
 }
 
 // Strength is how far the field's centre moves from the theme's base toward the preset's hues.
-const Strength = 0.26
+const Strength = 0.14
 
 // Spec is what one backdrop is drawn from.
 type Spec struct {
@@ -68,8 +68,8 @@ type Spec struct {
 
 // Room is the grey a theme's backdrop may come to before text on the glass over it would lose
 // contrast: every text colour, on every pane at its most transparent, keeps 4.6:1 over a grey
-// of that luminance (4.5:1 is the rule; the margin covers hue). It goes three quarters of the
-// way there, and no more than a few levels from the base, so the field stays a texture.
+// of that luminance (4.5:1 is the rule; the margin covers hue). It goes half of the
+// way there, at most 12 grey levels from the base on a dark theme and 20 on a light one.
 func Room(tk theme.Tokens, light bool) color.NRGBA {
 	s := tk.Surface
 	alpha := uint8(math.Round(float64(theme.GlassIntensityMin) * 255))
@@ -87,15 +87,15 @@ func Room(tk theme.Tokens, light bool) color.NRGBA {
 		return true
 	}
 	from := greyLevel(s.Base)
-	step, most := 1, 24
+	step, most := 1, 12
 	if light {
-		step, most = -1, 40
+		step, most = -1, 20
 	}
 	g := from
 	for n := g + step; n >= 0 && n <= 255 && ok(n); n += step {
 		g = n
 	}
-	span := min(abs(g-from)*3/4, most)
+	span := min(abs(g-from)/2, most)
 	return grey(from + step*span)
 }
 
@@ -125,12 +125,12 @@ func Render(s Spec) *image.NRGBA {
 		return img
 	}
 	r := rand.New(rand.NewPCG(s.Seed, 0x9e3779b97f4a7c15))
-	cell := max(float64(max(s.W, s.H))/9, 12)
+	cell := max(float64(max(s.W, s.H))/5, 12) // few, large facets: a surface, not a pattern
 	cols, rows := int(float64(s.W)/cell)+3, int(float64(s.H)/cell)+3
 	pts := make([][2]float64, cols*rows)
 	for y := 0; y < rows; y++ {
 		for x := 0; x < cols; x++ {
-			jx, jy := (r.Float64()-0.5)*0.8*cell, (r.Float64()-0.5)*0.8*cell
+			jx, jy := (r.Float64()-0.5)*0.6*cell, (r.Float64()-0.5)*0.6*cell
 			// Drift moves each point round a small circle of its own.
 			a := s.Phase*2*math.Pi + r.Float64()*2*math.Pi
 			jx += math.Cos(a) * 0.12 * cell * boolf(s.Phase != 0)
@@ -147,7 +147,9 @@ func Render(s Spec) *image.NRGBA {
 		// The facet's tilt: a pseudo-normal from its corners and a little of its own, less the
 		// field's slow fall from the top left.
 		lean := ((b[0]-a[0])*(c[1]-a[1]) - (b[1]-a[1])*(c[0]-a[0])) / (cell * cell)
-		tilt := math.Tanh(1.6*math.Sin(lean*3+r.Float64()*2.5+cx*0.07+cy*0.05)) - 0.6*(t-0.5)
+		// Light changes smoothly from facet to facet across the field, never as noise.
+		fx, fy := cx/float64(max(s.W, 1)), cy/float64(max(s.H, 1))
+		tilt := 0.8*math.Tanh(1.4*math.Sin(lean*2+fx*3.1+fy*2.3)) - 0.4*(t-0.5)
 		fillTriangle(img, a, b, c, keep(lift(col, clamp(tilt, -1, 1), span, s.Light), s.Limit, s.Light))
 	}
 	for y := 0; y+1 < rows; y++ {

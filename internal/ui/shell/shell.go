@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"fyne.io/fyne/v2"
+	"fyne.io/fyne/v2/canvas"
 	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/dialog"
 	"fyne.io/fyne/v2/driver/desktop"
@@ -105,6 +106,8 @@ type Shell struct {
 	// settingsHooks refresh the open Settings view after an appearance change. They are
 	// rebuilt with the view, so reopening Settings never keeps the old view's widgets alive.
 	settingsHooks []func()
+	windowHooks   []func()      // the same for the window's own views; never cleared
+	welcomeMark   *canvas.Image // the Welcome page's mark, which follows the theme
 
 	bench         *workbench
 	inspectorAuto bool // the inspector was collapsed by the breakpoint, not by the user
@@ -425,15 +428,27 @@ func (s *Shell) applySelection(sel theme.Selection, keep bool) {
 	s.sel = sel
 	s.app.Settings().SetTheme(theme.NewFyne(sel))
 	s.term.syncTheme()
-	for _, f := range s.settingsHooks {
-		f()
-	}
+	s.appearanceChanged()
 	s.statusTheme.SetText(s.themeLabel())
 	s.content.Refresh()
 	s.logf("Appearance: %s", s.themeLabel())
 }
 
 func (s *Shell) onAppearance(f func()) { s.settingsHooks = append(s.settingsHooks, f) }
+
+// onWindowAppearance is onAppearance for what lives as long as the window (the backdrop, the
+// Welcome page): closing Settings drops its hooks, and must not drop these.
+func (s *Shell) onWindowAppearance(f func()) { s.windowHooks = append(s.windowHooks, f) }
+
+// appearanceChanged runs the hooks after a theme, font or material change.
+func (s *Shell) appearanceChanged() {
+	for _, f := range s.windowHooks {
+		f()
+	}
+	for _, f := range s.settingsHooks {
+		f()
+	}
+}
 
 // ApplyAppearance gives the app the user's theme and returns its tokens, so what is drawn
 // before the main window (the start-up screen) already looks like it.

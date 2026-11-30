@@ -15,6 +15,12 @@ palette and editor groups stay as they are.
 | Themes | Refine the five (System, Smoked Kraft, Ink & Paper, Verdigris Forge, Monochrome) and both accents; add Pure Black, High Contrast Dark, High Contrast Light; add the 17 community palettes from their official sources (MIT, and Apache-2.0 for Tokyo Night), each with its own fixed accent |
 | Backdrop | A procedural low-poly ambience behind the glass: flat-shaded triangles tinted toward the theme, softened by the blur. No gradient mesh. The same low-poly style draws the empty-state illustrations |
 
+## Owner's review, 2026-11-30
+
+The low-poly background was distracting as a default. It stays, as Settings › Appearance ›
+Low-Poly Background, off for fresh installs, calmer when on (about five large facets across, a
+14 % tint, at most 12 grey levels of light on a dark theme), and costs nothing while off.
+
 ## Review of today's screens (renders `p9before`, every screen family, a dark and a light theme)
 
 | Seen | Change |

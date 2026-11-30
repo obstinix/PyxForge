@@ -62,9 +62,7 @@ func (s *Shell) setMaterial(glass bool, step int) {
 	for _, o := range s.win.Canvas().Overlays().List() {
 		o.Refresh()
 	}
-	for _, f := range s.settingsHooks {
-		f()
-	}
+	s.appearanceChanged()
 	s.logf("Appearance: material %s, blur %s", v, blurNames[step])
 }
 
@@ -130,13 +128,32 @@ func (m *settingsModal) materialRows(p *settingsPage) []*kit.SettingRow {
 		s.backdrop.setDrift(on)
 	})
 	drift.Label = "Drift"
+	// Ambience and Drift are the low-poly background's own settings: usable while it is on.
+	follow := func(on bool) {
+		if on {
+			amb.Enable()
+			drift.Enable()
+		} else {
+			amb.Disable()
+			drift.Disable()
+		}
+	}
+	follow(pr.Bool(prefLowPoly))
+	lowPoly := kit.NewSwitch(pr.Bool(prefLowPoly), func(on bool) {
+		s.SetLowPoly(on)
+		follow(on)
+		s.logf("Appearance: low-poly background %s", map[bool]string{true: "on", false: "off"}[on])
+	})
+	lowPoly.Label = "Low-Poly Background"
 	return []*kit.SettingRow{
-		m.row(p, prefMaterial, "Material", "Liquid Glass, the default, makes the sidebars, dock, header, tab rows and editor glass over a quiet low-poly backdrop, and blurs what is behind floating surfaces; code, the terminal, lists and descriptions keep a near-solid plate. Flat makes everything opaque.",
+		m.row(p, prefMaterial, "Material", "Liquid Glass, the default, makes the sidebars, dock, header, tab rows and editor glass, and blurs what is behind floating surfaces; code, the terminal, lists and descriptions keep a near-solid plate. Flat makes everything opaque.",
 			material, "glass", "liquid", "blur", "translucent", "flat"),
 		m.row(p, prefGlassBlur, "Blur strength", "How much the glass blurs what is behind it.", blur, "glass", "blur"),
 		m.row(p, prefGlassTint, "Glass intensity", "How much of each pane's own colour covers the backdrop: more is calmer.", tint, "glass", "opacity", "tint"),
 		m.row(p, prefGlassEdge, "Highlight", "The fine light and shade on the edges of each glass pane.", edge, "glass", "edge", "border"),
-		m.row(p, prefAmbience, "Ambience", "The backdrop under the glass: a low-poly field tinted toward the theme (Aurora by default), none, or a picture of your own, blurred the same way.",
+		m.row(p, prefLowPoly, "Low-Poly Background", "A decorative background of soft low-poly geometry behind the glass, tinted toward the theme. Off by default; it needs Liquid Glass to show.",
+			lowPoly, "low poly", "background", "backdrop", "geometric", "decorative", "wallpaper"),
+		m.row(p, prefAmbience, "Ambience", "The low-poly background's colours (Aurora by default), or a picture of your own, blurred the same way.",
 			amb, "background", "backdrop", "wallpaper", "aurora", "image"),
 		m.row(p, prefAmbienceDrift, "Drift", "The backdrop's facets move very slowly, at most ten times a second, never while PyxForge is in the background or with Reduce Motion on. Off by default.",
 			drift, "animation", "motion"),
@@ -208,9 +225,7 @@ func (s *Shell) SetMaterial(glass bool, step int) {
 func (s *Shell) applyGlassLook() {
 	loadGlassLook(s.app.Preferences())
 	s.content.Refresh()
-	for _, f := range s.settingsHooks {
-		f()
-	}
+	s.appearanceChanged()
 }
 
 // chooseAmbienceImage asks for a picture to use as the backdrop.

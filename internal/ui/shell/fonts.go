@@ -71,9 +71,7 @@ func (s *Shell) applyFonts() {
 	if s.term != nil {
 		s.term.setTextSize(s.textSize(prefTerminalTextSize))
 	}
-	for _, f := range s.settingsHooks {
-		f()
-	}
+	s.appearanceChanged()
 	s.content.Refresh()
 }
 

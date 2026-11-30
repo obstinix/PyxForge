@@ -56,6 +56,9 @@ func (d *Dropdown) Disable() { d.disabled = true; d.Refresh() }
 // Enable makes it work again.
 func (d *Dropdown) Enable() { d.disabled = false; d.Refresh() }
 
+// Disabled reports whether the dropdown ignores taps and keys.
+func (d *Dropdown) Disabled() bool { return d.disabled }
+
 // Menu is the list a click opens; for tests.
 func (d *Dropdown) Menu() *fyne.Menu {
 	var items []*fyne.MenuItem
