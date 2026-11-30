@@ -27,7 +27,7 @@
 </p>
 
 <p align="center">
-  <img src="assets/screenshots/theme-smoked-kraft-crimson.png" alt="The PyxForge workbench in the Smoked Kraft theme: explorer, a NASM boot sector open in the editor, the bottom panel and the status bar" width="900">
+  <img src="assets/screenshots/glass-smoked-kraft-wallpaper.png" alt="The PyxForge workbench in Smoked Kraft: a NASM boot sector with its outline, the terminal's command blocks and the right sidebar" width="900">
 </p>
 
 ---
@@ -89,13 +89,28 @@ and partly verified), **In development**, **Planned**, **Unsupported**.
 
 ## Why PyxForge?
 
-- **One loop for low-level work.** Build profiles, QEMU, a GDB/MI debugger, an inspector
-  (registers, flags, memory, disassembly, hex, boot-sector map, ELF) and the editor share one
-  project file, `pyxforge.toml`.
-- **Native, not a browser.** The app is Go and Fyne, with no HTML, JavaScript or WebView.
-  `tools/forbidcheck` enforces that in CI.
-- **Offline and private.** No telemetry. Nothing uses the network unless you ask: update checks
-  and toolchain downloads are explicit.
+Systems work is a loop: change a line, build, boot, stop at the instruction that misbehaved,
+read the registers and the bytes, change the line again. Most environments make that loop cross
+five windows. PyxForge is built around it.
+
+- **One loop, one window.** Build profiles, QEMU, a GDB/MI debugger and the views that matter at
+  a breakpoint (registers with decoded flags, memory and the image's bytes in a paged hex view,
+  disassembly, the call stack, the boot-sector map) share one project file, `pyxforge.toml`, and
+  one workbench. A failing build lands in Problems; a `path:line` in the terminal opens the
+  editor there.
+- **A workbench you arrange.** Every view is a panel you can put in the left sidebar, the right
+  sidebar or the bottom dock, and save as a named layout. The command palette reaches every
+  command, panel, theme and setting, so nothing depends on a key.
+- **A terminal that keeps up.** PyxForge's own emulator: command blocks with exit status and
+  duration, splits, search, links into the editor, WSL and Git Bash profiles, and 50 MB of
+  output in about three seconds without the window stalling.
+- **Research next to the code.** Forge Notes are Markdown files in the project, linked to files
+  and lines, with backlinks and a graph of how the project's files and notes connect.
+- **Native and quiet.** Go and Fyne, with no HTML, JavaScript or WebView (`tools/forbidcheck`
+  enforces it in CI). Glass surfaces, 24 themes checked for contrast in CI, Inter and JetBrains
+  Mono, and nothing that moves unless it means something. Reduce Motion stills what does.
+- **Offline and private.** No telemetry and no account. Nothing uses the network unless you ask:
+  update checks and toolchain downloads are explicit.
 - **Real tools, supervised.** Every external program is started with an argument list (never a
   shell string), and its process tree ends with PyxForge, even after a forced exit.
 
@@ -311,22 +326,32 @@ rationale, not separate features.
 
 ## Themes and appearance
 
-Themes are token sets in `internal/ui/theme`: a palette (surfaces, text, borders, syntax) plus an
-accent. The design is flat, with hairline borders and no gradients, glow or glass (decision
-D18). `TestContrast` checks every combination. The contrast figures below are computed from the
-token values against WCAG 2.1, where AA requires 4.5:1.
+| Smoked Kraft, glass over a desktop picture | Catppuccin Mocha with the low-poly background |
+|---|---|
+| ![The workbench in Smoked Kraft: neutral frosted glass over a desktop picture, boot.asm with its outline, the terminal's command blocks and the right sidebar](assets/screenshots/glass-smoked-kraft-wallpaper.png) | ![The same workbench in Catppuccin Mocha over the neutral low-poly facets](assets/screenshots/glass-catppuccin-mocha-facets.png) |
+| **Ink & Paper, glass over a desktop picture** | **Settings: themes and accents** |
+| ![The workbench in the light Ink & Paper theme, neutral frosted glass over a desktop picture](assets/screenshots/glass-ink-paper-wallpaper.png) | ![Settings, Appearance: the theme cards grouped by family](assets/screenshots/settings-appearance.png) |
 
-| Theme | Status | Character | Text / accent contrast on the base |
-|---|---|---|---|
-| **Smoked Kraft** | Available, default dark | Warm charcoal (`#1c1916`) with chalk text (`#e8e6e1`): a workshop at night. Syntax in muted earth tones | text 14.0:1, Crimson 4.8:1, Amber 10.3:1 |
-| **Ink & Paper** | Available, default light | Off-white paper (`#faf9f6`) and near-black ink (`#1a1c1c`): flat, opaque, editorial | text 16.3:1, Crimson 6.3:1, Amber 5.1:1 |
-| **Verdigris Forge** | Available | Deep patinated green (`#111e1a`) with cream text (`#f4ede2`): industrial, tinted | text 14.7:1, Crimson 4.7:1, Amber 10.1:1 |
-| **Monochrome + Crimson** | Available | True neutral greys over a black well (`#0c0c0c`). Weight, not hue, separates syntax; the crimson accent (`#e0566a`) carries focus and selection | text 16.7:1, accent 5.3:1 |
-| **Monochrome + Amber** | Available | The same neutral base with the warm amber accent (`#f6bb84`) | text 16.7:1, accent 11.5:1 |
-| **Ink & Glass** | Retired (D18) | A translucent "glass" variant of Ink & Paper. Retired with the flat redesign: translucency over text cost legibility. A saved choice falls back to the default | — |
+The desktop picture in these is a stand-in drawn by `tools/snapshot`: renders never show the
+machine's own.
 
-Every palette takes either accent: **Crimson**, PyxForge's signature, or **Amber**. **System**
-follows the operating system, using Ink & Paper when light and Smoked Kraft when dark.
+- **Glass** ([D26](docs/ARCHITECTURE_DECISIONS.md)). The sidebars, dock, header and tab rows are
+  neutral frosted glass: your desktop shows through them in light and dark only, blurred, never
+  in colour, so the theme stays as it is; floating surfaces (the palette, Settings) blur the
+  workspace under them. Code, the terminal and dense lists sit on a near-solid plate. Flat makes
+  everything opaque.
+- **24 themes.** PyxForge's own (Smoked Kraft, the dark default; Ink & Paper, the light one;
+  Verdigris Forge; Monochrome), Pure Black, High Contrast Dark and Light, and 17 community
+  palettes (Catppuccin, Rosé Pine, Tokyo Night, Kanagawa, Gruvbox Material, Everforest, Nord,
+  Oxocarbon, Carbonfox), each with its terminal colours. **System** follows the operating system.
+- **Accents.** Each theme's own by default, or Crimson, Amber, Graphite, Copper, Azure, Teal,
+  Violet, Moss or a colour of your own, fitted to each theme so it keeps its contrast.
+- **Contrast is tested, not hoped for.** CI checks body text at 4.5:1 and secondary text at 3:1
+  on every surface in every theme and accent, over the glass whatever is behind it.
+- **Optional low-poly background** (off by default): soft facets in the theme's own colour,
+  lighter and darker, or a picture of your own in light and dark only.
+- **Type.** Inter for the interface, JetBrains Mono for code and the terminal, Geist for titles;
+  any font dropped into PyxForge's `fonts` folder can be chosen instead.
 
 | Smoked Kraft + Crimson | Ink & Paper + Crimson |
 |---|---|
@@ -365,13 +390,15 @@ profile, the kernel booted in QEMU, and GDB stopping at `kernel_main`, on Window
 ## Screenshots
 
 Images are the real application, rendered offscreen by Fyne's software renderer at 1440×900
-(`tools/snapshot` and the same code path), not mock-ups.
+(`tools/snapshot` and the same code path), not mock-ups. The themes above and the terminal below
+are the current build; the debugging and build images are from the 3.0 workbench, because a
+render cannot run QEMU and GDB.
 
-| Debugging a boot sector in QEMU with GDB | A shell session in the Terminal panel |
+| The terminal: command blocks, exit chips and the session pills | Debugging a boot sector in QEMU with GDB (3.0) |
 |---|---|
-| ![Paused at 0x7c01 under GDB: registers in the inspector, the QEMU panel and the editor's breakpoint mark](assets/screenshots/debug-qemu-gdb.png) | ![cmd.exe in the Terminal panel: nasm -v, a directory listing and an assembly of boot.asm](assets/screenshots/terminal.png) |
-| **A build with streamed output** | **Settings: theme and accent** |
-| ![The Build panel after nasm assembled boot.asm](assets/screenshots/build-panel.png) | ![Settings, Appearance: the four themes, System and the two accents](assets/screenshots/settings-appearance.png) |
+| ![The Terminal panel: commands as blocks with exit chips, and the session rail's pills](assets/screenshots/terminal.png) | ![Paused at 0x7c01 under GDB: registers, the QEMU panel and the editor's breakpoint mark](assets/screenshots/debug-qemu-gdb.png) |
+| **A build with streamed output (3.0)** | |
+| ![The Build panel after nasm assembled boot.asm](assets/screenshots/build-panel.png) | |
 
 ## Installation
 
@@ -473,12 +500,14 @@ git history up to commit `fd193a2` and documented in [`docs/archive/2.x`](docs/a
 ## Roadmap
 
 **Current development**
-- A side-by-side Git diff view in the native editor.
-- Testing the configured language servers beyond clangd against the editor.
+- The project graph's symbol nodes (functions and labels under their files) and the links a
+  linker script makes between sections and the objects that fill them.
 
 **Short term**
+- Hotkey rebinding, from Settings › Hotkeys.
+- Settings pages for the machine (QEMU) and source control.
+- Testing the configured language servers beyond clangd against the editor.
 - Installers tried on clean machines, and Linux packages tested beyond Ubuntu.
-- QEMU serial and GDB as Terminal sessions, and machine facts from QMP in the status bar.
 - An offline CI job that runs the suite with the network cut.
 
 **Long-term research (exploratory)**

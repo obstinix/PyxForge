@@ -1,6 +1,6 @@
 # PyxForge: status and roadmap
 
-As of 2026-11-30, `main` after Phase 10 of the 3.1 owner review.
+As of 2026-11-30, `main` after Phase 11 of the 3.1 owner review.
 
 PyxForge is a native, offline desktop environment for systems work. It has its own editor and
 terminal, builds, Git, QEMU and GDB debugging, a project graph and notes, all in one Go program.
@@ -39,6 +39,9 @@ terminal, builds, Git, QEMU and GDB debugging, a project graph and notes, all in
 | **Phase 7, stability** (owner review F1, F2, F4, F5, F6): Explorer clicks, a graph that draws in milliseconds, large files, work off the UI thread, crash logs, the broad-folder question, Welcome pins, Explorer drag and drop, Settings > Files & Explorer | The owner's hand test found freezes and crashes; [`docs/audits/phase-07-results.md`](docs/audits/phase-07-results.md) has the numbers |
 | **Phase 8, workbench** (F7, F8, F9 layout): a ribbon like the Settings navigation, movable panels in three areas, saved layouts, Search, Outline, Bookmarks, Breakpoints, Watch, the Inspector split into panels, a hex view with paging and interpretation, the header row with the machine pill, Obsidian-style tabs, everything in the palette | The side panel looked thin and did little, and the Inspector was cramped; [`docs/audits/phase-08-results.md`](docs/audits/phase-08-results.md) |
 | **Phase 9, look** (F9 type, F10–F12, the Crimson gap): glass by default with text on plates, an optional low-poly background (off by default), Inter and font pickers, 24 themes with a contrast test, status shapes, one dialog frame, low-poly empty states | The owner wanted a polished native IDE, not a prototype; [`docs/audits/phase-09-results.md`](docs/audits/phase-09-results.md) |
+| **Phase 10, terminal skin** (F13): the inset grid, cursor shapes and blink, split outline, session pills, exit chips, WSL and Git Bash profiles, the Starship preset, floating card, redraws once a frame; the emulator's history no longer copied per line | A terminal that looks kept and keeps up; [`docs/audits/phase-10-results.md`](docs/audits/phase-10-results.md) |
+| **Neutral frosted glass** (owner's reviews, 2026-11-30): the docked glass shows the desktop in light and dark only, blurred, never tinted; neutral pane edges; the low-poly background neutral too; contrast held whatever the picture | Over a flat backdrop the glass looked opaque, and the owner wants minimal neutral glass, not colour |
+| **Phase 11, README**: "Why PyxForge" for 3.1, the themes and the screenshots in three theme and ambience combinations | The README showed 3.0 |
 
 ## Progress
 
@@ -51,14 +54,13 @@ The weights are the owner's estimate of each part's share of 3.1, not a measured
 | Phase 8: workbench | 13 % | Done; approved by the owner |
 | Phase 9: look (glass by default, fonts, themes) | 8 % | Done, with the owner's refinements ([`phase-09-refinement.md`](docs/audits/phase-09-refinement.md)) |
 | Phase 10: terminal skin, WSL profiles | 4 % | Done ([`docs/audits/phase-10-results.md`](docs/audits/phase-10-results.md)) |
-| Phase 11: README, screenshots | 3 % | Pending |
+| Phase 11: README, screenshots | 3 % | Done: "Why PyxForge" for 3.1, screenshots in three theme and ambience combinations |
 
 ## Next
 
-1. **Phase 9, look:** the owner's review; [`docs/audits/phase-09-results.md`](docs/audits/phase-09-results.md).
-   Launch is 2.2 s against 1.5 s, on the Phase 8 build too: to be found.
-2. **Phase 10:** a terminal skin, WSL distribution profiles, a prompt preset.
-3. **Phase 11:** README "Why PyxForge" and screenshots.
+1. **Phase 12:** the project graph's symbol nodes and linker-script links.
+2. Hotkey rebinding; Settings pages for the machine and source control.
+3. Launch is 2.2 s against 1.5 s, on the Phase 8 build too: to be found.
 
 ## Known gaps
 
