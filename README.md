@@ -500,7 +500,7 @@ git history up to commit `fd193a2` and documented in [`docs/archive/2.x`](docs/a
 ## Roadmap
 
 **Current development**
-- Settings pages for the machine (QEMU) and source control.
+- Launch time: 2.2 s against the 1.5 s target, to be found.
 
 **Short term**
 - Testing the configured language servers beyond clangd against the editor.

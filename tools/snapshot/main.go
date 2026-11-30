@@ -54,6 +54,13 @@ func main() {
 	if err := os.MkdirAll(*out, 0o755); err != nil {
 		fail(err)
 	}
+	// Never this machine's own Git identity (Settings › Source Control): an empty Git
+	// configuration of the render's own.
+	gitconfig := filepath.Join(os.TempDir(), "pyxforge-snapshot-gitconfig")
+	if err := os.WriteFile(gitconfig, nil, 0o644); err != nil {
+		fail(err)
+	}
+	os.Setenv("GIT_CONFIG_GLOBAL", gitconfig)
 
 	wide, mid, narrow := fyne.NewSize(1440, 900), fyne.NewSize(1280, 800), fyne.NewSize(1024, 640)
 	openReadme := func(s *shell.Shell, root string) { s.OpenFile(filepath.Join(root, "README.md")) }
@@ -241,6 +248,8 @@ func main() {
 				{"appearance", func(s *shell.Shell) { s.OpenSettingsAt("appearance") }},
 				{"search", func(s *shell.Shell) { s.OpenSettingsAt("general"); s.SearchSettings("size") }},
 				{"hotkeys", func(s *shell.Shell) { s.OpenSettingsAt("hotkeys") }},
+				{"machine", func(s *shell.Shell) { s.OpenSettingsAt("machine") }},
+				{"source-control", func(s *shell.Shell) { s.OpenSettingsAt("sourceControl") }},
 			} {
 				scenarios = append(scenarios, scenario{fmt.Sprintf("settings-%s-%s-%s-1440", v.name, p.ID, a.ID), sel(p, a), wide,
 					func(s *shell.Shell, root string) { openBoot(s, root); v.run(s) }})

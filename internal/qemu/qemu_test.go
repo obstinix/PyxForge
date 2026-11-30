@@ -30,7 +30,7 @@ func qemuConfig(t *testing.T, toml string) *config.Config {
 func TestArgs(t *testing.T) {
 	root := filepath.FromSlash("/Projects/my-os")
 	c := qemuConfig(t, "[qemu]\nboot_image = \"build/boot.bin\"\n")
-	args := Args(c.Qemu, root, true, "127.0.0.1:4444")
+	args := Args(c.Qemu, root, true, "127.0.0.1:4444", Defaults{})
 	want := []string{"-machine", "pc", "-m", "128M", "-drive", "format=raw,file=" + filepath.Join(root, "build", "boot.bin"),
 		"-s", "-S", "-qmp", "tcp:127.0.0.1:4444,server=on,wait=off"}
 	if !slices.Equal(args, want) {
@@ -38,7 +38,7 @@ func TestArgs(t *testing.T) {
 	}
 
 	c = qemuConfig(t, "[qemu]\nboot_image = \"build/boot.bin\"\n[qemu.debug]\ngdb_port = 5678\n")
-	args = Args(c.Qemu, root, true, "")
+	args = Args(c.Qemu, root, true, "", Defaults{})
 	if !slices.Contains(args, "-gdb") || !slices.Contains(args, "tcp::5678") || !slices.Contains(args, "-S") || slices.Contains(args, "-s") {
 		t.Errorf("custom port: %q", args)
 	}
@@ -46,19 +46,19 @@ func TestArgs(t *testing.T) {
 		t.Errorf("QMP without an address: %q", args)
 	}
 
-	if args := Args(c.Qemu, root, false, ""); slices.Contains(args, "-S") || slices.Contains(args, "-gdb") {
+	if args := Args(c.Qemu, root, false, "", Defaults{}); slices.Contains(args, "-S") || slices.Contains(args, "-gdb") {
 		t.Errorf("without debug: %q", args)
 	}
 
 	c = qemuConfig(t, "[qemu]\nmemory = \"256M\"\nkernel = \"build/kernel.elf\"\nextra_args = [\"-serial\", \"stdio\"]\n")
-	args = Args(c.Qemu, root, true, "")
+	args = Args(c.Qemu, root, true, "", Defaults{})
 	if slices.Contains(args, "-drive") || !slices.Contains(args, filepath.Join(root, "build", "kernel.elf")) ||
 		!slices.Contains(args, "256M") || !slices.Contains(args, "stdio") {
 		t.Errorf("kernel boot: %q", args)
 	}
 
 	c = qemuConfig(t, "[qemu]\nboot_image = \"b.bin\"\n[qemu.debug]\nenabled = false\n")
-	if args := Args(c.Qemu, root, true, ""); slices.Contains(args, "-S") {
+	if args := Args(c.Qemu, root, true, "", Defaults{}); slices.Contains(args, "-S") {
 		t.Errorf("debug disabled in the file still paused: %q", args)
 	}
 }
@@ -259,5 +259,38 @@ func TestLaunchReportsQEMUsOwnRefusal(t *testing.T) {
 	_, err := Launch(context.Background(), c.Qemu, Options{Root: root})
 	if err == nil || !strings.HasPrefix(err.Error(), "QEMU exited at once") {
 		t.Errorf("error %v", err)
+	}
+}
+
+// TestDefaultsArgs: the settings every project shares (Settings › Machine) add an accelerator
+// and no window, unless the project's own extra_args choose them.
+func TestDefaultsArgs(t *testing.T) {
+	both := Defaults{Accel: AccelWHPX, Display: DisplayNone}
+	for _, c := range []struct {
+		project []string
+		d       Defaults
+		want    string
+	}{
+		{nil, Defaults{}, ""},
+		{nil, both, "-accel whpx -display none"},
+		{[]string{"-accel", "tcg"}, both, "-display none"},
+		{[]string{"-enable-kvm"}, Defaults{Accel: AccelKVM}, ""},
+		{[]string{"-machine", "q35,accel=kvm"}, Defaults{Accel: AccelKVM}, ""},
+		{[]string{"-nographic"}, both, "-accel whpx"},
+		{[]string{"-display", "gtk"}, Defaults{Display: DisplayNone}, ""},
+		{[]string{"-serial", "stdio"}, Defaults{Accel: AccelKVM}, "-accel kvm"},
+	} {
+		if got := strings.Join(c.d.Args(c.project), " "); got != c.want {
+			t.Errorf("%+v with %q: %q, want %q", c.d, c.project, got, c.want)
+		}
+	}
+	// In the command line: after the project's arguments, before the debug stub's.
+	cfg, err := config.Parse("[project]\nname = \"x\"\n[qemu]\nboot_image = \"b.bin\"\nextra_args = [\"-serial\", \"stdio\"]\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+	line := strings.Join(Args(cfg.Qemu, t.TempDir(), true, "", both), " ")
+	if !strings.Contains(line, "-serial stdio -accel whpx -display none -s -S") {
+		t.Errorf("command line: %s", line)
 	}
 }

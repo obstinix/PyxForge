@@ -50,6 +50,9 @@ type gitPanel struct {
 	banner                     *fyne.Container // the operation Git stopped in, above the files
 	op                         string          // that operation (git.Repo.InProgress), or ""
 
+	fetchTimer *time.Timer // the next background fetch (Settings › Source Control)
+	fetches    int         // background fetches done, for tests
+
 	repo    *git.Repo
 	status  git.Status
 	loaded  bool // a status has been read at least once
@@ -68,6 +71,7 @@ type gitRow struct {
 func (s *Shell) buildGitPanel() *container.TabItem {
 	g := &gitPanel{s: s}
 	s.gitp = g
+	g.scheduleFetch()
 	g.branch = widget.NewLabel("")
 	g.branch.Truncation = fyne.TextTruncateEllipsis
 	g.branch.SizeName = fynetheme.SizeNameCaptionText

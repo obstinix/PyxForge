@@ -76,6 +76,9 @@ func (s *Shell) shutdown() {
 }
 
 func (s *Shell) stopAll() {
+	if s.gitp != nil && s.gitp.fetchTimer != nil {
+		s.gitp.fetchTimer.Stop()
+	}
 	if s.gitp != nil && s.gitp.netStop != nil {
 		s.gitp.netStop()
 	}
