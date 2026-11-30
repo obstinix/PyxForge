@@ -49,6 +49,7 @@ func TestMain(m *testing.M) {
 	// that measure what the glass shows turn it back on.
 	kit.SkipRefraction = true
 	timersNeedQueue = true
+	WallpaperPath = func() string { return "" } // never this machine's own picture
 	os.Exit(m.Run())
 }
 

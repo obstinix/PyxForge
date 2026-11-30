@@ -172,7 +172,7 @@ func TestGlassIsDefault(t *testing.T) {
 		t.Fatal("a fresh install does not start with glass")
 	}
 	base := theme.Current().Surface.Base
-	if a := float64(theme.Pane(base).A) / 255; a < 0.55 || a > 0.75 {
+	if a := float64(theme.Pane(base).A) / 255; a < 0.55-0.5/255 || a > 0.75+0.5/255 { // a byte's rounding
 		t.Errorf("a docked pane's tint is %.2f, not within 0.55–0.75", a)
 	}
 	if a := float64(theme.Plate(base).A) / 255; a < 0.85 {

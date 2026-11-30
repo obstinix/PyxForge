@@ -112,17 +112,28 @@ Where things stand is in [`PROJECT_STATE.md`](PROJECT_STATE.md).
 - **Selected.** (c).
   - **Where.** The sidebars, the ribbon, the bottom dock, the header and menu bar, the tab bar
     and the status bar are panes of tinted glass: their surface colour at the glass intensity
-    (0.55–0.75, default 0.62) with a 1 px highlight on the top and left edges and a 1 px shade on
+    (0.55–0.75, default 0.55 since 2026-11-30, 0.62 before) with a 1 px highlight on the top and left edges and a 1 px shade on
     the bottom and right (strength from the Highlight setting). The editor's, the terminal's
     and the hex view's text sit on a plate of the base colour at 0.88. Floating surfaces keep
     D21's recipe.
-  - **Behind.** By default, the theme's base colour: glass with nothing decorative under it. The
+  - **Behind.** By default, the desktop's picture as frosted glass shows it (the owner's review
+    of 2026-11-30: over a flat backdrop the docked glass looked opaque, unlike Settings, which
+    floats over the editor; and, the same day, minimal neutral glass, never colourful). It is read
+    from where the system keeps it (the registry's `Control Panel\Desktop\WallPaper` on Windows,
+    GNOME's `picture-uri` through gsettings on Linux), on a worker, again whenever the window
+    comes to the front; decoded once. Only its light and dark reach the window: each pixel moves
+    the theme's base lighter or darker by the same amount on every channel, so the base keeps its
+    hue and nothing is tinted; held within `ambience.WallpaperRoom` (most of the way to where text
+    would lose contrast) and blurred past recognition. Settings › Appearance › Wallpaper behind glass turns it off; with no picture the
+    glass is over the base colour. Tests and renders never read the machine's own picture.
+    Without a picture, or with it off, the theme's base colour: glass with nothing under it. The
     owner found the low-poly field distracting as a default, so Settings › Appearance ›
     Low-Poly Background turns it on (off for fresh installs; saved across restarts; applies at
     once). While it is off nothing of it is drawn, kept in memory or timed, and Ambience and
     Drift are disabled. On, it is a procedural low-poly field (`internal/ui/ambience`): about
-    five large facets across the window, each the theme's base tinted 14 % toward a preset's
-    two hues and lit smoothly from the top left, blurred. It is drawn on a worker at a quarter of the window's size, cached, and drawn
+    five large facets across the window, each the theme's base made lighter or darker by its tilt
+    toward a light from the top left, blurred. Its coloured presets (Aurora, Nebula…) were retired
+    the same day: Facets, None or a picture of your own, in light and dark only. It is drawn on a worker at a quarter of the window's size, cached, and drawn
     again 150 ms after the last resize or theme change; the old image is stretched meanwhile.
     Presets: Aurora (default), Nebula, Dusk, Deep Sea, Ember, Moss, Regolith, Frost, Midnight,
     None, or a custom image through the same tint, limit and blur. Drift is off by default; on,

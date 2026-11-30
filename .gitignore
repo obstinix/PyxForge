@@ -38,3 +38,9 @@ node_modules/
 
 # Windows release builds: the version resource tools/winpkg generates for one build
 /cmd/pyxforge/rsrc_*.syso
+
+# Test binaries and profiles left by go test -c, -cpuprofile or -memprofile
+*.test
+*.test.exe
+*.prof
+*.pprof

@@ -1,9 +1,9 @@
-// Package ambience draws the backdrop behind PyxForge's glass (owner review F12, Phase 9): a
-// procedural low-poly field of flat-shaded triangles, tinted toward the active theme and then
-// blurred, so the glass panes over it show a quiet facetted texture, never a picture. It is
-// drawn at a quarter of the window's size (the blur hides the difference) on a worker, so a
-// frame costs a few milliseconds. No images are bundled; a user's own image can go through the
-// same blur.
+// Package ambience draws the backdrop behind PyxForge's glass (owner review F12, Phase 9; made
+// neutral at the owner's review of 2026-11-30): a procedural low-poly field of flat-shaded
+// facets, or a picture (the desktop's, or one the user chose), in the theme's own base colour
+// made lighter or darker, never tinted, and blurred, so the glass over it reads as frosted. It is
+// drawn at a quarter of the window's size (the blur hides the difference) on a worker. No images
+// are bundled.
 package ambience
 
 import (
@@ -16,32 +16,20 @@ import (
 	"github.com/obstinix/PyxForge/internal/ui/theme"
 )
 
-// Preset is a named pair of hues the field drifts between. None draws the theme's base alone.
+// Preset is a kind of low-poly backdrop. Facets draws the field; None draws the theme's base
+// alone. Both are neutral: the presets that tinted the field (Aurora, Nebula…) were retired at the
+// owner's review of 2026-11-30, and a saved one draws Facets.
 type Preset struct {
 	ID, Name string
-	A, B     color.NRGBA // the two hues, mixed in by Strength
 }
 
-func rgb(r, g, b uint8) color.NRGBA { return color.NRGBA{R: r, G: g, B: b, A: 0xff} }
+// Presets, in menu order.
+var Presets = []Preset{{"facets", "Facets"}, {"none", "None"}}
 
-// Presets, in menu order (owner review: "Ink" is avoided; it echoes the retired Ink & Glass).
-var Presets = []Preset{
-	{"aurora", "Aurora", rgb(46, 160, 140), rgb(110, 90, 190)},
-	{"nebula", "Nebula", rgb(120, 70, 170), rgb(190, 80, 140)},
-	{"dusk", "Dusk", rgb(210, 130, 70), rgb(170, 70, 110)},
-	{"deep-sea", "Deep Sea", rgb(30, 90, 150), rgb(40, 150, 150)},
-	{"ember", "Ember", rgb(200, 80, 40), rgb(160, 50, 40)},
-	{"moss", "Moss", rgb(80, 130, 70), rgb(130, 140, 70)},
-	{"regolith", "Regolith", rgb(130, 110, 90), rgb(100, 95, 90)},
-	{"frost", "Frost", rgb(150, 190, 220), rgb(110, 150, 200)},
-	{"midnight", "Midnight", rgb(30, 40, 100), rgb(60, 50, 120)},
-	{"none", "None", color.NRGBA{}, color.NRGBA{}},
-}
+// Default is the low-poly background's preset when it is turned on.
+const Default = "facets"
 
-// Default is a fresh install's ambience.
-const Default = "aurora"
-
-// ByID is a preset by ID, or Aurora.
+// ByID is a preset by ID, or Facets.
 func ByID(id string) Preset {
 	for _, p := range Presets {
 		if p.ID == id {
@@ -50,9 +38,6 @@ func ByID(id string) Preset {
 	}
 	return Presets[0]
 }
-
-// Strength is how far the field's centre moves from the theme's base toward the preset's hues.
-const Strength = 0.14
 
 // Spec is what one backdrop is drawn from.
 type Spec struct {
@@ -70,7 +55,15 @@ type Spec struct {
 // contrast: every text colour, on every pane at its most transparent, keeps 4.6:1 over a grey
 // of that luminance (4.5:1 is the rule; the margin covers hue). It goes half of the
 // way there, at most 12 grey levels from the base on a dark theme and 20 on a light one.
-func Room(tk theme.Tokens, light bool) color.NRGBA {
+func Room(tk theme.Tokens, light bool) color.NRGBA { return room(tk, light, 0.5, 12, 20) }
+
+// WallpaperRoom is the limit for the desktop picture behind the glass (Mica's treatment): most
+// of the way to where text would lose contrast, so its colour shows through the panes.
+func WallpaperRoom(tk theme.Tokens, light bool) color.NRGBA { return room(tk, light, 0.8, 48, 70) }
+
+// room goes frac of the way from the base to where text would lose contrast, at most mostDark
+// grey levels on a dark theme and mostLight on a light one.
+func room(tk theme.Tokens, light bool, frac float64, mostDark, mostLight int) color.NRGBA {
 	s := tk.Surface
 	alpha := uint8(math.Round(float64(theme.GlassIntensityMin) * 255))
 	ok := func(g int) bool {
@@ -87,15 +80,15 @@ func Room(tk theme.Tokens, light bool) color.NRGBA {
 		return true
 	}
 	from := greyLevel(s.Base)
-	step, most := 1, 12
+	step, most := 1, mostDark
 	if light {
-		step, most = -1, 20
+		step, most = -1, mostLight
 	}
 	g := from
 	for n := g + step; n >= 0 && n <= 255 && ok(n); n += step {
 		g = n
 	}
-	span := min(abs(g-from)/2, most)
+	span := min(int(float64(abs(g-from))*frac), most)
 	return grey(from + step*span)
 }
 
@@ -115,7 +108,7 @@ func abs(v int) int {
 }
 
 // Render draws the backdrop: a jittered grid split into triangles, each filled with the theme's
-// base moved toward the preset's hues by its place in the field and shaded by its tilt, then
+// base shaded by its tilt, then
 // blurred. A facet lit from the top left moves toward the Limit; a shaded one moves away from
 // the text, which only adds contrast.
 func Render(s Spec) *image.NRGBA {
@@ -138,12 +131,13 @@ func Render(s Spec) *image.NRGBA {
 			pts[y*cols+x] = [2]float64{(float64(x)-1)*cell + jx, (float64(y)-1)*cell + jy}
 		}
 	}
-	baseLevel := greyLevel(s.Base)
-	span := float64(abs(greyLevel(s.Limit) - baseLevel))
+	span := float64(abs(greyLevel(s.Limit) - greyLevel(s.Base)))
 	tri := func(a, b, c [2]float64) {
 		cx, cy := (a[0]+b[0]+c[0])/3, (a[1]+b[1]+c[1])/3
 		t := (cx/float64(s.W) + cy/float64(s.H)) / 2 // across the field, A to B
-		col := tint(s.Base, mix(s.Preset.A, s.Preset.B, clamp01(t)), baseLevel)
+		// Neutral (the owner's review, 2026-11-30: no coloured ambient light): every facet is
+		// the theme's own base, lighter or darker by its tilt; no hue is added.
+		col := s.Base
 		// The facet's tilt: a pseudo-normal from its corners and a little of its own, less the
 		// field's slow fall from the top left.
 		lean := ((b[0]-a[0])*(c[1]-a[1]) - (b[1]-a[1])*(c[0]-a[0])) / (cell * cell)
@@ -169,15 +163,6 @@ func Render(s Spec) *image.NRGBA {
 		Blur(img, s.Blur)
 	}
 	return img
-}
-
-// tint moves base toward hue by Strength and then back to base's lightness (level), so the
-// preset gives the field its colour and the facets' shading alone its light and dark.
-func tint(base, hue color.NRGBA, level int) color.NRGBA {
-	c := mix(base, hue, Strength)
-	d := float64(level - greyLevel(c))
-	ch := func(v uint8) uint8 { return uint8(math.Round(min(max(float64(v)+d, 0), 255))) }
-	return color.NRGBA{R: ch(c.R), G: ch(c.G), B: ch(c.B), A: 0xff}
 }
 
 // lift moves c by v in -1..1: toward the text by up to span grey levels when v > 0, away from
@@ -207,13 +192,6 @@ func boolf(b bool) float64 {
 		return 1
 	}
 	return 0
-}
-
-func clamp01(v float64) float64 { return min(max(v, 0), 1) }
-
-func mix(a, b color.NRGBA, f float64) color.NRGBA {
-	m := func(x, y uint8) uint8 { return uint8(math.Round(float64(x) + (float64(y)-float64(x))*f)) }
-	return color.NRGBA{R: m(a.R, b.R), G: m(a.G, b.G), B: m(a.B, b.B), A: 0xff}
 }
 
 // keep holds c no further toward the text than limit: on a dark theme no lighter, on a light
@@ -345,7 +323,12 @@ func boxV(src, dst []uint8, w, h, stride, r int) {
 // FromImage fits a user's picture to w×h (covering it, centred), tints it toward base like a
 // preset, holds it within limit, and blurs it: a custom ambience gets the same treatment.
 func FromImage(src image.Image, base, limit color.NRGBA, light bool, w, h, blur int) *image.NRGBA {
+	return fromImage(src, base, limit, light, w, h, blur, 0.6)
+}
+
+func fromImage(src image.Image, base, limit color.NRGBA, light bool, w, h, blur int, strength float64) *image.NRGBA {
 	img := image.NewNRGBA(image.Rect(0, 0, max(w, 1), max(h, 1)))
+	span := float64(abs(greyLevel(limit) - greyLevel(base)))
 	b := src.Bounds()
 	scale := math.Max(float64(w)/float64(b.Dx()), float64(h)/float64(b.Dy()))
 	ox := (float64(b.Dx())*scale - float64(w)) / 2
@@ -356,11 +339,26 @@ func FromImage(src image.Image, base, limit color.NRGBA, light bool, w, h, blur 
 			sy := b.Min.Y + min(int((float64(y)+oy)/scale), b.Dy()-1)
 			c := color.NRGBAModel.Convert(src.At(sx, sy)).(color.NRGBA)
 			c.A = 0xff
-			m := keep(mix(base, c, Strength*1.6), limit, light) // a photograph has more range than a preset
+			// Neutral: the picture's lightness only moves the theme's base lighter or darker by
+			// the same amount on every channel, so the base keeps its hue and nothing is tinted.
+			v := (float64(greyLevel(c)) - 128) / 128 * strength
+			if light {
+				v = -v // a bright part of the picture is a lighter glass on a light theme too
+			}
+			m := keep(lift(base, clamp(v, -1, 1), span, light), limit, light)
 			i := y*img.Stride + x*4
 			img.Pix[i], img.Pix[i+1], img.Pix[i+2], img.Pix[i+3] = m.R, m.G, m.B, 0xff
 		}
 	}
 	Blur(img, blur)
 	return img
+}
+
+// Wallpaper is the desktop's picture behind the glass (the owner's review, 2026-11-30: the docked
+// glass looked opaque over a flat backdrop), neutral as a frosted panel shows what is behind it:
+// fitted to w×h, its light and dark only moving the theme's base lighter or darker, held within
+// limit (WallpaperRoom) so text on the panes keeps its contrast, and blurred past recognition.
+// No colour of the picture reaches the window.
+func Wallpaper(src image.Image, base, limit color.NRGBA, light bool, w, h, blur int) *image.NRGBA {
+	return fromImage(src, base, limit, light, w, h, blur, 1)
 }

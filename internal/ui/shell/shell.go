@@ -376,6 +376,7 @@ func NewWithOptions(a fyne.App, root string, opts Options) *Shell {
 	a.Lifecycle().SetOnEnteredForeground(func() {
 		s.focusedWindow = true
 		s.checkFiles()
+		s.backdrop.lookForWallpaper() // the desktop's picture may have changed meanwhile
 	})
 	a.Lifecycle().SetOnExitedForeground(func() { s.focusedWindow = false }) // the ambience's drift pauses
 	s.explorer.OnFilesChanged = func(paths []string) {
