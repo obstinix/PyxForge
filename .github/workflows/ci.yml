@@ -67,6 +67,12 @@ jobs:
         if: runner.os == 'Linux'
         run: .github/scripts/apt-install.sh --no-install-recommends qemu-system-x86 qemu-utils gdb nasm zsh fish && qemu-system-x86_64 --version | head -1
 
+      # compinit, run by Ubuntu's global zshrc, asks about group-writable function folders on this
+      # image and a new zsh waits on the question (TestIntegratedShells timed out on it).
+      - name: Secure zsh's function folders
+        if: runner.os == 'Linux'
+        run: .github/scripts/zsh-secure-fpath.sh
+
       # Fyne needs cgo. Use the runner's MinGW gcc when the image has one; otherwise install it.
       - name: Install a C compiler for cgo
         if: runner.os == 'Windows'

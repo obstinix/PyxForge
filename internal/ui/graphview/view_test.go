@@ -426,12 +426,18 @@ func TestDrawNeverStalls(t *testing.T) {
 	w.Resize(fyne.NewSize(1440, 900))
 	v.SetGraph(bigGraph(true), 1)
 	v.StopLayout()
+	// How long one frame takes to draw on this machine, as built (the race detector and coverage
+	// make it 15 to 20 times slower): the worker is given several times that, so a frame that
+	// never comes fails here and a slow machine does not.
 	start := time.Now()
+	v.snapshot().draw(2880, 1800)
+	once := time.Since(start)
+	start = time.Now()
 	v.rasterFor(2880, 1800)
 	if d := time.Since(start); d > 50*time.Millisecond && !raceEnabled {
 		t.Errorf("the raster took %v to answer", d)
 	}
-	deadline := time.Now().Add(20 * time.Second)
+	deadline := time.Now().Add(5*once + 5*time.Second)
 	for v.drawing && time.Now().Before(deadline) {
 		time.Sleep(10 * time.Millisecond) // the worker's frame lands in lastImg
 		v.frameMu.Lock()

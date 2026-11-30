@@ -517,8 +517,14 @@ func (v *View) blank(w, h int) image.Image {
 	}
 	b := image.NewNRGBA(image.Rect(0, 0, max(w, 1), max(h, 1)))
 	c := v.cols.Background
-	for i := 0; i < len(b.Pix); i += 4 {
-		b.Pix[i], b.Pix[i+1], b.Pix[i+2], b.Pix[i+3] = c.R, c.G, c.B, 0xff
+	// One row by pixel, the rest by doubling block copies: this runs on the UI thread, and a
+	// pixel-by-pixel fill of a 2880×1800 view took 10–16 ms.
+	row := b.Pix[:b.Stride]
+	for i := 0; i < len(row); i += 4 {
+		row[i], row[i+1], row[i+2], row[i+3] = c.R, c.G, c.B, 0xff
+	}
+	for done := len(row); done < len(b.Pix); done *= 2 {
+		copy(b.Pix[done:], b.Pix[:done])
 	}
 	v.blankImg = b
 	return b
