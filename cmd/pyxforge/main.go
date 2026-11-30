@@ -87,9 +87,13 @@ func main() {
 			return nil
 		}},
 	}
-	// The main window is built while the start-up screen holds still after its entrance, and
-	// shown when the screen's minimum is up: its building no longer follows the minimum.
+	// The main window is built while the start-up screen holds still after its entrance, so its
+	// building no longer follows the screen's minimum. It is shown in the same step it is built:
+	// Fyne reapplies the theme to every window whenever a file in its settings folder changes
+	// (PyxForge's own preferences, another Fyne app's), and a window made but not yet shown has
+	// no native handle there, which crashed the start (3.1.0-rc.1, first run of the MSIX).
 	build := func() {
+		defer func() { s.Window().Show() }()
 		folder := res.Folder
 		if folder == "" && len(res.Files) == 0 {
 			folder = shell.ReopenFolder(a) // Settings > Files & Explorer > Reopen Last Workspace
@@ -113,7 +117,6 @@ func main() {
 		for _, err := range errs {
 			s.Notify(notifications.Warning, "Start-up", err.Error())
 		}
-		s.Window().Show()
 		// How long the start took, in the Log tab: owner review gate 7 asks under 1.5 s.
 		s.LogStartup(time.Since(began), minimum)
 		measure := os.Getenv("PYXFORGE_STARTUP_TIME") != "" // for measuring from outside

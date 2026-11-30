@@ -76,7 +76,10 @@ func Run(a fyne.App, t theme.Tokens, steps []Step, o Options, done func(errs []e
 		fyne.Do(func() {
 			done(errs)
 			if sp != nil {
-				sp.win.Close()
+				// Hidden, not closed: a closing window stays in Fyne's list without a native
+				// handle until the loop destroys it, and Fyne's theme reapplication (on any change
+				// in its settings folder) crashes on such a window. A hidden one keeps its handle.
+				sp.win.Hide()
 			}
 		})
 	}()
