@@ -22,6 +22,9 @@ func TestSlowFolderShowsLoading(t *testing.T) {
 	release := make(chan struct{})
 	listDir = func(dir string) listing { <-release; return list(dir) }
 	defer func() { listDir = list }()
+	wait := syncWait
+	syncWait = 30 * time.Millisecond // the real wait: this test is about passing it
+	defer func() { syncWait = wait }()
 	e := New(root)
 	posted := make(chan func(), 4)
 	e.Dispatch = func(f func()) { posted <- f }
