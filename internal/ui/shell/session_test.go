@@ -35,7 +35,7 @@ func TestWorkspaceStateRestores(t *testing.T) {
 		s.OpenFile(f)
 	}
 	s.OpenFile(files[1]) // the active tab
-	s.ToggleExplorer() // from collapsed: the explorer on, the inspector left off
+	s.ToggleExplorer()   // from collapsed: the explorer on, the inspector left off
 	s.showDockItem(s.buildp.tab)
 	s.explorer.Expand([]string{"kernel"})
 	s.buildp.pick.Options = []string{defaultTargets, "boot"}
