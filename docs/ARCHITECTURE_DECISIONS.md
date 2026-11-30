@@ -7,6 +7,40 @@ says what would make it worth revisiting. Earlier decisions (D1–D15, answered 
 [ADR 0007](architecture/0007-agents.md) (agents); the 2.x records are in [`archive/2.x/adr/`](archive/2.x/adr/).
 Where things stand is in [`PROJECT_STATE.md`](PROJECT_STATE.md).
 
+## D31 — The terminal's skin, profiles and output pace
+
+- **Date:** 2026-11-30. **Status:** Done (Phase 10, owner review F13).
+- **Problem.** The owner wants the terminal to look like a well-kept tiling-desktop terminal
+  (kitty or foot), not a plain shell; WSL users had no way to open their distribution; a flood
+  of output made the terminal crawl.
+- **Selected.**
+  - **Look.** The grid inset 14 px across and 10 px down. A beam cursor in the accent by default
+    (block and underline in Settings), with a fade blink that redraws only the cursor and only
+    while it fades; none under Reduce Motion. Bold is weight; bright bold is a setting. In a
+    split, the active pane has a 1.5 px accent outline at 60 % and no glow (D18); the other is
+    dimmed to 85 %. Session rail entries are pills: the profile's icon, the running program or the
+    folder as title, and the status shapes of Phase 9. Each command block ends its prompt line in
+    an exit chip in those shapes.
+  - **Floating card**, a setting, off by default: rounded 12 px on a glass a little thinner than
+    the panels', no border, the text on its plate. The owner asked after Phase 9 for no
+    unnecessary glass, so it is a choice, not the default.
+  - **Profiles.** Settings › Terminal › Shell lists PowerShell, cmd, Git Bash and each WSL
+    distribution (`wsl.exe -l -q`, read once a run); profiles are saved by ID, since all of WSL's
+    run wsl.exe. Every profile starts with `TERM=xterm-256color` and `COLORTERM=truecolor`;
+    WSL's pass them through `WSLENV`. A WSL shell starts in the project folder, which wsl.exe
+    maps to `/mnt/…`.
+  - **Prompt preset.** `docs/terminal/starship.toml`, in PyxForge's colours; Install Prompt
+    Preset writes it to Starship's configuration file after asking and changes nothing else.
+    Starship and a Nerd Font are the user's to install.
+  - **Ctrl+`** shows and hides the terminal wherever focus is (KEYMAP.md rule 3).
+  - **Pace.** A session is redrawn at most once a frame. The emulator dropped its oldest history
+    line by copying the whole history, once per line when full; it now trims in chunks of an
+    eighth.
+- **Trade-offs.** PyxForge bundles no Nerd Font, so the pills' shell icons are Lucide's. On
+  Windows, ConPTY hands a program's tiny writes over one by one: `yes | head -n 2000000` takes
+  about 70 s whatever PyxForge does, against 1.3 s for its emulator to take the same output.
+- **Revisit when** a Nerd Font is bundled, or ConPTY batches small writes.
+
 ## D30 — Movable panels in three areas replace the Inspector
 
 - **Date:** 2026-11-29. **Status:** Done (Phase 8, owner review F7, F8). Supersedes the fixed

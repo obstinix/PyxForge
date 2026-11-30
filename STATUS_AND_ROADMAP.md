@@ -1,6 +1,6 @@
 # PyxForge: status and roadmap
 
-As of 2026-11-30, `main` after Phase 9 of the 3.1 owner review.
+As of 2026-11-30, `main` after Phase 10 of the 3.1 owner review.
 
 PyxForge is a native, offline desktop environment for systems work. It has its own editor and
 terminal, builds, Git, QEMU and GDB debugging, a project graph and notes, all in one Go program.
@@ -49,8 +49,8 @@ The weights are the owner's estimate of each part's share of 3.1, not a measured
 | Phases 1–6 | 62 % | Done |
 | Phase 7: stability | 10 % | Done |
 | Phase 8: workbench | 13 % | Done; approved by the owner |
-| Phase 9: look (glass by default, fonts, themes) | 8 % | Done; awaiting the owner's review |
-| Phase 10: terminal skin, WSL profiles | 4 % | Pending |
+| Phase 9: look (glass by default, fonts, themes) | 8 % | Done, with the owner's refinements ([`phase-09-refinement.md`](docs/audits/phase-09-refinement.md)) |
+| Phase 10: terminal skin, WSL profiles | 4 % | Done ([`docs/audits/phase-10-results.md`](docs/audits/phase-10-results.md)) |
 | Phase 11: README, screenshots | 3 % | Pending |
 
 ## Next
