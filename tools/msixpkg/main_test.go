@@ -113,6 +113,13 @@ func TestLayout(t *testing.T) {
 	if b, err := os.ReadFile(filepath.Join(layout, "git", "cmd", "git.exe")); err != nil || string(b) != filepath.Join("git", "cmd", "git.exe") {
 		t.Errorf("the staged files were not copied: %v", err)
 	}
+	// The console build under an .exe name, which a manifest can name.
+	if b, err := os.ReadFile(filepath.Join(layout, consoleExe)); err != nil || string(b) != "pyxforge.com" {
+		t.Errorf("the console build is not %s: %v", consoleExe, err)
+	}
+	if _, err := os.Stat(filepath.Join(layout, "pyxforge.com")); err == nil {
+		t.Error("pyxforge.com is still in the layout")
+	}
 	m, err := os.ReadFile(filepath.Join(layout, "AppxManifest.xml"))
 	if err != nil || !strings.Contains(string(m), `Version="3.1.0.0"`) {
 		t.Fatalf("manifest: %v\n%s", err, m)

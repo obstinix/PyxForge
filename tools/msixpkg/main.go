@@ -56,6 +56,9 @@ const (
 
 const description = "A native development environment for systems work: editor, terminal, builds, QEMU and GDB debugging, Git and a project graph in one window."
 
+// consoleExe is the console build's name in the package.
+const consoleExe = "pyxforge-cli.exe"
+
 var versionRE = regexp.MustCompile(`^([0-9]+)\.([0-9]+)\.([0-9]+)(-[0-9A-Za-z.-]+)?$`)
 
 // logos are the images the manifest names, in Assets/, at the sizes Windows and the Store use.
@@ -145,6 +148,11 @@ func run(c config) error {
 	if err := copyTree(c.in, layout); err != nil {
 		return err
 	}
+	// An MSIX names only .exe programs, so the console build, pyxforge.com, is pyxforge-cli.exe
+	// here: the same program, which the `pyxforge` command runs (the execution alias).
+	if err := os.Rename(filepath.Join(layout, "pyxforge.com"), filepath.Join(layout, consoleExe)); err != nil {
+		return err
+	}
 	if err := writeLogos(c.icon, filepath.Join(layout, "Assets")); err != nil {
 		return err
 	}
@@ -181,7 +189,7 @@ func run(c config) error {
 }
 
 // manifest is AppxManifest.xml for a full-trust desktop app: PyxForge.exe in the Start menu, and
-// `pyxforge` as a command (an execution alias to pyxforge.com, the console build).
+// `pyxforge` as a command (an execution alias to pyxforge-cli.exe, the console build).
 const manifest = `<?xml version="1.0" encoding="utf-8"?>
 <Package
   xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
@@ -210,7 +218,7 @@ const manifest = `<?xml version="1.0" encoding="utf-8"?>
         <uap:DefaultTile Wide310x150Logo="Assets\Wide310x150Logo.png" />
       </uap:VisualElements>
       <Extensions>
-        <uap3:Extension Category="windows.appExecutionAlias" Executable="pyxforge.com" EntryPoint="Windows.FullTrustApplication">
+        <uap3:Extension Category="windows.appExecutionAlias" Executable="pyxforge-cli.exe" EntryPoint="Windows.FullTrustApplication">
           <uap3:AppExecutionAlias>
             <desktop:ExecutionAlias Alias="pyxforge.exe" />
           </uap3:AppExecutionAlias>

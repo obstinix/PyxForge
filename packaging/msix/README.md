@@ -29,7 +29,8 @@ the three identity values; the package is kept as the run's artifact.
   lacks.
 - **Manifest.** A full-trust desktop app (`runFullTrust`, the only capability), Windows 10 1809
   or newer (the terminal needs ConPTY), the tile and Store logos drawn from the brand icon, and
-  `pyxforge` as a command through an execution alias to `pyxforge.com`.
+  `pyxforge` as a command through an execution alias to the console build, which the package
+  holds as `pyxforge-cli.exe` (a manifest can name only `.exe` programs).
 - **Updates.** A copy installed as a package does not offer PyxForge's own updates (Store policy:
   apps update through the Store); Check for Updates says the Store keeps it up to date.
 
