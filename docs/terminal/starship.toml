@@ -1,0 +1,113 @@
+# PyxForge prompt preset for Starship (https://starship.rs), owner review F13, Phase 10.
+#
+# A powerline-style prompt in PyxForge's default colours: Smoked Kraft's surfaces with the
+# Crimson accent. It needs a Nerd Font in the terminal for the separators and icons; without
+# one they show as boxes. PyxForge's terminal uses JetBrains Mono, which has no Nerd glyphs:
+# choose a Nerd Font in Settings > Appearance > Fonts > Terminal (any "… Nerd Font Mono" file
+# dropped into PyxForge's fonts folder is listed), or use the plain line at the end.
+#
+# Settings > Terminal > Install Prompt Preset writes this file to ~/.config/starship.toml,
+# after asking, and nothing else. Starship itself is installed by you:
+#   Windows (PowerShell):  winget install --id Starship.Starship
+#                          then add `Invoke-Expression (&starship init powershell)` to $PROFILE
+#   WSL / Linux (bash):    curl -sS https://starship.rs/install.sh | sh
+#                          then add `eval "$(starship init bash)"` to ~/.bashrc
+#   zsh: `eval "$(starship init zsh)"` in ~/.zshrc; fish: `starship init fish | source`.
+
+"$schema" = 'https://starship.rs/config-schema.json'
+
+palette = "pyxforge"
+add_newline = true
+
+format = """
+[](fg:crimson)\
+$os\
+$username\
+[](bg:kraft fg:crimson)\
+$directory\
+[](fg:kraft bg:ash)\
+$git_branch\
+$git_status\
+[](fg:ash bg:ink)\
+$c\
+$rust\
+$golang\
+$python\
+$nodejs\
+[](fg:ink)\
+$cmd_duration\
+$line_break\
+$character"""
+
+[palettes.pyxforge]
+crimson = "#e0566a"
+kraft = "#3a332c"
+ash = "#2b2622"
+ink = "#221e1a"
+paper = "#e8e6e1"
+muted = "#a39d94"
+sage = "#8a9a7b"
+amber = "#d19a66"
+
+[os]
+disabled = false
+style = "bg:crimson fg:#1a0a0d"
+
+[username]
+show_always = true
+style_user = "bg:crimson fg:#1a0a0d"
+style_root = "bg:crimson fg:#1a0a0d"
+format = "[ $user ]($style)"
+
+[directory]
+style = "bg:kraft fg:paper"
+format = "[ $path ]($style)"
+truncation_length = 3
+truncation_symbol = "…/"
+
+[git_branch]
+symbol = ""
+style = "bg:ash fg:sage"
+format = "[ $symbol $branch ]($style)"
+
+[git_status]
+style = "bg:ash fg:amber"
+format = "[($all_status$ahead_behind )]($style)"
+
+[c]
+symbol = " "
+style = "bg:ink fg:muted"
+format = "[ $symbol($version) ]($style)"
+
+[rust]
+symbol = ""
+style = "bg:ink fg:muted"
+format = "[ $symbol ($version) ]($style)"
+
+[golang]
+symbol = ""
+style = "bg:ink fg:muted"
+format = "[ $symbol ($version) ]($style)"
+
+[python]
+symbol = ""
+style = "bg:ink fg:muted"
+format = "[ $symbol ($version) ]($style)"
+
+[nodejs]
+symbol = ""
+style = "bg:ink fg:muted"
+format = "[ $symbol ($version) ]($style)"
+
+[cmd_duration]
+min_time = 2000
+style = "fg:muted"
+format = " [took $duration]($style)"
+
+[character]
+success_symbol = "[❯](bold fg:crimson)"
+error_symbol = "[❯](bold fg:#d4685a)"
+vimcmd_symbol = "[❮](bold fg:sage)"
+
+# Without a Nerd Font, replace `format` above with:
+# format = "[$username](fg:crimson) [$directory](fg:paper) $git_branch$git_status$cmd_duration$line_break$character"
