@@ -1,6 +1,6 @@
 # PyxForge: status and roadmap
 
-As of 2026-11-30, `main` after Phase 13.
+As of 2026-11-30, `main` after Phase 14.
 
 PyxForge is a native, offline desktop environment for systems work. It has its own editor and
 terminal, builds, Git, QEMU and GDB debugging, a project graph and notes, all in one Go program.
@@ -44,6 +44,8 @@ terminal, builds, Git, QEMU and GDB debugging, a project graph and notes, all in
 | **Phase 11, README**: "Why PyxForge" for 3.1, the themes and the screenshots in three theme and ambience combinations | The README showed 3.0 |
 | **Phase 12, graph symbols and linker scripts** (D32): the Symbols switch, the calls between files, a linker script's includes, inputs, objects and entry | The graph showed files but not what lives in them or how the image is put together; [`docs/audits/phase-12-results.md`](docs/audits/phase-12-results.md) |
 | **Phase 13, hotkey rebinding** (D33): Settings › Hotkeys changes a command's key within the keyboard policy | Keys were fixed; [`docs/audits/phase-13-results.md`](docs/audits/phase-13-results.md) |
+| **Refinement after Phase 13** (owner's review): ribbon entries mark and put away their panels wherever they are; both sidebars are glass cards with their own Hide button; every menu on the same glass; the setup wizard installs missing tools, managed ones by download and others by their own installer in the terminal | The Debug entries seemed dead, menus differed, the wizard only listed commands; [`docs/audits/phase-13-refinement.md`](docs/audits/phase-13-refinement.md) |
+| **Phase 14, Settings › Machine and Source Control** (D34): the project's machine with Set Up Machine…, QEMU's accelerator and window for every project; Git's name, email and first branch in Git's own settings; fetching in the background | Neither could be set in Settings; [`docs/audits/phase-14-results.md`](docs/audits/phase-14-results.md) |
 
 ## Progress
 
@@ -59,11 +61,11 @@ The weights are the owner's estimate of each part's share of 3.1, not a measured
 | Phase 11: README, screenshots | 3 % | Done: "Why PyxForge" for 3.1, screenshots in three theme and ambience combinations |
 | Phase 12: graph symbols, linker scripts | (after 3.1) | Done |
 | Phase 13: hotkey rebinding | (after 3.1) | Done |
+| Phase 14: Settings › Machine, Source Control | (after 3.1) | Done |
 
 ## Next
 
-1. Settings pages for the machine (QEMU) and source control.
-2. Launch is 2.2 s against 1.5 s, on the Phase 8 build too: to be found.
+1. Launch is 2.2 s against 1.5 s, on the Phase 8 build too: to be found.
 
 ## Known gaps
 

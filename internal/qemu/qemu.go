@@ -25,12 +25,65 @@ import (
 // Args builds QEMU's command line from [qemu] (2.x parity: qemu.rs build_qemu_args). With
 // debug, QEMU starts paused with its GDB stub on the configured port. qmp is the loopback
 // address for the QMP server; "" leaves QMP out.
-func Args(q *config.Qemu, root string, debug bool, qmp string) []string {
-	return args(q, root, debug, qmp, "")
+// d adds the settings every project shares (Settings › Machine) that the project does not set.
+func Args(q *config.Qemu, root string, debug bool, qmp string, d Defaults) []string {
+	return args(q, root, debug, qmp, "", d)
+}
+
+// Accelerators PyxForge offers, and what QEMU calls them.
+const (
+	AccelNone = ""     // QEMU's own emulation (TCG): works everywhere, single-steps exactly
+	AccelWHPX = "whpx" // Windows Hypervisor Platform
+	AccelKVM  = "kvm"  // Linux's KVM
+)
+
+// Displays PyxForge offers.
+const (
+	DisplayWindow = ""     // QEMU's own window, as QEMU chooses it
+	DisplayNone   = "none" // no window: the serial port in the Terminal is the machine's output
+)
+
+// Defaults are the machine settings every project shares (Settings › Machine, Phase 14). A
+// project that sets the same thing in [qemu] extra_args keeps its own.
+type Defaults struct {
+	Accel   string // AccelNone, AccelWHPX or AccelKVM
+	Display string // DisplayWindow or DisplayNone
+}
+
+// Args are d's QEMU arguments for a project whose extra arguments are project.
+func (d Defaults) Args(project []string) []string {
+	sets := func(flags ...string) bool {
+		for _, a := range project {
+			for _, f := range flags {
+				if a == f || strings.HasPrefix(a, f+"=") {
+					return true
+				}
+			}
+		}
+		return false
+	}
+	var out []string
+	if d.Accel != AccelNone && !sets("-accel", "-enable-kvm", "--enable-kvm") && !acceleratedMachine(project) {
+		out = append(out, "-accel", d.Accel)
+	}
+	if d.Display == DisplayNone && !sets("-display", "-nographic", "-vnc", "-curses") {
+		out = append(out, "-display", "none")
+	}
+	return out
+}
+
+// acceleratedMachine says the project's -machine names an accelerator itself (accel=…).
+func acceleratedMachine(project []string) bool {
+	for i, a := range project {
+		if (a == "-machine" || a == "-M") && i+1 < len(project) && strings.Contains(project[i+1], "accel=") {
+			return true
+		}
+	}
+	return false
 }
 
 // args is Args, booting the image through overlay (a qcow2 file backed by it) when given.
-func args(q *config.Qemu, root string, debug bool, qmp, overlay string) []string {
+func args(q *config.Qemu, root string, debug bool, qmp, overlay string, d Defaults) []string {
 	args := []string{"-machine", q.Machine, "-m", q.Memory}
 	switch {
 	case q.BootImage != "" && overlay != "":
@@ -42,6 +95,7 @@ func args(q *config.Qemu, root string, debug bool, qmp, overlay string) []string
 		args = append(args, "-kernel", filepath.Join(root, filepath.FromSlash(q.Kernel)))
 	}
 	args = append(args, q.ExtraArgs...)
+	args = append(args, d.Args(q.ExtraArgs)...)
 	if debug && q.Debug.Enabled {
 		if q.Debug.GdbPort == 1234 {
 			args = append(args, "-s")
@@ -63,6 +117,8 @@ type Options struct {
 	// Overlay boots the image through this qcow2 overlay (PrepareOverlay), so machine
 	// snapshots can be saved.
 	Overlay string
+	// Defaults are the settings every project shares (Settings › Machine).
+	Defaults Defaults
 	// OnOutput receives QEMU's output line by line: the serial port with -serial stdio, and
 	// QEMU's own messages. It runs on a reader goroutine.
 	OnOutput func(line string)
@@ -106,7 +162,7 @@ func Launch(ctx context.Context, q *config.Qemu, o Options) (*Instance, error) {
 		return nil, err
 	}
 	qmpAddr := "127.0.0.1:" + strconv.Itoa(port)
-	inst := &Instance{Path: exe, Args: args(q, o.Root, o.Debug, qmpAddr, o.Overlay), done: make(chan struct{})}
+	inst := &Instance{Path: exe, Args: args(q, o.Root, o.Debug, qmpAddr, o.Overlay, o.Defaults), done: make(chan struct{})}
 	cmd := exec.Command(exe, inst.Args...)
 	cmd.Dir = o.Root
 	proc.Bind(cmd)

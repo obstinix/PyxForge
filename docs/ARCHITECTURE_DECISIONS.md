@@ -7,6 +7,38 @@ says what would make it worth revisiting. Earlier decisions (D1–D15, answered 
 [ADR 0007](architecture/0007-agents.md) (agents); the 2.x records are in [`archive/2.x/adr/`](archive/2.x/adr/).
 Where things stand is in [`PROJECT_STATE.md`](PROJECT_STATE.md).
 
+## D34 — Settings pages for the machine and for source control
+
+- **Date:** 2026-11-30. **Status:** Done (Phase 14, the roadmap's "Next": Settings pages for the
+  machine (QEMU) and source control).
+- **Problem.** How QEMU ran and who Git said wrote a commit could only be changed outside
+  Settings: in each project's pyxforge.toml, in Git's configuration from a terminal. There was no
+  way to make QEMU faster on every project, run it without a window, or keep the Git tab's
+  behind count current.
+- **Options.** (a) Copy every [qemu] key into Settings as defaults. (b) Settings › Machine shows
+  the project's machine with Set Up Machine… and adds only what is a choice of this computer
+  rather than of the project. (c) Keep a separate PyxForge identity for commits. (d) Read and write
+  Git's own global settings.
+- **Selected.** (b) and (d).
+  - **Machine.** "This project" says what pyxforge.toml boots, on which QEMU, with how much
+    memory and which GDB port, with Set Up Machine… (or Open Folder…, or the file's problem).
+    "Every project": the accelerator (None, emulation, by default; Windows Hypervisor Platform on
+    Windows, KVM on Linux), passed as `-accel`; and QEMU's window, off passing `-display none`. A
+    project whose `extra_args` already choose an accelerator or a display keeps its own; an
+    accelerator saved on the other system is not used. Both reach the launch and the command the
+    trust prompt shows.
+  - **Source control.** Name, email and first branch are `user.name`, `user.email` and
+    `init.defaultBranch` of `git config --global`, read when the page opens and written by Save to
+    Git, so the terminal and PyxForge agree; nothing else in the file changes, and an empty field
+    removes its setting. Fetch in the background (off; every 5, 15 or 30 minutes) fetches the open,
+    trusted repository's remote while nothing else talks to it; it never pulls, never asks for a
+    password, and a failure only goes to the Log.
+- **Trade-offs.** With an accelerator, single-stepping under GDB can be less exact, which the row
+  says. Settings writes the user's global Git file, which another program may also be editing;
+  only the three keys are touched, through Git itself.
+- **Revisit when** a per-project override of the shared machine settings, or signing commits, is
+  asked for.
+
 ## D33 — Keys can be changed, within the keyboard policy
 
 - **Date:** 2026-11-30. **Status:** Done (Phase 13, the 3.1 roadmap's "Planned later": hotkey

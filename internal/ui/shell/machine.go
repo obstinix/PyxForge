@@ -226,7 +226,7 @@ func (m *machine) start(debug bool) {
 		if len(c.Profiles) == 0 {
 			cmds = nil
 		}
-		cmds = append(cmds, append([]string{c.Qemu.Executable}, qemu.Args(c.Qemu, m.s.root, debug, "…")...))
+		cmds = append(cmds, append([]string{c.Qemu.Executable}, qemu.Args(c.Qemu, m.s.root, debug, "…", m.s.machineDefaults())...))
 		if debug {
 			cmds = append(cmds, []string{c.GdbFor("").Executable, "--interpreter=mi"})
 		}
@@ -266,7 +266,7 @@ func (m *machine) start(debug bool) {
 
 func (m *machine) launch(debug bool) {
 	m.setState("Starting QEMU…")
-	cfg, root, out, prev := m.cfg, m.s.root, m.qemuOut, m.prev
+	cfg, root, out, prev, defaults := m.cfg, m.s.root, m.qemuOut, m.prev, m.s.machineDefaults()
 	go func() {
 		if prev != nil { // a QEMU being stopped may still hold the GDB and QMP ports
 			select {
@@ -277,7 +277,7 @@ func (m *machine) launch(debug bool) {
 		}
 		ctx, cancel := context.WithTimeout(m.life, 20*time.Second)
 		defer cancel()
-		opts := qemu.Options{Root: root, Debug: debug, OnOutput: out.Add}
+		opts := qemu.Options{Root: root, Debug: debug, OnOutput: out.Add, Defaults: defaults}
 		if cfg.Qemu.Snapshots && cfg.Qemu.BootImage != "" {
 			// Boot through the overlay that holds machine snapshots; without it, boot the image.
 			dir, err := qemu.OverlayDir(root)
