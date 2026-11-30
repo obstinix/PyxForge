@@ -458,6 +458,28 @@ func main() {
 			func(s *shell.Shell, _ string) { s.ShowSetting("appearance", "appearance.accent") }})
 	}
 
+	// The graph's symbols and a linker script's links (Phase 12): the test project, where every
+	// link can be read, and this repository with its symbols.
+	ldRoot, _ := filepath.Abs(filepath.Join("internal", "graph", "testdata", "ld"))
+	for _, c := range []struct{ name, root string }{{"graph-symbols-linker-script-smoked-kraft-1440", ldRoot}, {"graph-symbols-repo-smoked-kraft-1440", ""}} {
+		c := c
+		if c.root != "" {
+			scenarioRoots[c.name] = c.root
+		}
+		scenarios = append(scenarios, scenario{c.name, sel(sk, theme.Crimson), wide,
+			func(s *shell.Shell, root string) {
+				v := graphReady(s, graphview.SchemeTheme)
+				gs := v.Settings()
+				gs.Symbols, gs.LabelAt = true, 2
+				v.SetSettings(gs)
+				until(func() bool { g, _ := s.GraphView(); return g != nil && g.Graph() != nil && g.Graph().HasSymbols() })
+				v, _ = s.GraphView()
+				v.Synchronous = true
+				v.Settle(1500)
+				v.Fit()
+			}})
+	}
+
 	// The README's screenshots (Phase 11): three theme and ambience combinations, the workbench
 	// with a boot sector open, its outline, the terminal's blocks and the right sidebar.
 	for _, c := range []struct {

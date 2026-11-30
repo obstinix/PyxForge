@@ -500,11 +500,9 @@ git history up to commit `fd193a2` and documented in [`docs/archive/2.x`](docs/a
 ## Roadmap
 
 **Current development**
-- The project graph's symbol nodes (functions and labels under their files) and the links a
-  linker script makes between sections and the objects that fill them.
+- Hotkey rebinding, from Settings › Hotkeys.
 
 **Short term**
-- Hotkey rebinding, from Settings › Hotkeys.
 - Settings pages for the machine (QEMU) and source control.
 - Testing the configured language servers beyond clangd against the editor.
 - Installers tried on clean machines, and Linux packages tested beyond Ubuntu.

@@ -1,6 +1,6 @@
 # PyxForge: status and roadmap
 
-As of 2026-11-30, `main` after Phase 11 of the 3.1 owner review.
+As of 2026-11-30, `main` after Phase 12.
 
 PyxForge is a native, offline desktop environment for systems work. It has its own editor and
 terminal, builds, Git, QEMU and GDB debugging, a project graph and notes, all in one Go program.
@@ -42,6 +42,7 @@ terminal, builds, Git, QEMU and GDB debugging, a project graph and notes, all in
 | **Phase 10, terminal skin** (F13): the inset grid, cursor shapes and blink, split outline, session pills, exit chips, WSL and Git Bash profiles, the Starship preset, floating card, redraws once a frame; the emulator's history no longer copied per line | A terminal that looks kept and keeps up; [`docs/audits/phase-10-results.md`](docs/audits/phase-10-results.md) |
 | **Neutral frosted glass** (owner's reviews, 2026-11-30): the docked glass shows the desktop in light and dark only, blurred, never tinted; neutral pane edges; the low-poly background neutral too; contrast held whatever the picture | Over a flat backdrop the glass looked opaque, and the owner wants minimal neutral glass, not colour |
 | **Phase 11, README**: "Why PyxForge" for 3.1, the themes and the screenshots in three theme and ambience combinations | The README showed 3.0 |
+| **Phase 12, graph symbols and linker scripts** (D32): the Symbols switch, the calls between files, a linker script's includes, inputs, objects and entry | The graph showed files but not what lives in them or how the image is put together; [`docs/audits/phase-12-results.md`](docs/audits/phase-12-results.md) |
 
 ## Progress
 
@@ -55,11 +56,12 @@ The weights are the owner's estimate of each part's share of 3.1, not a measured
 | Phase 9: look (glass by default, fonts, themes) | 8 % | Done, with the owner's refinements ([`phase-09-refinement.md`](docs/audits/phase-09-refinement.md)) |
 | Phase 10: terminal skin, WSL profiles | 4 % | Done ([`docs/audits/phase-10-results.md`](docs/audits/phase-10-results.md)) |
 | Phase 11: README, screenshots | 3 % | Done: "Why PyxForge" for 3.1, screenshots in three theme and ambience combinations |
+| Phase 12: graph symbols, linker scripts | (after 3.1) | Done |
 
 ## Next
 
-1. **Phase 12:** the project graph's symbol nodes and linker-script links.
-2. Hotkey rebinding; Settings pages for the machine and source control.
+1. Hotkey rebinding, from Settings › Hotkeys.
+2. Settings pages for the machine (QEMU) and source control.
 3. Launch is 2.2 s against 1.5 s, on the Phase 8 build too: to be found.
 
 ## Known gaps

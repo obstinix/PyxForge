@@ -10,10 +10,13 @@ import (
 
 // Settings are everything the controls panel sets; a preset saves them by name.
 type Settings struct {
-	Query       string  `json:"query"`
-	Orphans     bool    `json:"orphans"`     // show nodes without links
-	Attachments bool    `json:"attachments"` // show files that are not source or notes
-	NotesOnly   bool    `json:"notesOnly"`
+	Query       string `json:"query"`
+	Orphans     bool   `json:"orphans"`     // show nodes without links
+	Attachments bool   `json:"attachments"` // show files that are not source or notes
+	NotesOnly   bool   `json:"notesOnly"`
+	// Symbols shows each code file's definitions and the calls between files (Phase 12). The
+	// graph is built with them only while this is on (the host builds it again).
+	Symbols     bool    `json:"symbols"`
 	GroupBy     string  `json:"groupBy"` // "folder", "extension", "cluster", "query"
 	Groups      []Group `json:"groups,omitempty"`
 	Scheme      Scheme  `json:"scheme"`
@@ -114,6 +117,7 @@ func visible(g *graph.Graph, m graph.Metrics, s Settings) []bool {
 	for i, n := range g.Nodes {
 		switch {
 		case s.NotesOnly && n.Kind != graph.Note:
+		case !s.Symbols && n.Kind == graph.Symbol:
 		case !s.Attachments && Attachment(n):
 		case !s.Orphans && m.Degree[i] == 0:
 		case !matches(n, terms):
