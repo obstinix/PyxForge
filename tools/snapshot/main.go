@@ -418,6 +418,17 @@ func main() {
 		}
 	}
 
+	// The optional low-poly background (owner's review, 2026-11-30): off by default, so the
+	// workbench renders above show without it; these show it on, in a dark and a light theme.
+	for _, p := range []theme.Palette{sk, ip, theme.VerdigrisForge, theme.CatppuccinMocha} {
+		scenarios = append(scenarios, scenario{"lowpoly-" + p.ID + "-crimson-1440", sel(p, theme.Crimson), wide,
+			func(s *shell.Shell, root string) {
+				s.OpenFile(filepath.Join(root, "README.md"))
+				s.Commands().Run("panel.breakpoints")
+				s.SetLowPoly(true)
+			}})
+	}
+
 	// Every kit component in every state (identity prompt, Phase 1), in every theme and accent.
 	for _, p := range theme.Palettes {
 		for _, a := range theme.Accents {

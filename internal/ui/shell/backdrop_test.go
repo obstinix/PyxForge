@@ -5,17 +5,41 @@ import (
 	"testing"
 
 	"fyne.io/fyne/v2"
+	"fyne.io/fyne/v2/test"
 
+	"github.com/obstinix/PyxForge/internal/ui/kit"
 	"github.com/obstinix/PyxForge/internal/ui/theme"
 )
 
-// TestBackdrop (D26): the ambience is drawn on a worker at a quarter of the window's size once
-// the window settles, with facets that show; a theme change draws it again for that theme; None
-// is the base alone; Flat hides it; drift is off by default and starts and stops cleanly.
+// TestBackdrop (D26, revised 2026-11-30): the low-poly background is off on a fresh install and
+// nothing of it is drawn, kept or timed. Switched on in Settings it shows at once: drawn on a
+// worker at a quarter of the window's size, with facets that show; a theme change draws it again
+// for that theme; None is the base alone; Flat hides it; drift is off by default and starts and
+// stops cleanly. Switched off, its image is let go. The choice is saved.
 func TestBackdrop(t *testing.T) {
 	s, _, q := newEditorShell(t)
 	b := s.backdrop
 	s.win.Resize(fyne.NewSize(1024, 640))
+	drainQueue(q)
+	if b.on() || b.img.Image != nil || !b.img.Hidden || b.timer != nil {
+		t.Fatalf("the low-poly background is on by default: on %v, image %v, timer %v", b.on(), b.img.Image != nil, b.timer != nil)
+	}
+	b.setDrift(true)
+	if b.drift != nil {
+		t.Error("drift started while the low-poly background is off")
+	}
+
+	s.openSettingsAt("appearance")
+	sw := s.settingsUI.rows[prefLowPoly].Control.(*kit.Switch)
+	amb := s.settingsUI.rows[prefAmbience].Control.(*kit.Dropdown)
+	if sw.On || !amb.Disabled() {
+		t.Errorf("Settings shows the switch on %v, Ambience enabled %v", sw.On, !amb.Disabled())
+	}
+	test.Tap(sw)
+	if !s.app.Preferences().Bool(prefLowPoly) || amb.Disabled() {
+		t.Error("turning Low-Poly Background on did not save it and enable Ambience")
+	}
+	s.closeSettings()
 	q.pumpUntil(t, "the backdrop", s.BackdropDrawn)
 	img, ok := b.img.Image.(*image.NRGBA)
 	if !ok || b.img.Hidden {
@@ -65,5 +89,11 @@ func TestBackdrop(t *testing.T) {
 	b.setDrift(false)
 	if b.drift != nil {
 		t.Error("drift did not stop")
+	}
+
+	s.app.Preferences().SetBool(prefLowPoly, false)
+	b.redraw()
+	if b.img.Image != nil || !b.img.Hidden {
+		t.Error("turning the low-poly background off kept its image")
 	}
 }

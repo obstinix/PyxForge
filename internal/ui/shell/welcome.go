@@ -140,11 +140,14 @@ func (s *Shell) brandRow(markSide, textSize float32, follow bool) fyne.CanvasObj
 	mark := canvas.NewImageFromResource(brand.Mark(theme.Current().Polarity == theme.Light))
 	mark.FillMode = canvas.ImageFillContain
 	mark.SetMinSize(fyne.NewSize(markSide, markSide))
-	if follow { // a view that stays open; a dialog is drawn anew each time
-		s.onAppearance(func() {
-			mark.Resource = brand.Mark(theme.Current().Polarity == theme.Light)
-			mark.Refresh()
-		})
+	if follow { // the Welcome page, which stays open; a dialog is drawn anew each time
+		if s.welcomeMark == nil { // one hook for the window, whichever Welcome page is current
+			s.onWindowAppearance(func() {
+				s.welcomeMark.Resource = brand.Mark(theme.Current().Polarity == theme.Light)
+				s.welcomeMark.Refresh()
+			})
+		}
+		s.welcomeMark = mark
 	}
 	name := kit.NewText("PyxForge", kit.Heading, kit.Primary)
 	name.TextSize = textSize
