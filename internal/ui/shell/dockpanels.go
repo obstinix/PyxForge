@@ -72,6 +72,7 @@ type area struct {
 	trail   *fyne.Container // the bottom dock's actions, at the end of its tab row
 	head    *fyne.Container // the left sidebar's header
 	body    *fyne.Container // the left sidebar's panel, or the right sidebar's sections
+	banner  *fyne.Container // the right sidebar's one Debug in QEMU, while there is no session
 	box     fyne.CanvasObject
 	heading *kit.Button // the left sidebar's title, which lists its panels
 }
@@ -131,7 +132,10 @@ func newArea(s *Shell, id areaID) *area {
 			func() { s.activate(regionExplorer) }))
 	case areaRight:
 		a.body = container.New(&stackLayout{a: a})
-		a.box = newSidePanel(newRegionArea(a.body, func() { s.activate(regionInspector) }))
+		a.banner = s.newDebugBanner()
+		// The sections scroll as one column when what is open does not fit: nothing overlaps.
+		a.box = newSidePanel(newRegionArea(container.NewBorder(a.banner, nil, nil, nil, container.NewVScroll(a.body)),
+			func() { s.activate(regionInspector) }))
 	}
 	return a
 }
@@ -262,6 +266,15 @@ func (a *area) syncTrail() {
 			a.s.showMenuAt(a.s.panelMenu(p), d.AbsolutePositionForObject(a.trail).AddXY(0, a.trail.Size().Height))
 		}))
 	}
+	// The dock's own controls, after the panel's: maximise or restore, and close.
+	if a.id == areaBottom {
+		maxIcon, maxTip := icons.ChevronUp, "Maximize Bottom Dock"
+		if a.s.bench.dockMax {
+			maxIcon, maxTip = icons.ChevronDown, "Restore Bottom Dock"
+		}
+		a.trail.Add(headerButton(maxIcon, maxTip, a.s.ToggleDockMax))
+		a.trail.Add(headerButton(icons.X, "Close Bottom Dock", a.s.ToggleDock))
+	}
 	a.trail.Refresh()
 	a.tabs.Refresh()
 }
@@ -282,44 +295,95 @@ func (a *area) sync() {
 	}
 	a.body.Objects = objs
 	a.body.Refresh()
+	a.s.syncDebugBanner()
 }
 
-// stackLayout lays the right sidebar's sections out: each header a row, and the open sections
-// sharing what height is left, each at least its own minimum.
+// stackLayout lays the right sidebar's sections out: each header a row; an open section showing
+// an empty state as tall as its words; open sections with content sharing what is left.
 type stackLayout struct{ a *area }
 
-func (l *stackLayout) Layout(objs []fyne.CanvasObject, s fyne.Size) {
-	open := 0
+// sectionMin is the least height an open section with content gets: a few rows of a list.
+const sectionMin = 140
+
+// heights works out each open section's body height for a column h high: a section showing an
+// empty state takes the height of its words, one with content at least sectionMin, and the
+// sections with content share what is left. Nothing overlaps: when the minimums do not fit, the
+// column scrolls (the area wraps the stack in a scroll).
+func (l *stackLayout) heights(objs []fyne.CanvasObject, h float32) ([]float32, float32) {
+	hs := make([]float32, len(objs))
+	need := float32(len(objs)/2) * (panelHeaderHeight + 1)
+	var grow []int
 	for i := 1; i < len(objs); i += 2 {
-		if objs[i].Visible() {
-			open++
+		body := objs[i]
+		if !body.Visible() {
+			continue
+		}
+		if showsEmptyState(body) {
+			hs[i] = body.MinSize().Height
+		} else {
+			hs[i] = max(body.MinSize().Height, sectionMin)
+			grow = append(grow, i)
+		}
+		need += hs[i]
+	}
+	if spare := h - need; spare > 0 && len(grow) > 0 {
+		for _, i := range grow {
+			hs[i] += spare / float32(len(grow))
 		}
 	}
-	heads := float32(len(objs)/2) * (panelHeaderHeight + 1)
-	share := float32(0)
-	if open > 0 {
-		share = max((s.Height-heads)/float32(open), 0)
-	}
+	return hs, need
+}
+
+func (l *stackLayout) Layout(objs []fyne.CanvasObject, s fyne.Size) {
+	hs, _ := l.heights(objs, s.Height)
 	y := float32(0)
 	for i := 0; i+1 < len(objs); i += 2 {
 		objs[i].Move(fyne.NewPos(0, y))
 		objs[i].Resize(fyne.NewSize(s.Width, panelHeaderHeight+1))
 		y += panelHeaderHeight + 1
 		if body := objs[i+1]; body.Visible() {
-			h := share // each body scrolls inside itself: a long one never pushes the rest away
 			body.Move(fyne.NewPos(0, y))
-			body.Resize(fyne.NewSize(s.Width, h))
-			y += h
+			body.Resize(fyne.NewSize(s.Width, hs[i+1]))
+			y += hs[i+1]
 		}
 	}
 }
 
 func (l *stackLayout) MinSize(objs []fyne.CanvasObject) fyne.Size {
-	h := float32(0)
-	for i := 0; i+1 < len(objs); i += 2 {
-		h += panelHeaderHeight + 1
+	_, need := l.heights(objs, 0)
+	return fyne.NewSize(minInspector, need)
+}
+
+// showsEmptyState says a section's body is showing an empty state (placeholder) and nothing
+// else: a list with no rows shows one in its place.
+func showsEmptyState(o fyne.CanvasObject) bool {
+	empty, other := false, false
+	var walk func(o fyne.CanvasObject)
+	walk = func(o fyne.CanvasObject) {
+		if o == nil || !o.Visible() || other {
+			return
+		}
+		switch o := o.(type) {
+		case *fyne.Container:
+			if isEmptyState(o) {
+				empty = true
+				return
+			}
+			for _, c := range o.Objects {
+				walk(c)
+			}
+		case *container.Scroll:
+			walk(o.Content)
+		case *kit.FocusFrame:
+			walk(o.Content)
+		case *widget.List:
+			other = o.Length == nil || o.Length() > 0 // a list with no rows sits under its empty state
+		case fyne.Widget:
+			other = true // a view with content of its own: a tree, an entry, the graph, the hex view
+		}
 	}
-	return fyne.NewSize(minInspector, h)
+	walk(o)
+	return empty && !other
 }
 
 // sectionHead is a right-sidebar section's header: a click opens or closes the section, a

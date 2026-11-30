@@ -192,17 +192,18 @@ func (l *fixedWidth) MinSize(objs []fyne.CanvasObject) fyne.Size {
 func (s *Shell) buildMachineViews() []*container.TabItem {
 	v := &machineViews{s: s, prev: map[string]uint64{}}
 	s.mviews = v
+	// Each debug view says what it would show; the one Debug in QEMU is the right sidebar's
+	// banner (debugbanner.go), not a button in every view.
 	noSession := func(icon icons.Name, title string) fyne.CanvasObject {
-		return placeholderAction(icon, title, "Debug in QEMU (Ctrl+Shift+D) stops at the program's first instruction; this view then follows every stop.",
-			"Debug in QEMU", func() { s.mach.start(true) })
+		return placeholder(icon, title, "Shown when a debug session stops.")
 	}
-	noImage := func(icon icons.Name) fyne.CanvasObject {
-		return placeholder(icon, "No image to show", "Build the project; the image that [qemu] boots appears here.")
+	noImage := func(icon icons.Name, title, detail string) fyne.CanvasObject {
+		return placeholder(icon, title, detail)
 	}
-	v.regs = newRowsView(noSession(icons.CPU, "No debug session"), 56, nil)
-	v.flags = newRowsView(noSession(icons.Flag, "No debug session"), 40, nil)
-	v.hex = newRowsView(noImage(icons.Binary), 0, nil)
-	v.disasm = newRowsView(noImage(icons.List), 64, nil)
+	v.regs = newRowsView(noSession(icons.CPU, "No registers"), 56, nil)
+	v.flags = newRowsView(noSession(icons.Flag, "No flags"), 40, nil)
+	v.hex = newRowsView(noImage(icons.Binary, "No image bytes", "Build the project to see the image it boots."), 0, nil)
+	v.disasm = newRowsView(noImage(icons.List, "Nothing to disassemble", "Build the project to disassemble its image."), 64, nil)
 	v.sector = newMapView(v.seekHex)
 	v.regs.onTap = func(r row) {
 		s.app.Clipboard().SetContent(r.value)
@@ -219,7 +220,7 @@ func (s *Shell) buildMachineViews() []*container.TabItem {
 	v.memFollow.Checked = true
 	v.memEmpty = noSession(icons.MemoryStick, "No debug session")
 	v.memBody = container.NewStack(v.memEmpty)
-	v.stack = newRowsView(noSession(icons.ListTree, "No debug session"), 28, nil)
+	v.stack = newRowsView(noSession(icons.ListTree, "No call stack"), 28, nil)
 	return []*container.TabItem{
 		container.NewTabItem("Registers", v.regs.body),
 		container.NewTabItem("Flags", v.flags.body),

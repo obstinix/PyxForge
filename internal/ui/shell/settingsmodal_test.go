@@ -162,6 +162,8 @@ func TestEverySettingHasARow(t *testing.T) {
 		"prefBuildPick":     "the build profile chosen in the Build tab",
 		"prefPinnedFolders": "the folders pinned on the Welcome page",
 		"prefAmbienceImage": "the picture chosen under Ambience",
+		"prefAccentCustom":  "the colour typed under Accent",
+		"prefAccentChosen":  "whether the accent was chosen, for the migration",
 	}
 	decl := regexp.MustCompile(`(?m)^\s*((?:p|P)ref[A-Za-z]+)\s*=\s*"([^"]+)"`)
 	files, _ := filepath.Glob("*.go")

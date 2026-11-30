@@ -70,6 +70,7 @@ func (s *Shell) registerCommands() {
 	add("file.open", "File", "Open File…", ctrl(fyne.KeyO), s.openFileDialog)
 	add("view.explorer", "View", "Toggle Left Sidebar", chord(fyne.KeyE), s.ToggleExplorer)
 	add("view.panel", "View", "Toggle Bottom Dock", chord(fyne.KeyJ), s.ToggleDock)
+	add("view.panelMax", "View", "Maximize or Restore Bottom Dock", nil, s.ToggleDockMax)
 	add("view.inspector", "View", "Toggle Right Sidebar", chord(fyne.KeyI), s.ToggleInspector)
 	add("view.closeEditor", "View", "Close Editor Tab", ctrl(fyne.KeyW), s.closeEditor)
 	add("view.closeAll", "View", "Close All Editor Tabs", chord(fyne.KeyW), s.closeAllTabs)
@@ -311,6 +312,7 @@ func (s *Shell) setPalette(id string) {
 }
 
 func (s *Shell) setAccent(id string) {
+	s.app.Preferences().SetBool(prefAccentChosen, true) // an explicit choice: kept as it is
 	sel := s.sel
 	sel.AccentID = id
 	s.SetSelection(sel)

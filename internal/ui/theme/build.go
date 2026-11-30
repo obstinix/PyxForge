@@ -148,7 +148,7 @@ func build(sp spec) Palette {
 		p.ANSI = &a
 	}
 	if sp.accent != "" {
-		acc := accentFrom(sp.id, sp.name, hex(sp.accent), p)
+		acc := accentFrom(sp.id+"-accent", sp.name, hex(sp.accent), p)
 		p.Fixed = &acc
 	}
 	return p
@@ -185,5 +185,5 @@ func accentFrom(id, name string, c color.NRGBA, p Palette) Accent {
 	set := AccentSet{Primary: primary, Hover: hover, Active: mix(primary, s.Base, 0.15),
 		Muted: withAlpha(primary, 0.16), Focus: primary, Selection: withAlpha(primary, sel),
 		Border: withAlpha(primary, 0.55), OnPrimary: on}
-	return Accent{ID: id + "-accent", Name: name, Dark: set, Light: set}
+	return Accent{ID: id, Name: name, Dark: set, Light: set}
 }

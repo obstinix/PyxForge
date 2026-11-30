@@ -14,7 +14,6 @@ import (
 	"fyne.io/fyne/v2/test"
 
 	"github.com/obstinix/PyxForge/internal/ui/kit"
-	"github.com/obstinix/PyxForge/internal/ui/notifications"
 	"github.com/obstinix/PyxForge/internal/ui/theme"
 )
 
@@ -96,8 +95,8 @@ func glassContrastAt(t *testing.T, size fyne.Size) {
 	s.Commands().Run("edit.selectAll")
 	drainQueue(q)
 	for _, p := range theme.Palettes {
-		for _, a := range theme.Accents {
-			if p.Fixed != nil && a.ID != theme.Accents[0].ID {
+		for _, a := range theme.HouseAccents {
+			if p.Fixed != nil && a.ID != theme.HouseAccents[0].ID {
 				continue // a community theme keeps its own accent: the second would repeat the first
 			}
 			t.Run(p.ID+"-"+a.ID, func(t *testing.T) {
@@ -124,14 +123,8 @@ func glassContrastAt(t *testing.T, size fyne.Size) {
 						s.OpenSettings()
 						return s.settingsUI.panel
 					},
-					"notification": func() *kit.Float {
-						s.closeSettings()
-						s.Notify(notifications.Info, "Glass", "")
-						objs := s.notes.Layer().(*fyne.Container).Objects
-						return objs[len(objs)-1].(*kit.Float)
-					},
 				}
-				for _, name := range []string{"palette", "settings", "notification"} {
+				for _, name := range []string{"palette", "settings"} { // toasts are flat (notifyui.go)
 					f := surfaces[name]()
 					if !f.IsGlass() {
 						t.Fatalf("the %s is not glass", name)

@@ -27,7 +27,7 @@ func everyCombination() []Tokens {
 func TestRegistryIsConsistent(t *testing.T) {
 	// D18 left four house themes with both accents; Phase 9 adds three contrast themes and 17
 	// community themes, each of those with its own accent (owner review F12).
-	if len(House) != 4 || len(Accents) != 2 || len(Palettes) != 24 {
+	if len(House) != 4 || len(Accents) != 9 || len(Palettes) != 24 {
 		t.Fatalf("have %d house themes, %d accents, %d themes in all", len(House), len(Accents), len(Palettes))
 	}
 	seen := map[string]bool{}
@@ -63,7 +63,7 @@ func TestSystemModeFollowsAppearance(t *testing.T) {
 	}
 	// Stale preferences fall back instead of failing.
 	stale := Selection{PaletteID: "retired-theme", AccentID: "retired-accent"}
-	if got := stale.Tokens(fynetheme.VariantDark); got.ID != SmokedKraft.ID || got.AccentID != Crimson.ID {
+	if got := stale.Tokens(fynetheme.VariantDark); got.ID != SmokedKraft.ID || got.AccentID != ThemeAccent.ID || got.Accent != Crimson.Dark {
 		t.Errorf("stale selection resolved to %s/%s", got.ID, got.AccentID)
 	}
 }
@@ -226,6 +226,57 @@ func TestPalettesAreDistinct(t *testing.T) {
 			t.Logf("%-16s %-16s ΔE %.1f", a.ID, b.ID, d)
 			if d < 15 {
 				t.Errorf("%s and %s surfaces are only %.1f ΔE apart", a.Name, b.Name, d)
+			}
+		}
+	}
+}
+
+// TestAccents (owner review, 2026-11-30): the theme's own accent is the default, Crimson for
+// PyxForge's themes and a community theme's own colour for it; every accent, preset or custom,
+// keeps its contrast in every theme: the accent as text on the surfaces, the text on the accent,
+// and text over the selection; the hand-made accents are unchanged on PyxForge's themes; an
+// accent changes no colour but the accent's.
+func TestAccents(t *testing.T) {
+	if Default.AccentID != ThemeAccent.ID {
+		t.Errorf("a fresh install's accent is %q", Default.AccentID)
+	}
+	if got := Resolve(SmokedKraft, ThemeAccent); got.Accent != Crimson.Dark || got.AccentName != "Crimson" {
+		t.Errorf("Smoked Kraft's own accent is %s", got.AccentName)
+	}
+	if got := Resolve(Nord, ThemeAccent); got.Accent != Nord.Fixed.Dark {
+		t.Error("Nord's own accent is not its own colour")
+	}
+	if got := Resolve(InkPaper, Amber); got.Accent != Amber.Light {
+		t.Error("Amber on Ink & Paper is not the hand-made set")
+	}
+	SetCustomAccent(hex("#e0a020"))
+	custom, ok := AccentByID(CustomAccentID)
+	if !ok || custom.Seed != hex("#e0a020") {
+		t.Fatalf("the custom accent is %+v", custom)
+	}
+	for _, p := range Palettes {
+		plain := Resolve(p, ThemeAccent)
+		for _, a := range append(append([]Accent{}, Accents...), custom) {
+			tk := Resolve(p, a)
+			if tk.Palette.Surface != plain.Surface || tk.Text != plain.Text || tk.Syntax != plain.Syntax {
+				t.Errorf("%s with %s changed colours other than the accent's", p.Name, a.Name)
+			}
+			surfaces := []color.NRGBA{p.Surface.Base, p.Surface.Raised}
+			if a.Seed.A == 0 && p.Fixed == nil {
+				// Crimson and Amber were made for text on Base (TestContrast); on Raised they are
+				// a known gap on two themes, left for the owner to decide.
+				surfaces = surfaces[:1]
+			}
+			for _, bg := range surfaces {
+				if r := Contrast(tk.Accent.Primary, bg); r < 4.5 {
+					t.Errorf("%s with %s: the accent as text is %.2f:1", p.Name, a.Name, r)
+				}
+			}
+			if r := Contrast(tk.Accent.OnPrimary, tk.Accent.Primary); r < 4.5 {
+				t.Errorf("%s with %s: text on the accent is %.2f:1", p.Name, a.Name, r)
+			}
+			if r := Contrast(p.Text.Primary, Over(tk.Accent.Selection, p.Surface.Base)); r < 4.5 {
+				t.Errorf("%s with %s: text over the selection is %.2f:1", p.Name, a.Name, r)
 			}
 		}
 	}

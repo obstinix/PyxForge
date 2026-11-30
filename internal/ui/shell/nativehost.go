@@ -112,7 +112,7 @@ func (h *nativeHost) open(path string, focus bool) *nativeDoc {
 	}
 	buf, err := textbuf.Load(path)
 	if err != nil {
-		s.Notify(notifications.Error, "Cannot open file", err.Error())
+		s.fileError(path, err)
 		return nil
 	}
 	if int64(buf.Size()) > readOnlyBytes {

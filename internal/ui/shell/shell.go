@@ -107,6 +107,9 @@ type Shell struct {
 	// rebuilt with the view, so reopening Settings never keeps the old view's widgets alive.
 	settingsHooks []func()
 	windowHooks   []func()      // the same for the window's own views; never cleared
+	statusNote    *statusItem   // a routine notification, for a moment (notifyui.go)
+	statusBell    *statusAction // the notification history, with the unread count
+	noteGen       int
 	welcomeMark   *canvas.Image // the Welcome page's mark, which follows the theme
 
 	bench         *workbench
@@ -463,9 +466,19 @@ func ReduceMotion(a fyne.App) bool { return a.Preferences().Bool(PrefReduceMotio
 
 func loadSelection(p fyne.Preferences) theme.Selection {
 	p.RemoveValue("appearance.glass") // the retired glass setting (D18)
+	if c, ok := parseHex(p.String(prefAccentCustom)); ok {
+		theme.SetCustomAccent(c)
+	}
+	accent := p.StringWithFallback(prefAccent, theme.Default.AccentID)
+	// Before the accent presets (2026-11-30) Crimson was saved for everyone and community themes
+	// ignored it: it becomes the theme's own accent, which is Crimson on PyxForge's themes, so
+	// no theme changes colour. A choice made since is kept.
+	if accent == theme.Crimson.ID && !p.Bool(prefAccentChosen) {
+		accent = theme.ThemeAccent.ID
+	}
 	return theme.Selection{
 		PaletteID: p.StringWithFallback(prefPalette, theme.Default.PaletteID),
-		AccentID:  p.StringWithFallback(prefAccent, theme.Default.AccentID),
+		AccentID:  accent,
 	}
 }
 
@@ -475,14 +488,7 @@ func (s *Shell) themeLabel() string {
 	if s.sel.PaletteID == theme.SystemID {
 		name = "System (" + t.Name + ")"
 	}
-	a, _ := theme.AccentByID(t.AccentID)
-	return name + " · " + a.Name
-}
-
-// Notify shows a toast and records it in the Log tab.
-func (s *Shell) Notify(l notifications.Level, title, body string) {
-	s.notes.Post(l, title, body)
-	s.logf("%s %s", title, body)
+	return name + " · " + t.AccentName
 }
 
 // ReportCrash says that a worker crashed and was stopped (crash.Go): what it was, and where its
@@ -689,7 +695,7 @@ func (s *Shell) openFile(p string, focus bool) {
 	}
 	info, err := os.Stat(p)
 	if err != nil {
-		s.Notify(notifications.Error, "Cannot open file", err.Error())
+		s.fileError(p, err)
 		return
 	}
 	if info.Mode().IsRegular() && info.Size() > hexOnlyBytes {
@@ -701,7 +707,7 @@ func (s *Shell) openFile(p string, focus bool) {
 	if info.Mode().IsRegular() {
 		ti, err := textfile.Detect(p)
 		if err != nil {
-			s.Notify(notifications.Error, "Cannot open file", err.Error())
+			s.fileError(p, err)
 			return
 		}
 		if ti.Binary {
@@ -871,10 +877,15 @@ func (s *Shell) buildStatus() fyne.CanvasObject {
 	s.statusMachine = newStatusItem(icons.Server, "")
 	s.statusMachine.Hide()
 	s.statusTheme = newStatusAction(icons.Palette, s.themeLabel(), s.openAppearanceFocused)
+	s.statusNote = newStatusItem(icons.Info, "")
+	s.statusNote.Hide()
+	s.statusBell = newStatusAction(icons.Bell, "", s.showNotificationHistory)
 	bar := container.NewHBox(
 		s.statusBranch, newStatusItem(icons.Folder, workspaceName(s.root)), s.statusEditor, s.statusMachine,
-		layout.NewSpacer(), s.statusTheme)
+		layout.NewSpacer(), s.statusNote, s.statusTheme, s.statusBell)
 	s.statusBranch.bar, s.statusEditor.bar, s.statusMachine.bar, s.statusTheme.bar = bar, bar, bar, bar
+	s.statusNote.bar, s.statusBell.bar = bar, bar
+	s.notes.OnChange = s.syncBell
 	return kit.NewPane(kit.Sunken, bar)
 }
 
@@ -948,7 +959,21 @@ func (s *Shell) ToggleExplorer() {
 // ToggleDock shows or hides the bottom panel. Showing it makes it the active region.
 func (s *Shell) ToggleDock() {
 	s.bench.dockOn = !s.bench.dockOn
+	if !s.bench.dockOn && s.bench.dockMax { // closed, it opens again at its own height
+		s.bench.dockMax = false
+		s.areas[areaBottom].syncTrail()
+	}
 	s.afterToggle(s.bench.dockOn, regionPanel)
+}
+
+// ToggleDockMax gives the bottom dock the editor's height, or gives it back.
+func (s *Shell) ToggleDockMax() {
+	s.bench.dockMax = !s.bench.dockMax
+	if !s.bench.dockOn {
+		s.bench.dockOn = true
+	}
+	s.areas[areaBottom].syncTrail()
+	s.afterToggle(true, regionPanel)
 }
 
 // ToggleInspector shows or hides the inspector, docked or floating by window width. Showing it

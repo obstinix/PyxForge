@@ -46,7 +46,9 @@ type workbench struct {
 	// Whether each area is shown (Phase 8: the left sidebar, the bottom dock, the right
 	// sidebar). An area with no panels is not laid out whatever its flag says.
 	explorerOn, dockOn, inspectorOn bool
-	inspector                       *sidePanel
+	// dockMax gives the bottom dock the editor's height too (its maximise button).
+	dockMax   bool
+	inspector *sidePanel
 	// empty reports an area with no panels in it.
 	empty func(areaID) bool
 	// railW is the ribbon's width; 0 means icons only (theme.RailWidth).
@@ -143,7 +145,11 @@ func (l *workbench) Layout(o []fyne.CanvasObject, s fyne.Size) {
 	}
 
 	w := right - x
-	if dockOn {
+	if dockOn && l.dockMax {
+		o[objEditor].Hide()
+		o[objDockRule].Hide()
+		show(objDock, x, 0, w, h)
+	} else if dockOn {
 		dock := clamp(orDefault(l.dockH, theme.DockHeight), minDock, max(minDock, h-1-minEditorH))
 		l.laidDock = dock
 		show(objEditor, x, 0, w, h-dock-1)

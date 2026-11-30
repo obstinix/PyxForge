@@ -331,7 +331,7 @@ func TestKeyboardReachesEveryControl(t *testing.T) {
 			}
 		}
 	}
-	if accents != len(theme.Accents) || s.Selection().AccentID != theme.Amber.ID {
+	if accents != len(theme.Accents)+1 || s.Selection().AccentID != theme.Amber.ID { // and Custom
 		t.Errorf("Tab reached %d accent cards; Enter on Amber gave %q", accents, s.Selection().AccentID)
 	}
 	if seen[s.statusTheme] || seen[s.ribbonTop] {

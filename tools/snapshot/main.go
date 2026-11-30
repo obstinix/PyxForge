@@ -64,7 +64,7 @@ func main() {
 
 	var scenarios []scenario
 	for _, p := range theme.Palettes {
-		for _, a := range theme.Accents {
+		for _, a := range theme.HouseAccents {
 			scenarios = append(scenarios, scenario{
 				fmt.Sprintf("workspace-%s-%s-1440", p.ID, a.ID), sel(p, a), wide, openBoot})
 		}
@@ -230,7 +230,7 @@ func main() {
 	// Settings as a modal (D22): General, Appearance, a search across pages and Hotkeys, over a
 	// file, in every theme and accent.
 	for _, p := range theme.Palettes {
-		for _, a := range theme.Accents {
+		for _, a := range theme.HouseAccents {
 			for _, v := range []struct {
 				name string
 				run  func(s *shell.Shell)
@@ -249,7 +249,7 @@ func main() {
 	// Liquid Glass (D21): the palette and Settings over a busy editor, in every theme and
 	// accent, so the blur, the tint, the rim and the plates can be judged.
 	for _, p := range theme.Palettes {
-		for _, a := range theme.Accents {
+		for _, a := range theme.HouseAccents {
 			scenarios = append(scenarios,
 				scenario{fmt.Sprintf("palette-glass-%s-%s-1440", p.ID, a.ID), sel(p, a), wide,
 					func(s *shell.Shell, root string) {
@@ -274,13 +274,15 @@ func main() {
 				openBoot(s, root)
 				s.Notify(notifications.Success, "Build succeeded", "boot.img (512 bytes) in 0.4 s.")
 				s.Notify(notifications.Error, "Build failed", "boot.asm:12: error: label or instruction expected at start of line")
+				s.Notify(notifications.Warning, "Cannot read folder", "open build: Access is denied.")
+				s.Notify(notifications.Warning, "Cannot read folder", "open dist: Access is denied.") // grouped: ×2
 			}},
 	)
 
 	// The Terminal (identity prompt Phase 4): command blocks (one success, one failure with
 	// its header on hover, one collapsed), the rail at its narrow width, and two panes.
 	for _, p := range theme.Palettes {
-		for _, a := range theme.Accents {
+		for _, a := range theme.HouseAccents {
 			scenarios = append(scenarios,
 				scenario{fmt.Sprintf("terminal-blocks-%s-%s-1440", p.ID, a.ID), sel(p, a), wide,
 					func(s *shell.Shell, root string) { openBoot(s, root); s.ShowTerminalDemo(false) }},
@@ -349,7 +351,7 @@ func main() {
 	// and the Backlinks of boot.asm, in a demo project: the boot-sector example and two notes.
 	demo := notesDemo(root)
 	for _, p := range theme.Palettes {
-		for _, a := range theme.Accents {
+		for _, a := range theme.HouseAccents {
 			preview, back := fmt.Sprintf("notes-preview-%s-%s-1440", p.ID, a.ID), fmt.Sprintf("backlinks-%s-%s-1440", p.ID, a.ID)
 			scenarioRoots[preview], scenarioRoots[back] = demo, demo
 			scenarios = append(scenarios,
@@ -373,7 +375,7 @@ func main() {
 	// question before opening the home folder.
 	big := largeDemo()
 	for _, p := range theme.Palettes {
-		for _, a := range theme.Accents {
+		for _, a := range theme.HouseAccents {
 			id := p.ID + "-" + a.ID
 			scenarioRoots["welcome-"+id+"-1440"] = ""
 			scenarios = append(scenarios,
@@ -403,7 +405,7 @@ func main() {
 	// Phase 8 (owner review F7, F9): the ribbon with its names, the Outline of the open file, and
 	// Breakpoints and the Local Graph in the right sidebar.
 	for _, p := range theme.Palettes {
-		for _, a := range theme.Accents {
+		for _, a := range theme.HouseAccents {
 			scenarios = append(scenarios, scenario{"workbench-" + p.ID + "-" + a.ID + "-1440", sel(p, a), wide,
 				func(s *shell.Shell, root string) {
 					s.OpenFile(filepath.Join(root, "README.md"))
@@ -429,9 +431,31 @@ func main() {
 			}})
 	}
 
+	// The accents (owner review, 2026-11-30): presets fitted to the theme, a custom colour.
+	for _, p := range []theme.Palette{sk, ip, theme.Nord} {
+		scenarios = append(scenarios, scenario{"settings-accent-" + p.ID + "-1440", theme.Selection{PaletteID: p.ID, AccentID: "azure"}, wide,
+			func(s *shell.Shell, _ string) { s.ShowSetting("appearance", "appearance.accent") }})
+	}
+
+	// The right sidebar with every panel open and no debug session (owner review, 2026-11-30): one
+	// Debug in QEMU banner, compact empty states, nothing overlapping.
+	for _, p := range []theme.Palette{ip, sk} {
+		scenarios = append(scenarios, scenario{"inspector-all-" + p.ID + "-crimson-1440", sel(p, theme.Crimson), wide,
+			func(s *shell.Shell, root string) {
+				s.OpenFile(filepath.Join(root, "README.md"))
+				for _, id := range []string{"localGraph", "backlinks", "breakpoints", "disasm", "watch", "registers", "hex", "map", "stack"} {
+					s.Commands().Run("panel." + id)
+				}
+				for range 10 {
+					time.Sleep(20 * time.Millisecond)
+					drain()
+				}
+			}})
+	}
+
 	// Every kit component in every state (identity prompt, Phase 1), in every theme and accent.
 	for _, p := range theme.Palettes {
-		for _, a := range theme.Accents {
+		for _, a := range theme.HouseAccents {
 			scenarios = append(scenarios, scenario{fmt.Sprintf("kit-gallery-%s-%s-1440", p.ID, a.ID), sel(p, a), wide,
 				func(s *shell.Shell, _ string) { s.Window().SetContent(kit.NewGallery()) }})
 		}

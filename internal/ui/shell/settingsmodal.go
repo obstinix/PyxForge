@@ -356,6 +356,7 @@ func (m *settingsModal) appearancePage() *settingsPage {
 	for _, a := range theme.Accents {
 		accents = append(accents, newAccentCard(s, a))
 	}
+	accents = append(accents, newAccentCard(s, theme.Accent{ID: theme.CustomAccentID, Name: "Custom"}))
 	relayout := func() {
 		s.dispatch(func() {
 			if s.settingsUI != nil {
@@ -369,24 +370,36 @@ func (m *settingsModal) appearancePage() *settingsPage {
 		cardGroups.Add(kit.Title(f))
 		cardGroups.Add(container.New(grid, familyCards[f]...))
 	}
+	accentGrid := container.New(kit.NewWrapGrid(fyne.NewSize(168, 44), relayout), accents...)
+	custom := s.newDialogEntry()
+	custom.SetPlaceHolder("#4a8fe0")
+	custom.SetText(hexOf(theme.CustomAccent()))
 	accentNote := kit.NewText("", kit.Label, kit.Tertiary)
-	syncAccentNote := func() {
-		accentNote.SetText("")
-		if theme.Current().Fixed != nil {
-			accentNote.SetText(theme.Current().Name + " has its own accent; these apply to PyxForge's and the contrast themes.")
+	custom.OnSubmitted = func(v string) {
+		c, ok := parseHex(v)
+		if !ok {
+			accentNote.SetText("A colour is six hex digits, as in #4a8fe0.")
+			return
 		}
+		accentNote.SetText("")
+		s.app.Preferences().SetString(prefAccentCustom, hexOf(c))
+		theme.SetCustomAccent(c)
+		s.setAccent(theme.CustomAccentID)
 	}
-	syncAccentNote()
-	s.onAppearance(syncAccentNote)
+	customRow := container.NewBorder(nil, nil, kit.NewText("Custom colour", kit.Body, kit.Secondary), nil,
+		container.New(&fixedWidth{w: 140}, custom))
 	motion := kit.NewSwitch(ReduceMotion(s.app), func(on bool) { s.app.Preferences().SetBool(PrefReduceMotion, on) })
 	motion.Label = "Reduce motion"
 	p.content = container.New(layout.NewCustomPaddedVBoxLayout(theme.Space4),
 		kit.NewSettingGroup("",
 			m.row(p, prefPalette, "Theme", "System follows the operating system: light uses Ink & Paper, dark uses Smoked Kraft.", nil, "dark", "light", "colours", "palette")),
 		cardGroups,
+		// The accents run the page's width under their row, as the theme cards do.
 		kit.NewSettingGroup("",
-			m.row(p, prefAccent, "Accent", "The colour of the active tab, keyboard focus and the one primary action on a screen.",
-				container.NewVBox(container.NewHBox(accents...), accentNote), "colour", "crimson", "amber"),
+			m.row(p, prefAccent, "Accent", "The colour of the active tab, selections, keyboard focus, switches and the one primary action on a screen. Theme default is the theme's own; a preset or your own colour is fitted to each theme so it keeps its contrast. Enter applies a custom colour.",
+				nil, "colour", "crimson", "amber", "accent", "custom")),
+		container.NewVBox(accentGrid, customRow, accentNote),
+		kit.NewSettingGroup("",
 			m.row(p, PrefReduceMotion, "Reduce motion", "Switches, glass surfaces and the start-up screen change at once instead of moving. Windows' own Animation effects setting does the same for the start-up screen.",
 				motion, "animation"),
 		),
