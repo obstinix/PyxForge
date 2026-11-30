@@ -64,10 +64,10 @@ configuration. PyxForge puts that loop in one window:
 
 **edit → build → boot in QEMU → debug with GDB → inspect registers, memory and the binary**
 
-PyxForge 3.0 is a single Go executable that is both the desktop app (Fyne) and a command-line
+PyxForge 3.1 is a single Go executable that is both the desktop app (Fyne) and a command-line
 tool (`pyxforge build`, `run`, `inspect`, `doctor`…). The editor and the terminal are its own
 code, not embedded programs. Compilers, QEMU, GDB, Git and language servers are external tools
-that PyxForge finds, runs and supervises.
+that PyxForge finds, runs and supervises, and on Windows it can install the missing ones for you.
 
 ## Development status
 
@@ -76,13 +76,19 @@ that PyxForge finds, runs and supervises.
 > packaging is still being hardened. Treat every published build as a development build until a
 > stable release is declared. Testing, bug reports and architectural feedback are welcome.
 
-- **Verified platforms:** Windows 11 x64 and Ubuntu 24.04 x64, tested in CI on every push.
-  macOS is compile-checked only and is **unsupported** until it has been run.
+- **Where it stands:** the 3.1 milestone (phases 1–11: component kit, Settings, glass, terminal,
+  graph, notes, workbench, look, terminal skin, README) is complete. Since then: graph symbols and
+  linker scripts (12), changeable hotkeys (13), the Machine and Source Control settings (14), and a
+  launch under 1.5 s (15). [`STATUS_AND_ROADMAP.md`](STATUS_AND_ROADMAP.md) has the detail.
+- **Verified platforms:** Windows 11 x64 and Ubuntu 24.04 x64, tested in CI on every push, with
+  and without the race detector. macOS is compile-checked only and is **unsupported** until it
+  has been run.
 - **Published builds lag behind `main`:** `3.0.0-rc.2` and `3.0.0-dev.9237c75` (October 2026)
   predate the native editor and terminal and still embed Neovim. To try the current
   architecture, [build from source](#installation).
 - **Evidence:** every claim in [`docs/FEATURES.md`](docs/FEATURES.md) names the test that proves
-  it on each platform. [`docs/PROJECT_STATE.md`](docs/PROJECT_STATE.md) is the running record.
+  it on each platform; each phase's measurements are in [`docs/audits`](docs/audits).
+  [`docs/PROJECT_STATE.md`](docs/PROJECT_STATE.md) is the running record.
 
 Status labels used below: **Available** (tested on Windows and Linux), **Experimental** (built
 and partly verified), **In development**, **Planned**, **Unsupported**.
@@ -99,13 +105,18 @@ five windows. PyxForge is built around it.
   one workbench. A failing build lands in Problems; a `path:line` in the terminal opens the
   editor there.
 - **A workbench you arrange.** Every view is a panel you can put in the left sidebar, the right
-  sidebar or the bottom dock, and save as a named layout. The command palette reaches every
-  command, panel, theme and setting, so nothing depends on a key.
+  sidebar or the bottom dock, and save as a named layout. The ribbon opens any panel and a
+  second click puts it away; each sidebar collapses from its own header. The command palette
+  reaches every command, panel, theme and setting, and the keys can be changed in Settings.
 - **A terminal that keeps up.** PyxForge's own emulator: command blocks with exit status and
   duration, splits, search, links into the editor, WSL and Git Bash profiles, and 50 MB of
   output in about three seconds without the window stalling.
 - **Research next to the code.** Forge Notes are Markdown files in the project, linked to files
-  and lines, with backlinks and a graph of how the project's files and notes connect.
+  and lines, with backlinks. The project graph shows how files, notes, functions and labels
+  connect, including which file calls which and how a linker script puts the image together.
+- **Set up in a minute.** A first-start wizard checks the tools your kind of work needs and
+  installs the missing ones: toolchains PyxForge manages are downloaded pinned and checked, and
+  others run their own installer (winget, npm, `go install`, rustup, apt…) in a terminal tab.
 - **Native and quiet.** Go and Fyne, with no HTML, JavaScript or WebView (`tools/forbidcheck`
   enforces it in CI). Glass surfaces, 24 themes checked for contrast in CI, Inter and JetBrains
   Mono, and nothing that moves unless it means something. Reduce Motion stills what does.
@@ -113,6 +124,20 @@ five windows. PyxForge is built around it.
   update checks and toolchain downloads are explicit.
 - **Real tools, supervised.** Every external program is started with an argument list (never a
   shell string), and its process tree ends with PyxForge, even after a forced exit.
+
+### What's new since 3.0
+
+| Area | What changed |
+|---|---|
+| Look | Neutral frosted glass by default ([D26](docs/ARCHITECTURE_DECISIONS.md)), with the sidebars as inset glass cards and every menu on the same material; 24 themes with contrast tested in CI; accents fitted to each theme; Inter, Geist and JetBrains Mono |
+| Workbench | Ribbon, movable panels in three areas, saved layouts, Outline, Bookmarks, Breakpoints, Watch, a paged hex view, a machine pill in the header |
+| Terminal | Session rail, splits, command blocks with exit status and duration, QEMU serial and GDB sessions, WSL and Git Bash profiles, cursor shapes |
+| Graph and notes | A project graph from real imports, symbol nodes and calls between files, linker-script links; Forge Notes with backlinks and a Markdown preview |
+| Settings | A searchable modal: General, Editor, Appearance, Terminal, Hotkeys (change any key), Files & Explorer, Machine, Source Control, Toolchains, Trusted Folders |
+| Machine | QEMU's accelerator (Windows Hypervisor Platform or KVM) and window chosen once for every project |
+| Git | Your name, email and first branch kept in Git's own settings; optional fetch in the background |
+| Setup | The setup wizard installs what is missing instead of listing it |
+| Speed | Launch in about 1.4 s warm; 50 MB of terminal output in about 3 s |
 
 ### From 2.x to 3.0
 
@@ -144,17 +169,29 @@ dependencies for editing, and behaviour is identical on Windows and Linux.
 | | Split editor groups: up to three side by side, a file in one group at a time; restored with the workspace | Available |
 | | Encoding and line endings shown in the status bar | Available (display only; no conversion yet) |
 | **Terminal** | Shell sessions on ConPTY (Windows) or a Unix pty; xterm emulation, 256 and 24-bit colour, 10,000 lines of history, mouse reporting, bracketed paste | Available |
-| | Several named sessions, restart, output kept after exit with the exit status | Available |
+| | Session rail with named sessions, splits, restart, output kept after exit with the exit status | Available |
+| | Command blocks: each command with its exit status and duration, copy, rerun, Send to Problems (PowerShell, bash, zsh, fish) | Available |
+| | Profiles: PowerShell, cmd, Git Bash, WSL distributions; cursor shapes and blink; links into the editor | Available |
 | **Build, run, debug** | Build profiles from `pyxforge.toml`, streamed output, Problems from GCC, Clang, Cargo and SARIF | Available |
-| | Run Current File: C, C++, Go, Rust, Python, JavaScript, Java | Available |
+| | Run Current File: C, C++, Go, Rust, Python, JavaScript, TypeScript, Java, Lua and more | Available |
 | | Debug Current File: GDB, Delve, `node inspect`, `jdb`, with editor breakpoints | Available |
-| | Run and Debug in QEMU: serial output, QMP, registers, memory, disassembly, call stack, machine snapshots | Available (Linux in CI, Windows tested locally) |
-| | Binary inspection: boot-sector checks, hex, x86 disassembly, ELF headers, sections and symbols | Available |
+| | Run and Debug in QEMU: serial output, QMP, registers, memory, disassembly, call stack, boot-sector map, machine snapshots | Available (Linux in CI, Windows tested locally) |
+| | Set Up Machine… writes the `[qemu]` and `[gdb]` tables; Settings › Machine sets QEMU's accelerator and window for every project | Available |
+| | Binary inspection: boot-sector checks, paged hex view, x86 disassembly, ELF headers, sections and symbols | Available |
 | **Git** | Status, diff, stage, commit, branches, stash, merge or rebase with conflict handling, worktrees, fetch, pull, push, credential prompts | Available |
-| **Workbench** | Explorer that follows the disk, command palette, Go to File, keyboard policy, workspace layout restored per project | Available |
-| | Themes: four palettes, two accents, System mode | Available |
-| **Toolchain** | Doctor: finds tools and says how to install them | Available |
-| | Managed toolchains on Windows (GCC, GDB, NASM, binutils, Git; QEMU through its installer) | Experimental |
+| | Settings › Source Control: name, email and first branch in Git's global settings; fetch in the background | Available |
+| **Graph and notes** | Project graph from real includes and imports, filters, groups, presets, a local graph of the open file | Available |
+| | Symbol nodes and calls between files; linker-script includes, inputs, objects and entry | Available |
+| | Forge Notes: Markdown notes linked to files and lines, backlinks, unlinked mentions, Markdown preview, a dated dev log | Available |
+| **Workbench** | Ribbon, movable panels in the left and right sidebars and the bottom dock, named layouts, collapsible sidebars | Available |
+| | Explorer that follows the disk, Search, Outline, Bookmarks, Breakpoints, Watch | Available |
+| | Command palette, Go to File, menus, keyboard policy; keys changeable in Settings › Hotkeys | Available |
+| | Notifications: routine ones in the status bar, warnings and errors as toasts, a history behind the bell | Available |
+| **Look** | Neutral frosted glass (or Flat), 24 themes with System mode, accents fitted to each theme, optional low-poly background, Reduce Motion | Available |
+| | Contrast checked in CI for every theme and accent | Available |
+| **Toolchain** | Doctor: finds tools, their versions, and lets you point at another copy | Available |
+| | Setup wizard: checks the tools a kind of work needs and installs the missing ones | Available |
+| | Managed toolchains on Windows (GCC, GDB, NASM, binutils, Python, JDK, Go, Git; QEMU through its installer) | Experimental |
 | | Update check against GitHub Releases with SHA-256 verification | Available |
 | **Packaging** | Windows installer and portable zip, `.deb`, AppImage | Experimental (CI-built; not yet tried on a clean machine) |
 | | macOS build, code signing | Planned |
@@ -220,15 +257,17 @@ flowchart TB
 ```
 
 **A. Application core.** `cmd/pyxforge` shows a start-up screen (`internal/ui/splash`) while
-tools are located, then opens the workbench, or runs a CLI command from `internal/cli`. Commands
+tools are located and the workbench is built behind it, then opens the workbench, or runs a CLI
+command from `internal/cli`. Commands
 live in one registry (`internal/command`), shared by the palette, menus and key bindings.
 `internal/proc` makes child processes end with PyxForge: a Windows job object, `Pdeathsig` on
 Linux.
 
-**B. Desktop UI.** `internal/ui/shell` assembles the window: a ribbon, a left sidebar, editor
-groups, a right sidebar and a bottom dock that hold movable panels, a status bar, the palette and
-notifications. Colours come from design tokens in
-`internal/ui/theme`, so widgets restyle when the theme changes.
+**B. Desktop UI.** `internal/ui/shell` assembles the window: a menu bar, a ribbon, a left
+sidebar, editor groups, a right sidebar and a bottom dock that hold movable panels, a status
+bar, the palette, Settings and notifications. Colours come from design tokens in
+`internal/ui/theme`, so widgets restyle when the theme changes; `internal/ui/kit` holds the
+components (buttons, switches, setting rows, the floating glass material) every screen shares.
 
 **C. Editor.** `internal/textbuf` holds each document (lines of runes, grouped undo, atomic save
 that keeps line endings, BOM and encoding). `internal/syntax` reduces Chroma tokens to a small
@@ -245,15 +284,17 @@ encodes keys, pastes and mouse input. New sessions start the user's shell (`%COM
 **E. Toolchain.** `internal/toolchain` looks for each tool in a fixed order: a path chosen in
 Doctor, a copy bundled with PyxForge, a toolchain PyxForge installed, `PATH`, then the tool's
 usual install folders. `internal/managed` installs pinned, SHA-256-checked toolchains on Windows
-when asked. Nothing is downloaded on start-up.
+when asked, and the setup wizard runs other tools' own installers in a terminal when you click
+Install. Nothing is downloaded on start-up.
 
 | Dependency | How it is provided |
 |---|---|
 | Go 1.27.4+, a C compiler for cgo | Build-time only |
 | Git | Bundled (MinGit) in the Windows installer, otherwise from the system |
 | GCC, GDB, NASM, binutils | System, or managed toolchains on Windows |
+| Python, a JDK, Go | System, or managed toolchains on Windows (for Run Current File) |
 | QEMU | System; on Windows, its official installer, run with approval |
-| Language servers | Installed by you (optional) |
+| Language servers | Installed by you, or from the setup wizard (optional) |
 
 **F. Configuration and persistence.** Projects are described by `pyxforge.toml`
 (`internal/config`): build profiles, `[qemu]` and `[gdb]`. Per-workspace layout, open files and
@@ -261,7 +302,12 @@ breakpoints are kept in the user config folder (`internal/workspace`). Theme and
 Fyne's preferences store. Tool paths chosen in Doctor go to `tools.json`. Nothing is written into
 a project except what its build tools write.
 
-**G. Packaging.** `tools/winpkg` builds the Windows installer (Inno Setup) and portable zip. Each
+**G. Graph and notes.** `internal/graph` builds the project graph from includes, imports,
+links and linker scripts, with symbols from `internal/outline`'s static scanner;
+`internal/ui/graphview` lays it out and draws it. `internal/notes` resolves Forge Notes' links
+and backlinks, and `internal/ui/mdview` renders Markdown.
+
+**H. Packaging.** `tools/winpkg` builds the Windows installer (Inno Setup) and portable zip. Each
 program is built twice and must be byte-identical, and an SPDX SBOM is written.
 `tools/linuxpkg` builds the `.deb`, a portable tarball and an AppImage.
 `.github/workflows/release-windows.yml` attests build provenance. Details are in
@@ -335,11 +381,11 @@ rationale, not separate features.
 The desktop picture in these is a stand-in drawn by `tools/snapshot`: renders never show the
 machine's own.
 
-- **Glass** ([D26](docs/ARCHITECTURE_DECISIONS.md)). The sidebars, dock, header and tab rows are
-  neutral frosted glass: your desktop shows through them in light and dark only, blurred, never
-  in colour, so the theme stays as it is; floating surfaces (the palette, Settings) blur the
-  workspace under them. Code, the terminal and dense lists sit on a near-solid plate. Flat makes
-  everything opaque.
+- **Glass** ([D26](docs/ARCHITECTURE_DECISIONS.md)). The dock, header and tab rows are neutral
+  frosted glass: your desktop shows through them in light and dark only, blurred, never in
+  colour, so the theme stays as it is. The sidebars are inset glass cards, and floating surfaces
+  (menus, the palette, Settings, dialogs) blur the workspace under them. Code, the terminal and
+  dense lists sit on a near-solid plate. Flat makes everything opaque.
 - **24 themes.** PyxForge's own (Smoked Kraft, the dark default; Ink & Paper, the light one;
   Verdigris Forge; Monochrome), Pure Black, High Contrast Dark and Light, and 17 community
   palettes (Catppuccin, Rosé Pine, Tokyo Night, Kanagawa, Gruvbox Material, Everforest, Nord,
@@ -397,8 +443,8 @@ render cannot run QEMU and GDB.
 | The terminal: command blocks, exit chips and the session pills | Debugging a boot sector in QEMU with GDB (3.0) |
 |---|---|
 | ![The Terminal panel: commands as blocks with exit chips, and the session rail's pills](assets/screenshots/terminal.png) | ![Paused at 0x7c01 under GDB: registers, the QEMU panel and the editor's breakpoint mark](assets/screenshots/debug-qemu-gdb.png) |
-| **A build with streamed output (3.0)** | |
-| ![The Build panel after nasm assembled boot.asm](assets/screenshots/build-panel.png) | |
+| **A build with streamed output (3.0)** | **Settings › Machine** |
+| ![The Build panel after nasm assembled boot.asm](assets/screenshots/build-panel.png) | ![Settings, Machine: this project's machine with Set Up Machine…, and QEMU's accelerator and window for every project](assets/screenshots/settings-machine.png) |
 
 ## Installation
 
@@ -470,7 +516,10 @@ In the app:
 | `F9` / `F12` / `F2` | Breakpoint / go to definition / rename |
 | ``Ctrl+Shift+` `` | New terminal |
 
-All key bindings are listed in [`docs/architecture/KEYMAP.md`](docs/architecture/KEYMAP.md).
+All key bindings are listed in [`docs/architecture/KEYMAP.md`](docs/architecture/KEYMAP.md),
+and Settings › Hotkeys changes them. On the first start, the setup wizard asks what you build,
+shows which tools are already here and installs the missing ones; Help › Setup Wizard… brings it
+back.
 
 ## Project structure
 
@@ -478,9 +527,10 @@ All key bindings are listed in [`docs/architecture/KEYMAP.md`](docs/architecture
 cmd/pyxforge/          entry point: desktop app and CLI
 internal/
   ui/                  Fyne UI: shell (workbench), codeedit (editor), termview (terminal),
-                       explorer, commandpalette, notifications, kit and theme (design system),
-                       splash, brand, icons
+                       explorer, commandpalette, notifications, graphview, mdview, hexview,
+                       kit and theme (design system), ambience, splash, brand, icons
   textbuf/ syntax/ lsp/            editor model, highlighting, language-server client
+  graph/ notes/ outline/           project graph, Forge Notes, symbol scanner
   pty/ vt/ term/                   pseudo-terminal, terminal emulator, sessions
   build/ config/ runfile/          build profiles, pyxforge.toml, Run Current File
   qemu/ gdb/ inspect/ listing/ snapshot/   machines, debugger, binary inspection
@@ -499,11 +549,18 @@ git history up to commit `fd193a2` and documented in [`docs/archive/2.x`](docs/a
 
 ## Roadmap
 
+**Recently finished**
+- Graph symbol nodes and linker-script links (Phase 12), changeable hotkeys (13), Settings ›
+  Machine and Source Control (14), launch under 1.5 s (15); the ribbon, sidebars, menus and setup
+  wizard after the owner's review.
+
 **Current development**
-- An offline CI job that runs the suite with the network cut.
+- An offline CI job that runs the suite with the network cut (the whole suite already passes
+  offline under WSL).
 
 **Short term**
 - Testing the configured language servers beyond clangd against the editor.
+- QEMU's process ID and uptime in the status bar.
 - Installers tried on clean machines, and Linux packages tested beyond Ubuntu.
 
 **Long-term research (exploratory)**

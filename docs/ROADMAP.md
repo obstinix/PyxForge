@@ -1,4 +1,4 @@
-# PyxForge 3.0 roadmap
+# PyxForge roadmap
 
 PyxForge 3.0 replaced the 2.x stack (a Rust core with a VS Code extension and a Tauri shell,
 removed from the tree by decision D19; it is in git history up to `fd193a2`) with one native Go
@@ -8,7 +8,7 @@ check, never only the presence of code. Per-feature status by platform is in
 [`PROJECT_STATE.md`](PROJECT_STATE.md); the 2.x roadmap and its documents are in
 [`archive/2.x/`](archive/2.x/README.md).
 
-Status as of 2026-11-27.
+Status as of 2026-12-01.
 
 ## Done
 
@@ -35,12 +35,22 @@ debugged (GDB on its symbols) through PyxForge; see
 | Phase | Scope | Status |
 |---|---|---|
 | 1 | Obsidian-style component kit (`internal/ui/kit`): Button, Switch, SettingRow/Group, SearchField, NavList, Dropdown, Slider; every shell button a `kit.Button` | Done: `TestComponentContrast`, `TestButton`, `TestSwitch`, `TestSettingRowsAndGroups`, `TestSearchField`, `TestNavList`, `TestDropdown`, `TestSlider`, `TestShellUsesKitButtons`; render `kit-gallery-*` in all eight theme and accent combinations |
-| 2 | Settings as a modal with categories and search (D22), Terminal > Shell (D24), documentation shipped for Help | Done: `TestSettingsOpensAndCloses`, `TestSettingsKeyboard`, `TestSettingsSearch`, `TestEverySettingHasARow`, `TestShellSetting`, `TestHelpOpensShippedDocs`; renders `settings-*` in all eight combinations. Pages without a setting yet (Files & Explorer, Machine, Source Control) and the Core features pages come with the settings or features they hold |
+| 2 | Settings as a modal with categories and search (D22), Terminal > Shell (D24), documentation shipped for Help | Done: `TestSettingsOpensAndCloses`, `TestSettingsKeyboard`, `TestSettingsSearch`, `TestEverySettingHasARow`, `TestShellSetting`, `TestHelpOpensShippedDocs`; renders `settings-*` in all eight combinations. Files & Explorer came with its settings in Phase 7; Machine and Source Control in Phase 14 (D34); Hotkeys became editable in Phase 13 (D33) |
 | 3 | Liquid Glass, opt-in, floating surfaces only (D21), after a frame-time spike | Done: spike in `docs/development/liquid-glass-spike.md` (live blur 0.2–3.2 ms a frame); `TestGlassContrast`, `TestFlatIsDefault`, `TestGlassIsOptIn`, `TestFloatMaterial`, `TestGlassRim`, `TestGlassOpens`, `TestPlate`, `TestRefract`, `TestGlassPopups`; renders `palette-glass-*` and `settings-glass-*` in all eight combinations. Floating chrome (3b) PLANNED |
 | 4 | Terminal: session rail, splits, QEMU serial and GDB sessions, command blocks (D24), links and Send to Problems | Done: `internal/vt` mark tests, `TestBlocks*`, `TestIntegratedShells` (bash, zsh, fish, PowerShell 7, Windows PowerShell; a shell the machine lacks skips with the reason), `internal/ui/termview` block tests, `TestTerminalCommandBlocks`, `TestSessionRail`, `TestTerminalSplit`, `TestSerialSession`, `TestTerminalLinkResolution`, `TestSendBlockToProblems`; renders `terminal-blocks-*`, `terminal-rail-narrow-*`, `terminal-split-*` in all eight combinations. Prompt jumps are Ctrl+Shift+Up/Down (K2) |
-| 5 | Graph view from real imports (D23) | Done: parser tests per language with fixtures in `internal/graph/testdata`, `TestMetrics`, `TestNeighbours`, `TestLayoutDeterministic`, `TestBudgets` (and benchmarks), `TestUpdate`; `internal/ui/graphview` tests (schemes' contrast, filters, groups, zoom and pan, hover dimming, open and pin, keyboard, presets); `TestGraphView`, `TestLocalGraph`, `TestGraphFollowsChanges`, `TestGraphPresetsPersist`; renders `graph-pyxforge-repo-*`, `graph-local-*`, `graph-controls-*` in four themes and three schemes. Symbol nodes and linker-script edges PLANNED |
+| 5 | Graph view from real imports (D23) | Done: parser tests per language with fixtures in `internal/graph/testdata`, `TestMetrics`, `TestNeighbours`, `TestLayoutDeterministic`, `TestBudgets` (and benchmarks), `TestUpdate`; `internal/ui/graphview` tests (schemes' contrast, filters, groups, zoom and pan, hover dimming, open and pin, keyboard, presets); `TestGraphView`, `TestLocalGraph`, `TestGraphFollowsChanges`, `TestGraphPresetsPersist`; renders `graph-pyxforge-repo-*`, `graph-local-*`, `graph-controls-*` in four themes and three schemes. Symbol nodes and linker-script links done in Phase 12 (D32) |
 | 6 | Forge Notes, backlinks, Markdown preview (D25) | Done: `internal/notes` tests (every link form, ambiguous and missing targets, symbols by server and by search, backlinks through renames and deletes on disk, unlinked mentions), `internal/ui/mdview` rendering tests, `TestNoteCommands`, `TestBacklinksPanel`, `TestMarkdownPreview`, `TestNoteShape`, `TestNotesDir`; renders `notes-preview-*`, `backlinks-*` in all eight combinations |
-| 7 | Workbench: ribbon, sidebars with icon tabs, Outline, Bookmarks, layouts, machine pill | Planned |
+| 7 | Workbench: ribbon, sidebars with icon tabs, Outline, Bookmarks, layouts, machine pill | Done in the 3.1 prompt's Phase 8 ([`audits/phase-08-results.md`](audits/phase-08-results.md)); the ribbon and sidebars refined after Phase 13 ([`audits/phase-13-refinement.md`](audits/phase-13-refinement.md)) |
+
+## After 3.1
+
+| Phase | Scope | Status |
+|---|---|---|
+| 12 | Graph symbol nodes, calls between files, linker-script links (D32) | Done: [`audits/phase-12-results.md`](audits/phase-12-results.md) |
+| 13 | Hotkey rebinding in Settings (D33) | Done: [`audits/phase-13-results.md`](audits/phase-13-results.md) |
+| — | The owner's review: ribbon, sidebars as glass cards, menus, a setup wizard that installs | Done: [`audits/phase-13-refinement.md`](audits/phase-13-refinement.md) |
+| 14 | Settings › Machine and Source Control (D34) | Done: [`audits/phase-14-results.md`](audits/phase-14-results.md) |
+| 15 | Launch under 1.5 s | Done: [`audits/phase-15-results.md`](audits/phase-15-results.md) |
 
 ## Open
 
@@ -48,7 +58,7 @@ debugged (GDB on its symbols) through PyxForge; see
 |---|---|
 | Language servers beyond clangd | Run the Python, Go, Rust, TypeScript and other servers in `internal/lsp/servers.go` against the editor in CI, as clangd is |
 | QEMU PID and uptime | Status bar facts from QMP (the serial port and GDB became Terminal sessions in 3.1 Phase 4) |
-| Offline test job | A CI job that runs the suite with the network cut |
+| Offline test job | A CI job that runs the suite with the network cut (in progress: the suite passes offline under WSL) |
 | macOS | Run the app and the integration tests on macOS before claiming support (decision D5) |
 | Accessibility | Screen readers: Fyne has no accessibility API; follow upstream, keep everything reachable by keyboard meanwhile |
 | Release | Code signing for the Windows installer and programs (needs a certificate: owner decision); Linux packages tested beyond Ubuntu; the Windows installer on a clean physical machine (a clean container passes) |
