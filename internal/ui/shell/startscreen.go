@@ -12,9 +12,11 @@ import (
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/dialog"
+	"fyne.io/fyne/v2/layout"
 	"fyne.io/fyne/v2/widget"
 	"github.com/obstinix/PyxForge/internal/ui/icons"
 	"github.com/obstinix/PyxForge/internal/ui/kit"
+	"github.com/obstinix/PyxForge/internal/ui/theme"
 )
 
 // The start screen's state (owner review F1, F6).
@@ -174,8 +176,8 @@ func (s *Shell) recentRow(dir string) fyne.CanvasObject {
 	_, err := os.Stat(dir)
 	missing := err != nil
 	name := welcomeLink(filepath.Base(dir), func() { s.openRecent(prefRecentFolders, dir) })
-	detail := widget.NewLabel(dir)
-	detail.Importance, detail.Truncation = widget.LowImportance, fyne.TextTruncateEllipsis
+	detail := kit.NewText(dir, kit.Body, kit.Tertiary)
+	detail.TextSize = theme.TextSmall
 	pinLabel := "Pin " + filepath.Base(dir)
 	if s.isPinned(dir) {
 		pinLabel = "Unpin " + filepath.Base(dir)
@@ -188,12 +190,20 @@ func (s *Shell) recentRow(dir string) fyne.CanvasObject {
 			s.togglePin(dir)
 		}
 	})
+	icon := kit.NewIcon(icons.Folder, kit.Secondary)
 	actions := container.NewHBox(pin, remove)
+	head := fyne.CanvasObject(name)
 	if missing {
-		detail.SetText(dir + " (not found)")
+		icon = kit.NewIcon(icons.TriangleAlert, kit.Warning)
+		missingName := kit.NewText(filepath.Base(dir), kit.Strong, kit.Disabled)
+		// Indented as a link's text is, so the names line up from row to row.
+		head = container.New(layout.NewCustomPaddedLayout(0, 0, theme.Space2, 0),
+			container.NewHBox(missingName, welcomeChip("Not found", kit.Warning)))
 		actions = container.NewHBox(kit.NewButton("Locate…", func() { s.locate(dir) }), remove)
 	}
-	return container.NewBorder(nil, nil, nil, container.NewCenter(actions), container.NewVBox(name, detail))
+	text := container.New(layout.NewCustomPaddedVBoxLayout(0), head, container.New(layout.NewCustomPaddedLayout(0, 0, theme.Space2, 0), detail))
+	row := container.NewBorder(nil, nil, container.NewCenter(icon), container.NewCenter(actions), text)
+	return container.New(layout.NewCustomPaddedLayout(theme.Space1, theme.Space1, 0, 0), row)
 }
 
 // LogStartup records in the Log tab how long the start took, from the process starting to the

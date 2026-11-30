@@ -777,8 +777,8 @@ func (s *Shell) resetLayout() {
 		}
 		s.areas[a].sync()
 	}
-	s.bench.explorerOn, s.bench.dockOn = true, true
-	s.bench.inspectorOn, s.inspectorAuto = s.machineProject(), false
+	s.bench.explorerOn, s.bench.dockOn = false, false // collapsed, as a new workspace starts
+	s.bench.inspectorOn, s.inspectorAuto = false, false
 	s.bench.explorerW, s.bench.inspectorW, s.bench.dockH = 0, 0, 0
 	s.relayout()
 	s.ribbonMark()
