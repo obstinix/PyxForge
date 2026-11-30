@@ -164,6 +164,7 @@ func TestEverySettingHasARow(t *testing.T) {
 		"prefAmbienceImage": "the picture chosen under Ambience",
 		"prefAccentCustom":  "the colour typed under Accent",
 		"prefAccentChosen":  "whether the accent was chosen, for the migration",
+		"prefKeyOverrides":  "the keys changed under Hotkeys",
 	}
 	decl := regexp.MustCompile(`(?m)^\s*((?:p|P)ref[A-Za-z]+)\s*=\s*"([^"]+)"`)
 	files, _ := filepath.Glob("*.go")

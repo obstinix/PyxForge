@@ -500,10 +500,9 @@ git history up to commit `fd193a2` and documented in [`docs/archive/2.x`](docs/a
 ## Roadmap
 
 **Current development**
-- Hotkey rebinding, from Settings › Hotkeys.
+- Settings pages for the machine (QEMU) and source control.
 
 **Short term**
-- Settings pages for the machine (QEMU) and source control.
 - Testing the configured language servers beyond clangd against the editor.
 - Installers tried on clean machines, and Linux packages tested beyond Ubuntu.
 - An offline CI job that runs the suite with the network cut.

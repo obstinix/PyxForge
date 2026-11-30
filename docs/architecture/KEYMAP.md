@@ -25,6 +25,16 @@ the editor was an embedded Neovim; since D16 the editor is PyxForge's own
    `TestEditorShortcutRunsOnce` enforce this; anything that lists the bindings reads the registry.
 
 
+## Changing keys
+
+Settings › Hotkeys changes a command's key (Phase 13, [D33](../ARCHITECTURE_DECISIONS.md)):
+Change takes the next chord pressed, Backspace removes the key, Esc leaves it. A new key keeps
+to the rules above: Ctrl+Shift or Ctrl with a key, never Alt, never a key alone, never Tab,
+Enter, Esc, Backspace or Delete, nor the editor's and terminal's own (Ctrl+C, V, X, A, Z, Y;
+Ctrl+Shift+C and V). A key another command has moves only after a question, and that command
+is left without one. Changes are saved as overrides of the defaults below, which Reset and
+Reset All Keys give back. F9 for a breakpoint is the editor's own and stays.
+
 ## Bindings
 
 On macOS read Cmd for Ctrl, except in Ctrl+Tab. `TestKeymapDocumentsEveryChord` fails if a

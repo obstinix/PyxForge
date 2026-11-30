@@ -65,6 +65,13 @@ func (r *Registry) Get(id string) (Command, bool) {
 	return r.cmds[i], true
 }
 
+// SetKeys changes the key a command shows (Settings > Hotkeys rebinds it).
+func (r *Registry) SetKeys(id, keys string) {
+	if i, ok := r.byID[id]; ok {
+		r.cmds[i].Keys = keys
+	}
+}
+
 // All returns every command in registration order.
 func (r *Registry) All() []Command { return append([]Command(nil), r.cmds...) }
 
