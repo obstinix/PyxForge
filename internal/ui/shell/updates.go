@@ -36,7 +36,19 @@ type updater struct {
 	cancel context.CancelFunc
 }
 
+// storeCopy says this copy was installed as an MSIX package (the Microsoft Store's); tests
+// replace it.
+var storeCopy = buildinfo.Packaged
+
+// storeUpdates is what Check for Updates says in a Store copy: the Store updates it, and Store
+// policy has apps updated only through it.
+const storeUpdates = "This copy of PyxForge was installed from the Microsoft Store, which keeps it up to date."
+
 func (s *Shell) checkForUpdates() {
+	if storeCopy() {
+		s.Notify(notifications.Info, "Updates come from the Microsoft Store", storeUpdates)
+		return
+	}
 	if s.updates != nil {
 		return
 	}
@@ -190,7 +202,7 @@ const (
 // autoCheckForUpdates checks if the user turned weekly checks on and a week has passed.
 func (s *Shell) autoCheckForUpdates() {
 	p := s.app.Preferences()
-	if !p.Bool(PrefUpdateCheck) {
+	if !p.Bool(PrefUpdateCheck) || storeCopy() {
 		return
 	}
 	if last, err := time.Parse(time.RFC3339, p.String(prefUpdateLastCheck)); err == nil && time.Since(last) < updateCheckEvery {

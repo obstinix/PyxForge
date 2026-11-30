@@ -24,12 +24,14 @@ type Info struct {
 	Time time.Time `json:"time,omitzero"`
 	OS   string    `json:"os"`
 	Arch string    `json:"arch"`
+	// Packaged: installed as an MSIX package, such as the Microsoft Store's (Packaged).
+	Packaged bool `json:"packaged,omitempty"`
 }
 
 // Read returns the running binary's build information. Fields the Go toolchain did not
 // record (a test binary has no VCS stamp) are left empty.
 func Read() Info {
-	info := Info{Version: Version, Go: runtime.Version(), Fyne: "unknown", OS: runtime.GOOS, Arch: runtime.GOARCH}
+	info := Info{Version: Version, Go: runtime.Version(), Fyne: "unknown", OS: runtime.GOOS, Arch: runtime.GOARCH, Packaged: Packaged()}
 	bi, ok := debug.ReadBuildInfo()
 	if !ok {
 		return info
@@ -62,3 +64,8 @@ func (i Info) ShortRevision() string {
 	}
 	return i.Revision
 }
+
+// Packaged reports whether this copy runs as an installed MSIX package, such as the Microsoft
+// Store's. The Store installs and updates such a copy itself, so PyxForge does not offer its own
+// updates there (Microsoft Store policy: apps are updated through the Store).
+func Packaged() bool { return packaged() }

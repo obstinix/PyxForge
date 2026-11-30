@@ -301,6 +301,11 @@ func (m *settingsModal) generalPage() *settingsPage {
 	}
 	updates := kit.NewSwitch(s.app.Preferences().Bool(PrefUpdateCheck), func(on bool) { s.app.Preferences().SetBool(PrefUpdateCheck, on) })
 	updates.Label = "Check for updates automatically"
+	updatesAbout := "At start-up, at most once a week, asks GitHub whether a newer PyxForge is out and says so; it downloads nothing. Off, PyxForge contacts nothing unless you choose Check for Updates."
+	if storeCopy() {
+		updates.Disable()
+		updatesAbout = storeUpdates
+	}
 	welcome := kit.NewSwitch(s.app.Preferences().BoolWithFallback(prefWelcome, true), func(on bool) { s.app.Preferences().SetBool(prefWelcome, on) })
 	welcome.Label = "Welcome page at start-up"
 	open := func(name string) *kit.Button { return kit.NewButton("Open", func() { s.openDoc(name) }) }
@@ -310,8 +315,7 @@ func (m *settingsModal) generalPage() *settingsPage {
 				kit.NewButton("Check for Updates", s.checkForUpdates), "update", "release", "build").
 				WithLink("Read the changelog", func() { s.openDoc("CHANGELOG.md") }),
 			m.row(p, PrefUpdateCheck, "Check for updates automatically",
-				"At start-up, at most once a week, asks GitHub whether a newer PyxForge is out and says so; it downloads nothing. Off, PyxForge contacts nothing unless you choose Check for Updates.",
-				updates, "network", "offline", "weekly"),
+				updatesAbout, updates, "network", "offline", "weekly"),
 		),
 		kit.NewSettingGroup("Start-up",
 			m.row(p, prefWelcome, "Welcome page", "Shows the Welcome page when PyxForge starts without a folder: recent files and folders, and how to begin.",

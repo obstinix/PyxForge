@@ -16,6 +16,7 @@ import (
 
 	"fyne.io/fyne/v2/test"
 	"github.com/obstinix/PyxForge/internal/buildinfo"
+	"github.com/obstinix/PyxForge/internal/ui/kit"
 	"github.com/obstinix/PyxForge/internal/update"
 )
 
@@ -129,4 +130,44 @@ func TestWeeklyUpdateCheck(t *testing.T) {
 	a.Preferences().SetString(prefUpdateLastCheck, time.Now().Add(-8*24*time.Hour).Format(time.RFC3339))
 	s.autoCheckForUpdates()
 	q.pumpUntil(t, "the next week's check", func() bool { return asked.Load() == 2 })
+}
+
+// TestStoreCopyLeavesUpdatesToTheStore: a copy installed from the Microsoft Store (an MSIX
+// package) neither checks GitHub nor offers an installer, by hand or weekly; it says the Store
+// keeps it up to date, and the weekly switch is off limits. Store policy has apps updated only
+// through the Store.
+func TestStoreCopyLeavesUpdatesToTheStore(t *testing.T) {
+	old := storeCopy
+	t.Cleanup(func() { storeCopy = old })
+	storeCopy = func() bool { return true }
+	a := test.NewTempApp(t)
+	q := make(queue, 64)
+	s := NewWithOptions(a, "", Options{Dispatch: q.post})
+	var asked atomic.Int32
+	s.updateCheck = func(context.Context, update.Current) (update.Release, bool, error) {
+		asked.Add(1)
+		return update.Release{Tag: "v9.9.9"}, true, nil
+	}
+	a.Preferences().SetBool(PrefUpdateCheck, true)
+	s.autoCheckForUpdates()
+	s.checkForUpdates()
+	for len(q) > 0 {
+		(<-q)()
+	}
+	if asked.Load() != 0 || s.updates != nil {
+		t.Errorf("a Store copy checked GitHub (%d) or opened the updater (%v)", asked.Load(), s.updates != nil)
+	}
+	if !logged(s, "Updates come from the Microsoft Store") {
+		t.Errorf("Check for Updates did not say the Store updates it: %v", s.logLines)
+	}
+	s.OpenSettingsAt("general")
+	var sw *kit.Switch
+	for _, o := range test.LaidOutObjects(s.settingsUI.scroll.Content) {
+		if k, ok := o.(*kit.Switch); ok && k.Label == "Check for updates automatically" {
+			sw = k
+		}
+	}
+	if sw == nil || !sw.Disabled() {
+		t.Error("the weekly-check switch is on offer in a Store copy")
+	}
 }
