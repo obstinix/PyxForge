@@ -1,6 +1,7 @@
 package shell
 
 import (
+	"fmt"
 	"image"
 	"image/color"
 	_ "image/jpeg" // a custom ambience may be a JPEG
@@ -45,6 +46,7 @@ type backdrop struct {
 	img      *canvas.Image
 	drawn    fyne.Size   // the size the image was drawn for
 	drawnFor color.NRGBA // and the theme's base
+	key      string      // what the image on screen, or the one being drawn, was drawn from
 	shown    int64       // the generation on screen
 	timer    *time.Timer
 	gen      atomic.Int64
@@ -130,7 +132,7 @@ func (b *backdrop) on() bool {
 func (b *backdrop) redraw() {
 	if !b.on() {
 		b.gen.Add(1) // a render still under way is not shown
-		b.img.Image, b.drawn = nil, fyne.Size{}
+		b.img.Image, b.drawn, b.key = nil, fyne.Size{}, ""
 		b.Refresh()
 		return
 	}
@@ -149,6 +151,13 @@ func (b *backdrop) redraw() {
 		W: int(size.Width) / ambienceScale, H: int(size.Height) / ambienceScale, Seed: 42,
 		Phase: b.phase, Blur: ambienceBlur[glassBlurStep(p)]}
 	custom := p.String(prefAmbienceImage)
+	// The same backdrop again costs a render and a window-sized rescale for nothing: the
+	// theme's hooks, a layout and a resize can each ask at start-up.
+	key := fmt.Sprint(size, spec.Base, spec.Limit, spec.Preset.ID, custom, spec.Blur, spec.Phase)
+	if key == b.key {
+		return
+	}
+	b.key = key
 	gen := b.gen.Add(1)
 	crash.Go("Ambience", func() {
 		var img image.Image
