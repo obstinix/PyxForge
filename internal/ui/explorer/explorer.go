@@ -51,7 +51,7 @@ const DefaultShowLimit = 500
 // syncWait is how long a listing may take before the tree shows "Loading…" and goes on: a
 // local folder lists well within it and shows at once; a slow drive or network share does not
 // hold the window up (owner review F1).
-const syncWait = 30 * time.Millisecond
+var syncWait = 30 * time.Millisecond // a variable for the tests (TestMain)
 
 // The tree's own rows that are not files: a folder being listed, and the end of a long one.
 const (
