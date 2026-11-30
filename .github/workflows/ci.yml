@@ -250,6 +250,42 @@ jobs:
           path: dist/*
           retention-days: 14
 
+  # PyxForge works offline, so its tests must pass offline too (Phase 16): every test runs in a
+  # network namespace with only the loopback interface, after the modules and the test programs
+  # have been fetched and built. A test that reached the internet, or a feature that quietly
+  # needed it, fails here. The tools the Linux job installs are installed here as well, so the
+  # QEMU, GDB, NASM and shell tests run rather than skip.
+  offline:
+    name: Go (Ubuntu, network cut)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Go
+        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: go.mod
+
+      - name: Install Fyne build dependencies and the tools the tests drive
+        run: |
+          .github/scripts/apt-install.sh gcc libgl1-mesa-dev libx11-dev xorg-dev libwayland-dev libxkbcommon-dev
+          .github/scripts/apt-install.sh --no-install-recommends clangd qemu-system-x86 qemu-utils gdb nasm zsh fish
+          .github/scripts/zsh-secure-fpath.sh
+
+      # Everything that needs the network happens here, before the cut.
+      - name: Download modules and build the tests
+        shell: bash
+        run: |
+          go mod download
+          go test -count=1 -run '^$' ./... > /dev/null
+          go build -o /dev/null ./tools/testsummary
+
+      - name: Test with the network cut
+        shell: bash
+        run: .github/scripts/run-annotated.sh "go test (network cut)" .github/scripts/offline-test.sh bash -c 'set -o pipefail; go test -count=1 -timeout 25m -json ./... | go run ./tools/testsummary'
+
   # Known vulnerabilities in the Go modules and the Go standard library that PyxForge's code
   # reaches (#37). govulncheck exits non-zero when it finds one, which fails the job. Windows is
   # the main release platform and has its own code paths, so it is scanned as well as Linux.

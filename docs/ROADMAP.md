@@ -51,6 +51,7 @@ debugged (GDB on its symbols) through PyxForge; see
 | — | The owner's review: ribbon, sidebars as glass cards, menus, a setup wizard that installs | Done: [`audits/phase-13-refinement.md`](audits/phase-13-refinement.md) |
 | 14 | Settings › Machine and Source Control (D34) | Done: [`audits/phase-14-results.md`](audits/phase-14-results.md) |
 | 15 | Launch under 1.5 s | Done: [`audits/phase-15-results.md`](audits/phase-15-results.md) |
+| 16 | The suite in CI with the network cut | Done: [`audits/phase-16-results.md`](audits/phase-16-results.md) |
 
 ## Open
 
@@ -58,7 +59,6 @@ debugged (GDB on its symbols) through PyxForge; see
 |---|---|
 | Language servers beyond clangd | Run the Python, Go, Rust, TypeScript and other servers in `internal/lsp/servers.go` against the editor in CI, as clangd is |
 | QEMU PID and uptime | Status bar facts from QMP (the serial port and GDB became Terminal sessions in 3.1 Phase 4) |
-| Offline test job | A CI job that runs the suite with the network cut (in progress: the suite passes offline under WSL) |
 | macOS | Run the app and the integration tests on macOS before claiming support (decision D5) |
 | Accessibility | Screen readers: Fyne has no accessibility API; follow upstream, keep everything reachable by keyboard meanwhile |
 | Release | Code signing for the Windows installer and programs (needs a certificate: owner decision); Linux packages tested beyond Ubuntu; the Windows installer on a clean physical machine (a clean container passes) |

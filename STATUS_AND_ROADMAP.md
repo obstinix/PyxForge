@@ -1,6 +1,6 @@
 # PyxForge: status and roadmap
 
-As of 2026-12-01, `main` after Phase 15.
+As of 2026-12-01, `main` after Phase 16.
 
 PyxForge is a native, offline desktop environment for systems work. It has its own editor and
 terminal, builds, Git, QEMU and GDB debugging, a project graph and notes, all in one Go program.
@@ -47,6 +47,7 @@ terminal, builds, Git, QEMU and GDB debugging, a project graph and notes, all in
 | **Refinement after Phase 13** (owner's review): ribbon entries mark and put away their panels wherever they are; both sidebars are glass cards with their own Hide button; every menu on the same glass; the setup wizard installs missing tools, managed ones by download and others by their own installer in the terminal | The Debug entries seemed dead, menus differed, the wizard only listed commands; [`docs/audits/phase-13-refinement.md`](docs/audits/phase-13-refinement.md) |
 | **Phase 14, Settings › Machine and Source Control** (D34): the project's machine with Set Up Machine…, QEMU's accelerator and window for every project; Git's name, email and first branch in Git's own settings; fetching in the background | Neither could be set in Settings; [`docs/audits/phase-14-results.md`](docs/audits/phase-14-results.md) |
 | **Phase 15, launch under 1.5 s**: the main window is built while the start-up screen holds still after its entrance, not after it; 1.40–1.43 s warm | Launch was over its budget; [`docs/audits/phase-15-results.md`](docs/audits/phase-15-results.md) |
+| **Phase 16, the suite with the network cut**: a CI job runs every test in a network namespace with only loopback, after proving the cut | A test needing the internet would have passed on a connected runner; [`docs/audits/phase-16-results.md`](docs/audits/phase-16-results.md) |
 
 ## Progress
 
@@ -64,10 +65,12 @@ The weights are the owner's estimate of each part's share of 3.1, not a measured
 | Phase 13: hotkey rebinding | (after 3.1) | Done |
 | Phase 14: Settings › Machine, Source Control | (after 3.1) | Done |
 | Phase 15: launch under 1.5 s | (after 3.1) | Done |
+| Phase 16: the suite with the network cut | (after 3.1) | Done |
 
 ## Next
 
-1. An offline CI job that runs the suite with the network cut.
+1. The first release from the native architecture: CI green on every job, a standalone Windows
+   build and archive verified on a clean machine, a GitHub release, MSIX packaging.
 
 ## Known gaps
 

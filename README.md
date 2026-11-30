@@ -551,12 +551,12 @@ git history up to commit `fd193a2` and documented in [`docs/archive/2.x`](docs/a
 
 **Recently finished**
 - Graph symbol nodes and linker-script links (Phase 12), changeable hotkeys (13), Settings ›
-  Machine and Source Control (14), launch under 1.5 s (15); the ribbon, sidebars, menus and setup
-  wizard after the owner's review.
+  Machine and Source Control (14), launch under 1.5 s (15), the whole suite in CI with the
+  network cut (16); the ribbon, sidebars, menus and setup wizard after the owner's review.
 
 **Current development**
-- An offline CI job that runs the suite with the network cut (the whole suite already passes
-  offline under WSL).
+- The first release built from the native architecture: CI green, a standalone Windows build and
+  archive verified on a clean machine, and MSIX packaging for the Microsoft Store.
 
 **Short term**
 - Testing the configured language servers beyond clangd against the editor.
