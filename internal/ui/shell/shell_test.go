@@ -118,26 +118,31 @@ func TestKeyboardPolicy(t *testing.T) {
 }
 
 func TestTogglesAndRail(t *testing.T) {
-	s, _ := newTestShell(t)
+	s, _ := newTestShell(t) // every panel area starts collapsed
 	s.ToggleExplorer()
-	if s.bench.explorerOn || s.ribbonTop.Selected() == "explorer" {
-		t.Error("explorer still on after toggle")
+	if !s.bench.explorerOn || s.ribbonTop.Selected() != "explorer" {
+		t.Error("explorer not on, and marked, after toggle")
 	}
-	if !s.Commands().Run("view.explorer") || !s.bench.explorerOn || s.ribbonTop.Selected() != "explorer" {
-		t.Error("explorer command did not toggle it back")
+	if !s.Commands().Run("view.explorer") || s.bench.explorerOn || s.ribbonTop.Selected() == "explorer" {
+		t.Error("explorer command did not toggle it back off")
+	}
+	s.ToggleDock()
+	if !s.bench.dockOn {
+		t.Error("dock not on after toggle")
 	}
 	s.ToggleDock()
 	if s.bench.dockOn {
-		t.Error("dock still on")
+		t.Error("dock still on after the second toggle")
 	}
 }
 
 func TestInspectorFloatsWhenNarrow(t *testing.T) {
 	root := t.TempDir()
-	machineToml(t, root) // a QEMU project starts with the Inspector
+	machineToml(t, root)
 	s := NewWithOptions(test.NewTempApp(t), root, Options{})
 	noToastExpiry(s)
 	s.win.Resize(fyne.NewSize(1440, 900))
+	s.ToggleInspector() // panels start collapsed: the inspector is opened, then the window narrowed
 	s.content.Refresh()
 	if s.bench.inspector.floating {
 		t.Error("inspector floats at 1440 px")
