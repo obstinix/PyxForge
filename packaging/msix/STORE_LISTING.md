@@ -72,10 +72,10 @@ rendered from the app's own code by `tools/snapshot`:
 
 | File | Shows |
 |---|---|
-| `assets/screenshots/glass-smoked-kraft-wallpaper.png` | The workbench: a boot sector, its outline, the terminal's command blocks |
+| `assets/screenshots/workbench.png` | The workbench: a boot sector, its outline, the terminal's command blocks |
+| `assets/screenshots/welcome.png` | The Welcome page |
 | `assets/screenshots/terminal.png` | The terminal: command blocks, the QEMU serial session, the session rail |
-| `assets/screenshots/glass-ink-paper-wallpaper.png` | The light theme |
-| `assets/screenshots/settings-appearance.png` | Settings: themes and accents |
+| `assets/screenshots/graph.png` | The project graph with symbols |
 | `assets/screenshots/settings-machine.png` | Settings › Machine |
 
 Renders cannot run QEMU and GDB; for a screenshot of a real debugging session, capture the app on
