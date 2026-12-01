@@ -113,8 +113,10 @@ func (s *Shell) runInstall(st toolchain.Status, cmd string) {
 	}
 }
 
-// toolRow is one tool of the wizard: found, or missing with what can be done about it.
-func (w *setupWizard) toolRow(st toolchain.Status) fyne.CanvasObject {
+// toolRow is one tool of the wizard: found, or missing with what can be done about it. A
+// toolchain that provides several missing tools is offered once, on the first of them; offered
+// records which are already on the page.
+func (w *setupWizard) toolRow(st toolchain.Status, offered map[string]bool) fyne.CanvasObject {
 	s := w.s
 	title := kit.NewText(st.Tool.Label, kit.Strong, kit.Primary)
 	feature := kit.NewText(st.Tool.Feature, kit.Body, kit.Tertiary)
@@ -132,7 +134,11 @@ func (w *setupWizard) toolRow(st toolchain.Status) fyne.CanvasObject {
 	var action fyne.CanvasObject
 	if p, ok := managedFor(st.Tool.ID); ok {
 		m, err := s.toolchainManager()
+		first := !offered[p.ID]
+		offered[p.ID] = true
 		switch {
+		case !first:
+			action = kit.NewText("with "+p.Name+", above", kit.Body, kit.Tertiary)
 		case err != nil:
 			action = kit.NewText(missing, kit.Mono, kit.Tertiary)
 		case s.depInstalls[p.ID] != nil:
