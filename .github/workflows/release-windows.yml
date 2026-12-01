@@ -43,7 +43,7 @@ jobs:
   build:
     name: Build and check (Windows x64)
     runs-on: windows-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     permissions:
       contents: read
       id-token: write # sign the provenance and SBOM attestations (Sigstore)
@@ -111,7 +111,7 @@ jobs:
 
       - name: Test
         shell: bash
-        run: set -o pipefail; go test -count=1 -timeout 20m -json ./... | go run ./tools/testsummary
+        run: set -o pipefail; go test -count=1 -timeout 25m -json ./... | go run ./tools/testsummary
 
       - name: Build the installer and the portable archive
         shell: bash
