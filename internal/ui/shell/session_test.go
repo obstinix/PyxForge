@@ -29,7 +29,16 @@ func TestWorkspaceStateRestores(t *testing.T) {
 		files = append(files, p)
 	}
 
-	s := NewWithOptions(a, root, Options{State: store})
+	// Both shells take their background work (the explorer's listing) through a queue this
+	// test runs, as the app's UI thread would: without one, Fyne's test driver runs it on the
+	// worker, against the test (49 race reports under load on Windows).
+	q := make(queue, 1024)
+	drain := func() {
+		for len(q) > 0 {
+			(<-q)()
+		}
+	}
+	s := NewWithOptions(a, root, Options{State: store, Dispatch: q.post})
 	noToastExpiry(s)
 	for _, f := range files {
 		s.OpenFile(f)
@@ -41,6 +50,7 @@ func TestWorkspaceStateRestores(t *testing.T) {
 	s.buildp.pick.Options = []string{defaultTargets, "boot"}
 	s.buildp.pick.SetSelected("boot")
 	s.win.Resize(fyne.NewSize(1200, 760))
+	drain()
 	// Autosave writes the changed layout without a clean exit, as after a crash.
 	s.autosave()
 	if before := s.lastSaved; before == nil {
@@ -49,8 +59,9 @@ func TestWorkspaceStateRestores(t *testing.T) {
 		t.Error("autosave rewrote an unchanged state")
 	}
 
-	r := NewWithOptions(a, root, Options{State: store})
+	r := NewWithOptions(a, root, Options{State: store, Dispatch: q.post})
 	noToastExpiry(r)
+	drain()
 	var titles []string
 	for _, it := range r.editors.Items {
 		titles = append(titles, it.Text)
