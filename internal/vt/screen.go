@@ -524,7 +524,9 @@ func (s *Screen) Text(a, b Pos) string {
 		if ln == b.Line {
 			to = clamp(b.Col, from, to)
 		}
-		out.WriteString(cellText(l.Cells[from:to], !(ln == b.Line && to < len(l.Cells))))
+		// A wrapped line is full to its last column, so blanks at its end are spaces in the text
+		// ("exit" + " " | "3"): only a line's own end is trimmed.
+		out.WriteString(cellText(l.Cells[from:to], !l.Wrapped && !(ln == b.Line && to < len(l.Cells))))
 		if ln < b.Line && !l.Wrapped {
 			out.WriteByte('\n')
 		}
