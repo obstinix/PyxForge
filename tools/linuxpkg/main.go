@@ -104,8 +104,18 @@ func run(version, binary, out string, appimage bool) error {
 		{"usr/share/icons/hicolor/256x256/apps/" + appID + ".png", 0o644, icon},
 		{"usr/share/doc/pyxforge/copyright", 0o644, []byte(copyright())},
 	}
+	// The documents Help opens go where the program's data is, /usr/share/pyxforge/docs: Debian
+	// lets an administrator, or a minimal image (Ubuntu's container), leave out /usr/share/doc,
+	// and a package must not need it to work. The license texts stay there, with copyright.
+	help := map[string]bool{}
+	for _, d := range shipdocs.List {
+		help[d.Name] = true
+	}
 	for _, name := range sortedKeys(docBytes) {
-		if name != "LICENSE" {
+		switch {
+		case help[name]:
+			files = append(files, file{"usr/share/pyxforge/docs/" + name, 0o644, docBytes[name]})
+		case name != "LICENSE":
 			files = append(files, file{"usr/share/doc/pyxforge/" + name, 0o644, docBytes[name]})
 		}
 	}

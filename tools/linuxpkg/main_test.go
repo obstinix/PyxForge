@@ -101,7 +101,8 @@ func TestPackages(t *testing.T) {
 	}
 	for _, p := range []string{"./usr/share/applications/" + appID + ".desktop", "./usr/share/icons/hicolor/256x256/apps/" + appID + ".png",
 		"./usr/share/doc/pyxforge/copyright", "./usr/share/doc/pyxforge/Inter-OFL.txt",
-		"./usr/share/doc/pyxforge/palette-tokyonight-LICENSE"} {
+		"./usr/share/doc/pyxforge/palette-tokyonight-LICENSE", "./usr/share/pyxforge/docs/KEYMAP.md",
+		"./usr/share/pyxforge/docs/CHANGELOG.md"} {
 		if data[p] == nil {
 			t.Errorf("the package has no %s", p)
 		}
