@@ -49,6 +49,26 @@ func TestTextWrapAndCarriageReturn(t *testing.T) {
 	wantRows(t, s, "abc", "x")
 }
 
+// TestTextKeepsASpaceAtTheWrap: a line wrapped where its last column is a space keeps that space,
+// as a command typed past the edge of a long prompt does ("cmd /c exit" + " " | "3").
+func TestTextKeepsASpaceAtTheWrap(t *testing.T) {
+	s := New(5, 3)
+	feed(s, "> ab c\r\n")
+	wantRows(t, s, "> ab", "c", "")
+	if got := s.Text(Pos{Line: 0, Col: 2}, Pos{Line: 1, Col: 1}); got != "ab c" {
+		t.Errorf("Text across the wrap %q, want %q", got, "ab c")
+	}
+	if got := s.Lines(); strings.Join(got, "|") != "> ab c" {
+		t.Errorf("Lines %q", got)
+	}
+	// A line that was not wrapped still loses the blanks after its text.
+	s = New(6, 3)
+	feed(s, "ab\r\ncd")
+	if got := s.Text(Pos{}, Pos{Line: 1, Col: 2}); got != "ab\ncd" {
+		t.Errorf("Text %q", got)
+	}
+}
+
 func TestScrollbackHistory(t *testing.T) {
 	s := New(10, 3)
 	for i := range 6 {
