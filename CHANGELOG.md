@@ -22,6 +22,8 @@ SmartScreen warns on first run.
 ### Fixed in the Beta
 
 - A start-up crash when Fyne's settings folder changed while the main window was being built.
+- The setup wizard's dialog changed width from step to step, opened each step where the last was
+  scrolled, and offered one toolchain once for every tool it provides.
 
 ### New since the 3.1 identity work
 
