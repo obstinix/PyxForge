@@ -404,8 +404,10 @@ func TestBreakpointInABootSector(t *testing.T) {
 	})
 	s.breakpoints = []Breakpoint{{File: asm, Lines: []int{lodsb, 1}}} // line 1 is a comment
 	m.start(true)
-	q.pumpUntil(t, "the stop at 0x7c00", func() bool { return m.dbg != nil && m.paused && m.pc == 0x7c00 && !s.mviews.busy })
-	q.pumpUntil(t, "the breakpoint set", func() bool {
+	// QEMU and GDB are outside programs: a loaded machine slows them (the race detector's whole
+	// suite beside this test once took the stop past 15 s), so the waits on them are longer.
+	q.pumpWithin(t, "the stop at 0x7c00", time.Minute, func() bool { return m.dbg != nil && m.paused && m.pc == 0x7c00 && !s.mviews.busy })
+	q.pumpWithin(t, "the breakpoint set", time.Minute, func() bool {
 		return slices.ContainsFunc(m.gdbOut.Lines(), func(l string) bool {
 			return strings.HasPrefix(l, "Breakpoint ") && strings.HasSuffix(l, fmt.Sprintf("at boot.asm:%d (from the editor)", lodsb))
 		})
@@ -414,7 +416,7 @@ func TestBreakpointInABootSector(t *testing.T) {
 		t.Errorf("a comment line was not reported as not set: %q", m.gdbOut.Lines())
 	}
 	m.cont()
-	q.pumpUntil(t, "the stop at the lodsb", func() bool { return m.dbg != nil && m.paused && m.pc == 0x7c10 })
+	q.pumpWithin(t, "the stop at the lodsb", time.Minute, func() bool { return m.dbg != nil && m.paused && m.pc == 0x7c10 })
 	if file, line, ok := m.listingLine(m.pc); !ok || !sameFile(file, asm) || line != lodsb {
 		t.Errorf("0x7c10 maps to %s:%d (%v)", file, line, ok)
 	}
