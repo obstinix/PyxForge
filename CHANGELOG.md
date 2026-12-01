@@ -24,6 +24,9 @@ SmartScreen warns on first run.
 - A start-up crash when Fyne's settings folder changed while the main window was being built.
 - The setup wizard's dialog changed width from step to step, opened each step where the last was
   scrolled, and offered one toolchain once for every tool it provides.
+- Linux: the documents Help opens offline are installed in `/usr/share/pyxforge/docs`, which no
+  system leaves out (a minimal Ubuntu leaves out `/usr/share/doc`); the portable archive's are
+  found beside the program.
 
 ### New since the 3.1 identity work
 
