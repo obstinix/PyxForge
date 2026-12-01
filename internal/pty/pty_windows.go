@@ -114,6 +114,15 @@ func (p *PTY) wait() {
 		status = int(int32(code))
 	}
 	p.exit(status, p.closeConsole)
+	endOutputAfter(p.out, drainLimit)
+}
+
+// endOutputAfter closes the console's output pipe after d, which ends a read still waiting on
+// it (Close cancels a pipe's pending I/O). The pipe should end by itself when the console has
+// gone, but an older ConPTY can keep the console alive after its program has exited and been
+// closed, and its reader, and the Terminal tab waiting for the end, would wait forever.
+func endOutputAfter(out *os.File, d time.Duration) {
+	time.AfterFunc(d, func() { _ = out.Close() })
 }
 
 // closeConsole ends the pseudo console: what still runs on it gets CTRL_CLOSE_EVENT, and its

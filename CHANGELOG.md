@@ -29,6 +29,8 @@ SmartScreen warns on first run.
   found beside the program.
 - Terminal: a command typed past the edge of a long prompt and wrapped at a space lost that space
   in its block, so Copy Command and Re-run used `cmd /c exit3` for `cmd /c exit 3`.
+- Windows: on an older ConPTY that kept a console alive after its program had exited and been
+  closed, the Terminal tab waited for the end forever; the output now ends 2 s after the program.
 
 ### New since the 3.1 identity work
 
