@@ -188,6 +188,13 @@ func TestCommitAsksToTrustTheRepositoryHooks(t *testing.T) {
 	s := NewWithOptions(a, root, Options{Dispatch: q.post, Trust: store})
 	noToastExpiry(s)
 	g := s.gitp
+	// Before the temporary folders go (cleanups run last-registered first): the Git tab's last
+	// refresh finishes and the shell stops, so no git.exe still holds .git\objects open, which
+	// Windows will not delete under it (CI on windows-latest).
+	t.Cleanup(func() {
+		q.pumpUntil(t, "Git to finish", func() bool { return !g.running && !g.again })
+		s.Shutdown()
+	})
 	g.refresh()
 	q.pumpUntil(t, "the repository", func() bool { return g.loaded && !g.running && g.repo != nil })
 
