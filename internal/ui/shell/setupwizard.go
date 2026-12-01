@@ -77,6 +77,7 @@ type setupWizard struct {
 	picks   map[string]bool // managed packages chosen to install, by ID
 	touched bool            // the user changed the picks: profile changes no longer reset them
 	aside   bool            // hidden while an install runs in the terminal
+	scroll  *container.Scroll
 }
 
 var setupSteps = []string{"Welcome", "What you will build", "Your tools", "Install", "First project"}
@@ -100,8 +101,11 @@ func (s *Shell) openSetupWizard() {
 	w.next = kit.NewButton("Next", func() { w.go_(w.step + 1) })
 	w.next.Variant = kit.ButtonCTA
 	skip := kit.NewButton("Skip Setup", w.finish)
-	scroll := container.NewVScroll(w.body)
-	scroll.SetMinSize(fyne.NewSize(680, 400))
+	// The steps keep one width: long lines wrap or shorten instead of widening the dialog,
+	// which moved its buttons from step to step.
+	scroll := container.NewVScroll(container.New(&wizardWidth{w: wizardBodyWidth}, w.body))
+	scroll.SetMinSize(fyne.NewSize(wizardBodyWidth, 400))
+	w.scroll = scroll
 	head := container.NewVBox(container.NewBorder(nil, nil, w.title, nil, w.count), kit.NewRule(false))
 	foot := container.NewVBox(kit.NewRule(false), container.NewHBox(skip, layout.NewSpacer(), w.back, w.next))
 	content := container.NewBorder(head, foot, nil, nil, scroll)
@@ -140,6 +144,23 @@ func (w *setupWizard) go_(i int) {
 	}
 	w.step = max(i, 0)
 	w.render()
+	w.scroll.ScrollToTop() // a new step starts at its top, not where the last one was scrolled
+}
+
+// wizardBodyWidth is the width of the wizard's steps.
+const wizardBodyWidth = 680
+
+// wizardWidth lays its one object out at the width the wizard has, and asks no more than that:
+// the steps' long lines shorten or wrap rather than widen the dialog.
+type wizardWidth struct{ w float32 }
+
+func (l *wizardWidth) Layout(objs []fyne.CanvasObject, s fyne.Size) {
+	objs[0].Move(fyne.NewPos(0, 0))
+	objs[0].Resize(fyne.NewSize(s.Width, objs[0].MinSize().Height))
+}
+
+func (l *wizardWidth) MinSize(objs []fyne.CanvasObject) fyne.Size {
+	return fyne.NewSize(l.w, objs[0].MinSize().Height)
 }
 
 // finish records that setup was done (or skipped) and closes the wizard.
@@ -181,6 +202,14 @@ func (w *setupWizard) render() {
 	w.body.Refresh()
 }
 
+// wizardPath is a folder in the welcome step, shortened with an ellipsis when it is long.
+func wizardPath(p string) fyne.CanvasObject {
+	l := widget.NewLabel(p)
+	l.TextStyle = fyne.TextStyle{Monospace: true}
+	l.Truncation = fyne.TextTruncateEllipsis
+	return l
+}
+
 func para(text string, role kit.Role) fyne.CanvasObject {
 	return kit.NewParagraph(text, role)
 }
@@ -194,8 +223,8 @@ func (w *setupWizard) welcome() fyne.CanvasObject {
 	facts := container.New(layout.NewFormLayout(),
 		kit.NewText("PyxForge", kit.Label, kit.Tertiary), kit.NewText(buildinfo.Version, kit.Mono, kit.Secondary),
 		kit.NewText("System", kit.Label, kit.Tertiary), kit.NewText(runtime.GOOS+" "+runtime.GOARCH, kit.Mono, kit.Secondary),
-		kit.NewText("Settings", kit.Label, kit.Tertiary), kit.NewText(filepath.Join(settings, "PyxForge"), kit.Mono, kit.Secondary),
-		kit.NewText("Toolchains", kit.Label, kit.Tertiary), kit.NewText(toolsDir, kit.Mono, kit.Secondary),
+		kit.NewText("Settings", kit.Label, kit.Tertiary), wizardPath(filepath.Join(settings, "PyxForge")),
+		kit.NewText("Toolchains", kit.Label, kit.Tertiary), wizardPath(toolsDir),
 	)
 	return container.NewVBox(
 		para("PyxForge edits, builds, runs and debugs your code in one window. Its editor and terminal need nothing else; compilers, debuggers, QEMU and language servers each add a feature when they are installed.", kit.Primary),
@@ -246,12 +275,13 @@ func (w *setupWizard) tools() fyne.CanvasObject {
 		return container.NewVBox(para("Checking which tools are on this computer…", kit.Secondary), widget.NewProgressBarInfinite())
 	}
 	box := container.NewVBox(para("What "+w.profile.name+" uses, as PyxForge finds it now. A missing tool can be installed from here; Tools: Doctor… shows every tool and lets you point at one by hand.", kit.Secondary))
+	offered := map[string]bool{} // toolchains whose Install is already on the page
 	found := 0
 	for _, st := range w.wanted() {
 		if st.Found() {
 			found++
 		}
-		box.Add(w.toolRow(st))
+		box.Add(w.toolRow(st, offered))
 	}
 	head := kit.NewText(fmt.Sprintf("%d of %d found", found, len(w.wanted())), kit.Label, kit.Secondary)
 	again := kit.NewButton("Check Again", func() { w.s.checkTools(false) })
@@ -281,6 +311,7 @@ func (w *setupWizard) install() fyne.CanvasObject {
 		return container.NewVBox(para("Checking which tools are on this computer…", kit.Secondary), widget.NewProgressBarInfinite())
 	}
 	box := container.NewVBox()
+	offered := map[string]bool{} // toolchains whose Install is already on the page
 	cands := w.candidates()
 	m, merr := s.toolchainManager()
 	if len(cands) > 0 && merr == nil {
@@ -351,7 +382,7 @@ func (w *setupWizard) install() fyne.CanvasObject {
 		}
 		box.Add(para("These come from their own installers. Install runs the command shown in a terminal of its own, where you can answer its questions; the tools are checked again when it ends.", kit.Secondary))
 		for _, st := range rest {
-			box.Add(w.toolRow(st))
+			box.Add(w.toolRow(st, offered))
 		}
 	}
 	if len(box.Objects) == 0 {
@@ -363,7 +394,7 @@ func (w *setupWizard) install() fyne.CanvasObject {
 		box.Add(kit.NewText("For other work", kit.Label, kit.Secondary))
 		box.Add(para("Missing tools the other kinds of work use, that PyxForge can install for you.", kit.Tertiary))
 		for _, st := range more {
-			box.Add(w.toolRow(st))
+			box.Add(w.toolRow(st, offered))
 		}
 	}
 	again := kit.NewButton("Check Again", func() { s.checkTools(false) })

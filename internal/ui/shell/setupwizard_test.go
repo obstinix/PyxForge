@@ -19,6 +19,7 @@ import (
 	"fyne.io/fyne/v2/widget"
 	"github.com/obstinix/PyxForge/internal/managed"
 	"github.com/obstinix/PyxForge/internal/toolchain"
+	"github.com/obstinix/PyxForge/internal/ui/kit"
 )
 
 // findCheck finds a check box by its label under o.
@@ -184,5 +185,51 @@ func TestSetupWizardInstallsByCommand(t *testing.T) {
 	}
 	if !logged(s, "gopls (Go): install finished") {
 		t.Errorf("no word on how it went: %v", s.logLines)
+	}
+}
+
+// TestSetupWizardOffersAToolchainOnce: a toolchain that provides several missing tools has one
+// Install, on the first of them; the others say they come with it. A new step starts at its top,
+// and the steps keep one width.
+func TestSetupWizardOffersAToolchainOnce(t *testing.T) {
+	old := managed.Packages
+	t.Cleanup(func() { managed.Packages = old })
+	managed.Packages = []managed.Package{{ID: "tc", Name: "Test toolchain", Version: "1.0", GOOS: runtime.GOOS, GOARCH: runtime.GOARCH,
+		URL: "http://127.0.0.1:1/tc.zip", SHA256: "00", Size: 2_000_000, Bin: []string{"tc/bin"},
+		Provides: []string{"nasm", "gdb", "make"}, About: "x"}}
+	dir := t.TempDir()
+	m := &managed.Manager{Root: filepath.Join(dir, "tc"), Downloads: filepath.Join(dir, "dl"), LogFile: filepath.Join(dir, "log.txt")}
+	q := make(queue, 64)
+	s := NewWithOptions(test.NewTempApp(t), "", Options{Dispatch: q.post, Toolchains: m})
+	t.Cleanup(s.Shutdown)
+	tool := func(id string) toolchain.Tool {
+		return toolchain.Tools[slices.IndexFunc(toolchain.Tools, func(tl toolchain.Tool) bool { return tl.ID == id })]
+	}
+	s.tools = []toolchain.Status{{Tool: tool("nasm")}, {Tool: tool("gdb")}, {Tool: tool("make")}}
+	s.openSetupWizard()
+	w := s.setup
+	w.go_(2)
+	installs := 0
+	for _, o := range test.LaidOutObjects(w.body) {
+		if b, ok := o.(*kit.Button); ok && strings.HasPrefix(b.Text, "Install Test toolchain") {
+			installs++
+		}
+	}
+	page := strings.Join(texts(w.body), "\n")
+	if installs != 1 || strings.Count(page, "with Test toolchain, above") != 2 {
+		t.Errorf("%d Install buttons; page:\n%s", installs, page)
+	}
+	w.scroll.ScrollToBottom()
+	w.go_(1)
+	if w.scroll.Offset.Y != 0 {
+		t.Errorf("the next step opened scrolled to %v", w.scroll.Offset.Y)
+	}
+	widths := map[float32]bool{}
+	for i := range setupSteps {
+		w.go_(i)
+		widths[w.d.(*pyxDialog).float.MinSize().Width] = true
+	}
+	if len(widths) != 1 {
+		t.Errorf("the dialog's width changes from step to step: %v", widths)
 	}
 }
