@@ -5,11 +5,23 @@ git history up to `fd193a2`). Its editor and terminal are its own; early 3.0 bui
 Neovim, which was removed (D16, D17). Versions follow [Semantic Versioning](https://semver.org/);
 pre-releases are tagged `vX.Y.Z-rc.N`.
 
-## 3.1.0-rc.1 (2026-12-01)
+## 3.1.0-beta.1 (2026-12-01) — Beta
 
-The first release built from the native architecture: everything since 3.0.0-rc.2, including the
-never-tagged 3.0.0-rc.3 below. A release candidate: the programs are not code-signed yet (#33),
-so Windows SmartScreen warns on first run.
+The first Beta, and the first release built from the native architecture: everything since
+3.0.0-rc.2, including the never-tagged 3.0.0-rc.3 below. **A Beta, not a stable release**:
+expect rough edges, and report them. The programs are not code-signed yet (#33), so Windows
+SmartScreen warns on first run.
+
+### New in the Beta
+
+- **A new Welcome page**: what PyxForge is for, six actions as cards (Open Folder first), next
+  steps and recent projects with missing folders marked.
+- **Panels start collapsed**: a new workspace opens with the editor alone; a saved layout comes
+  back as it was.
+
+### Fixed in the Beta
+
+- A start-up crash when Fyne's settings folder changed while the main window was being built.
 
 ### New since the 3.1 identity work
 
@@ -99,7 +111,7 @@ so Windows SmartScreen warns on first run.
 - Two racy tests and a stale clean-Ubuntu check had kept CI red since `de4b45b`; paths spelled
   with Windows 8.3 short names now match their long spelling (Show Changes, Find References).
 
-## 3.0.0-rc.3 (never tagged; in 3.1.0-rc.1)
+## 3.0.0-rc.3 (never tagged; in 3.1.0-beta.1)
 
 Since 3.0.0-rc.2: the Windows x64 installer, the portable archive and the programs on their own,
 each with SHA-256 sums, signed build provenance and an SPDX SBOM, each installed and used in a
