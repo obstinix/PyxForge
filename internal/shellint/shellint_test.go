@@ -1,6 +1,7 @@
 package shellint
 
 import (
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -50,7 +51,7 @@ func waitFor(t *testing.T, s *term.Session, what string, cond func() bool) {
 	deadline := time.Now().Add(45 * time.Second)
 	for !cond() {
 		if time.Now().After(deadline) {
-			t.Fatalf("timed out waiting for %s; screen:\n%s", what, s.Screen.String())
+			t.Fatalf("timed out waiting for %s; screen:\n%s\n%s", what, s.Screen.String(), marksText(s))
 		}
 		select {
 		case <-s.Ended():
@@ -58,6 +59,21 @@ func waitFor(t *testing.T, s *term.Session, what string, cond func() bool) {
 		case <-time.After(50 * time.Millisecond):
 		}
 	}
+}
+
+// marksText is the shell's marks and the blocks made of them, for a failure's message: what a
+// block missing from the screen above was missing.
+func marksText(s *term.Session) string {
+	var b strings.Builder
+	b.WriteString("marks:\n")
+	for _, m := range s.Screen.Marks() {
+		fmt.Fprintf(&b, "  %d kind %d at %d:%d exit %d\n", m.Seq, m.Kind, m.At.Line, m.At.Col, m.Exit)
+	}
+	b.WriteString("blocks:\n")
+	for _, bl := range term.Blocks(s.Screen) {
+		fmt.Fprintf(&b, "  %q running %v exit %d output %v\n", bl.Command, bl.Running, bl.Exit, bl.Output)
+	}
+	return b.String()
 }
 
 func lastBlock(s *term.Session, cmd string) (term.Block, bool) {
