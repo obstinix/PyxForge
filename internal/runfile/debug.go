@@ -150,7 +150,10 @@ func ForDebug(file, out string, look func(string) (string, error), breaks Breakp
 		if err != nil {
 			return Plan{}, err
 		}
-		p.Run.Args = append([]string{"inspect"}, p.Run.Args...)
+		// --port=0: the program listens on a port the system picks, which node inspect reads
+		// back. The default, 9229, is often taken (another debugger, a Cloudflare dev server),
+		// and node inspect then gives up after 3 s.
+		p.Run.Args = append([]string{"inspect", "--port=0"}, p.Run.Args...)
 		// node inspect takes no breakpoints on its command line: they are typed at its first
 		// prompt, where it waits at the program's start, then it continues to them (#63). The
 		// script's own lines are sb(line); another file's, sb('name', line).

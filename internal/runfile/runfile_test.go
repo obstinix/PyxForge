@@ -262,7 +262,7 @@ func TestDebugPlans(t *testing.T) {
 		t.Errorf("Python: %+v, %v", p, err)
 	}
 	js := write(t, filepath.Join(root, "a.js"), "")
-	if p, err := ForDebug(js, out, all, nil); err != nil || p.Run.Tool != "node" || !slices.Equal(p.Run.Args, []string{"inspect", js}) {
+	if p, err := ForDebug(js, out, all, nil); err != nil || p.Run.Tool != "node" || !slices.Equal(p.Run.Args, []string{"inspect", "--port=0", js}) {
 		t.Errorf("JavaScript: %+v, %v", p, err)
 	}
 	gofile := write(t, filepath.Join(root, "a.go"), "")
