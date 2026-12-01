@@ -12,9 +12,10 @@ import (
 )
 
 // Documents shipped with PyxForge (D22): Help opens them from disk, so it works offline. The
-// Windows packages put them in a docs folder beside the program, the Linux ones in
-// /usr/share/doc/pyxforge (inside the AppImage too); a source checkout has them where the
-// repository keeps them.
+// Windows packages put them in a docs folder beside the program, the Linux package in
+// /usr/share/pyxforge/docs (inside the AppImage too; packages before 3.1 used
+// /usr/share/doc/pyxforge, which a system may leave out), the Linux portable archive beside the
+// program; a source checkout has them where the repository keeps them.
 
 // docPath finds a shipped document on disk, or "".
 func docPath(name string) string {
@@ -27,13 +28,17 @@ func docPath(name string) string {
 	var dirs []string
 	if exe, err := os.Executable(); err == nil {
 		dir := filepath.Dir(exe)
-		dirs = append(dirs, filepath.Join(dir, "docs"), filepath.Join(dir, "..", "share", "doc", "pyxforge"))
+		dirs = append(dirs, filepath.Join(dir, "docs"), filepath.Join(dir, "..", "share", "pyxforge", "docs"),
+			filepath.Join(dir, "..", "share", "doc", "pyxforge"))
+		if runtime.GOOS != "windows" {
+			dirs = append(dirs, dir) // the Linux portable archive: beside the program
+		}
 	}
 	if runtime.GOOS != "windows" {
 		if appdir := os.Getenv("APPDIR"); appdir != "" {
-			dirs = append(dirs, filepath.Join(appdir, "usr", "share", "doc", "pyxforge"))
+			dirs = append(dirs, filepath.Join(appdir, "usr", "share", "pyxforge", "docs"))
 		}
-		dirs = append(dirs, "/usr/share/doc/pyxforge")
+		dirs = append(dirs, "/usr/share/pyxforge/docs", "/usr/share/doc/pyxforge")
 	}
 	for _, d := range dirs {
 		if p := filepath.Join(d, name); fileExists(p) {
