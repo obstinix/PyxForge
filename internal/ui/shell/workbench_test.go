@@ -109,6 +109,8 @@ func TestPanelsMoveAndPersist(t *testing.T) {
 // moves there; let go over its own, it stays.
 func TestDragPanelToAnotherArea(t *testing.T) {
 	s, _ := newTestShell(t)
+	s.ToggleExplorer() // a panel drops onto an area that is shown; panels start collapsed
+	s.ToggleDock()
 	p := s.panels["log"]
 	s.dragPanel(p, s.areaCentre(areaBottom), true)
 	if p.where.id != areaBottom {
