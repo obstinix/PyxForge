@@ -31,6 +31,8 @@ SmartScreen warns on first run.
   in its block, so Copy Command and Re-run used `cmd /c exit3` for `cmd /c exit 3`.
 - Windows: on an older ConPTY that kept a console alive after its program had exited and been
   closed, the Terminal tab waited for the end forever; the output now ends 2 s after the program.
+- Debug Current File for JavaScript failed after 3 s whenever port 9229 was taken (another
+  debugger, a Cloudflare dev server); node inspect now listens on a port the system picks.
 
 ### New since the 3.1 identity work
 
