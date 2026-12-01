@@ -27,6 +27,8 @@ SmartScreen warns on first run.
 - Linux: the documents Help opens offline are installed in `/usr/share/pyxforge/docs`, which no
   system leaves out (a minimal Ubuntu leaves out `/usr/share/doc`); the portable archive's are
   found beside the program.
+- Terminal: a command typed past the edge of a long prompt and wrapped at a space lost that space
+  in its block, so Copy Command and Re-run used `cmd /c exit3` for `cmd /c exit 3`.
 
 ### New since the 3.1 identity work
 
