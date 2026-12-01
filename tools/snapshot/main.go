@@ -517,6 +517,22 @@ func main() {
 			}})
 	}
 
+	// The README's theme gallery (Beta): every theme in its own accent, the workbench as the
+	// README's first screenshot shows it, without the desktop picture.
+	for _, p := range theme.Palettes {
+		scenarios = append(scenarios, scenario{"theme-" + p.ID + "-1440",
+			theme.Selection{PaletteID: p.ID, AccentID: theme.ThemeAccent.ID}, wide,
+			func(s *shell.Shell, root string) {
+				openBoot(s, root)
+				s.Commands().Run("panel.outline")
+				s.ShowTerminalDemo(false)
+				for range 10 {
+					time.Sleep(20 * time.Millisecond)
+					drain()
+				}
+			}})
+	}
+
 	// The glass over a desktop picture (the owner's review, 2026-11-30), with a stand-in for the
 	// picture: a render never shows the machine's own wallpaper.
 	for _, p := range []theme.Palette{sk, ip, theme.CatppuccinMocha} {

@@ -1,5 +1,9 @@
 # Contributing to PyxForge
 
+Thank you for helping. Everyone taking part follows the [code of conduct](CODE_OF_CONDUCT.md);
+security problems are reported privately, as [`SECURITY.md`](SECURITY.md) explains, never in a
+public issue.
+
 ## Branches
 
 `main` is the only long-lived branch. The maintainer commits to it directly in small, verified
