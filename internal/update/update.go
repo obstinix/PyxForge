@@ -112,18 +112,32 @@ func Newest(releases []Release, cur Current) (Release, bool, error) {
 // Installer is the file of r to install on this system: the Windows installer, or the Debian
 // package on Linux; ok is false when the release has none.
 func Installer(r Release) (Asset, bool) {
-	var want string
-	switch runtime.GOOS {
+	return installerFor(runtime.GOOS, r)
+}
+
+// installerFor is Installer for the system goos. A Windows release names its installer
+// PyxForge-Setup-<version>.exe or, from the 3.1 Beta, after its channel:
+// PyxForge-Beta-Windows-x64.exe (the release's own version is the one that counts).
+func installerFor(goos string, r Release) (Asset, bool) {
+	var match func(name string) bool
+	switch goos {
 	case "windows":
-		want = "PyxForge-Setup-" + r.Version()
+		match = func(n string) bool { return strings.HasPrefix(n, "PyxForge-Setup-"+r.Version()) }
 	case "linux":
-		want = "PyxForge-" + r.Version() + "-linux-x64.deb"
+		match = func(n string) bool { return strings.HasPrefix(n, "PyxForge-"+r.Version()+"-linux-x64.deb") }
 	default:
 		return Asset{}, false
 	}
 	for _, a := range r.Assets {
-		if strings.HasPrefix(a.Name, want) {
+		if match(a.Name) {
 			return a, true
+		}
+	}
+	if goos == "windows" {
+		for _, a := range r.Assets {
+			if strings.HasPrefix(a.Name, "PyxForge-") && strings.HasSuffix(a.Name, "-Windows-x64.exe") {
+				return a, true
+			}
 		}
 	}
 	return Asset{}, false

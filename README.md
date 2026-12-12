@@ -181,33 +181,36 @@ desktop between light and dark. Every text and accent colour is checked for cont
 
 ## Installing
 
-Download from the [Releases page](https://github.com/obstinix/PyxForge/releases). Each release
-lists `SHA256SUMS.txt`; check a download before running it:
-
-```powershell
-Get-FileHash .\PyxForge-Setup-3.1.0-beta.1.exe -Algorithm SHA256
-```
+**[Download the PyxForge Beta](https://github.com/obstinix/PyxForge/releases/download/v3.1.0-beta.1/PyxForge-Beta-Windows-x64.exe)**
+(3.1.0 Beta 1, Windows 10 or 11, 64-bit), or pick a file on the
+[release page](https://github.com/obstinix/PyxForge/releases).
 
 ### Windows (x64)
 
 | Download | What it is |
 |---|---|
-| `PyxForge-Setup-<version>.exe` | **The installer.** Installs for your user only, needs no administrator rights, adds PyxForge to the Start menu and Settings › Apps for uninstalling. |
-| `PyxForge-Portable-<version>.zip` | **No installation.** Unzip anywhere and run `PyxForge.exe`; delete the folder to remove it. |
-| `PyxForge-<version>.exe` | The program on its own, for people who keep their own Git. |
-| `pyxforge-<version>.com` | The same program as a console app, for `pyxforge build`, `run`, `doctor` in a terminal. |
+| `PyxForge-Beta-Windows-x64.exe` | **The installer.** Installs for your user only, needs no administrator rights, adds PyxForge to the Start menu and Settings › Apps for uninstalling. |
+| `PyxForge-Beta-Windows-x64-Portable.zip` | **No installation.** Unzip anywhere and run `PyxForge.exe`; delete the folder to remove it. |
+| `PyxForge-Beta-Windows-x64.spdx.json` | The software bill of materials: what the installer and the archive contain and what built them. |
+| `SHA256SUMS.txt` | The SHA-256 of each file. |
+
+1. Check the download against `SHA256SUMS.txt`:
+   ```powershell
+   Get-FileHash .\PyxForge-Beta-Windows-x64.exe -Algorithm SHA256
+   ```
+2. Run it. The programs are not code-signed yet, so Windows may show *Windows protected your
+   PC*: choose **More info › Run anyway** once the SHA-256 has matched.
+3. Start PyxForge from the Start menu. The setup wizard offers the compilers and tools for what
+   you build; skip it and everything else still works.
 
 The installer and the archive include Git (MinGit) and everything PyxForge needs to start; no
 runtime or DLL has to be installed first. Compilers, QEMU, GDB and language servers are found on
-your computer, or installed by the setup wizard.
-
-**SmartScreen.** The programs are not code-signed yet, so Windows may show *Windows protected your
-PC* the first time. Choose **More info › Run anyway** after checking the download's SHA-256 against
-`SHA256SUMS.txt`. Every release also carries signed build provenance:
-`gh attestation verify PyxForge-Setup-<version>.exe --repo obstinix/PyxForge`.
+your computer, or installed by the setup wizard. Every file also carries signed build
+provenance: `gh attestation verify PyxForge-Beta-Windows-x64.exe --repo obstinix/PyxForge`.
 
 **Upgrading** from an earlier build: run the new installer; your settings, projects and installed
-toolchains are kept. A portable copy is replaced by unzipping the new one.
+toolchains are kept. A portable copy is replaced by unzipping the new one. **Uninstalling:**
+Settings › Apps › PyxForge › Uninstall; your projects are never touched.
 
 ### Linux (x64)
 

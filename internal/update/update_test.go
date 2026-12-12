@@ -137,3 +137,30 @@ func TestCheckAndDownload(t *testing.T) {
 	}
 
 }
+
+// TestInstallerNames: a Windows release's installer is found by its versioned name or, from the
+// 3.1 Beta, by its channel name; the portable archive and the SBOM are never taken for it.
+func TestInstallerNames(t *testing.T) {
+	beta := Release{Tag: "v3.1.0-beta.2", Assets: []Asset{
+		{Name: "PyxForge-Beta-Windows-x64-Portable.zip"},
+		{Name: "PyxForge-Beta-Windows-x64.spdx.json"},
+		{Name: "PyxForge-Beta-Windows-x64.exe"},
+		{Name: "SHA256SUMS.txt"},
+	}}
+	if a, ok := installerFor("windows", beta); !ok || a.Name != "PyxForge-Beta-Windows-x64.exe" {
+		t.Errorf("Beta release: %q %v", a.Name, ok)
+	}
+	old := Release{Tag: "v3.0.0-rc.2", Assets: []Asset{
+		{Name: "PyxForge-3.0.0-rc.2.exe"},
+		{Name: "PyxForge-Setup-3.0.0-rc.2.exe"},
+	}}
+	if a, ok := installerFor("windows", old); !ok || a.Name != "PyxForge-Setup-3.0.0-rc.2.exe" {
+		t.Errorf("versioned release: %q %v", a.Name, ok)
+	}
+	if a, ok := installerFor("windows", Release{Tag: "v3.1.0", Assets: []Asset{{Name: "PyxForge-Portable-3.1.0.zip"}}}); ok {
+		t.Errorf("a release without an installer gave %q", a.Name)
+	}
+	if _, ok := installerFor("linux", beta); ok {
+		t.Error("a Windows installer was offered on Linux")
+	}
+}
