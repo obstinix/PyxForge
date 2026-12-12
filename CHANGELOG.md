@@ -3,9 +3,9 @@
 PyxForge 3 is a native rewrite in Go and Fyne of the 2.x desktop app and VS Code extension (in
 git history up to `fd193a2`). Its editor and terminal are its own; early 3.0 builds embedded
 Neovim, which was removed (D16, D17). Versions follow [Semantic Versioning](https://semver.org/);
-pre-releases are tagged `vX.Y.Z-rc.N`.
+pre-releases are tagged `vX.Y.Z-beta.N` (earlier, `vX.Y.Z-rc.N`).
 
-## 3.1.0-beta.1 (2026-12-01) — Beta
+## 3.1.0-beta.1 (2026-12-12) — Beta
 
 The first Beta, and the first release built from the native architecture: everything since
 3.0.0-rc.2, including the never-tagged 3.0.0-rc.3 below. **A Beta, not a stable release**:
@@ -18,6 +18,9 @@ SmartScreen warns on first run.
   steps and recent projects with missing folders marked.
 - **Panels start collapsed**: a new workspace opens with the editor alone; a saved layout comes
   back as it was.
+- **Release files named for the channel**: the installer is `PyxForge-Beta-Windows-x64.exe`, with
+  `PyxForge-Beta-Windows-x64-Portable.zip`, the SBOM and `SHA256SUMS.txt`; Check for Updates
+  finds an installer by either name.
 
 ### Fixed in the Beta
 

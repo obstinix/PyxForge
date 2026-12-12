@@ -218,7 +218,7 @@ jobs:
       # workflow artifact for testing; nothing is published.
       - name: Release build
         shell: bash
-        run: .github/scripts/run-annotated.sh "release build" go run ./tools/release -version "3.0.0-dev+${GITHUB_SHA::7}" -out dist
+        run: .github/scripts/run-annotated.sh "release build" go run ./tools/release -version "3.1.0-dev+${GITHUB_SHA::7}" -out dist
 
       # The Debian package, portable archive and AppImage of that program: the package installed
       # with apt and run as a user would, then removed; the archive and the AppImage run.
@@ -227,8 +227,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          v="3.0.0-dev.${GITHUB_RUN_NUMBER}"
-          go run ./tools/linuxpkg -version "$v" -binary "dist/pyxforge-3.0.0-dev+${GITHUB_SHA::7}-linux-amd64" -out dist/linux -appimage
+          v="3.1.0-dev.${GITHUB_RUN_NUMBER}"
+          go run ./tools/linuxpkg -version "$v" -binary "dist/pyxforge-3.1.0-dev+${GITHUB_SHA::7}-linux-amd64" -out dist/linux -appimage
           deb="dist/linux/PyxForge-$v-linux-x64.deb"
           dpkg-deb --info "$deb"
           sudo apt-get install -y --no-install-recommends "./$deb"  # a local file

@@ -1,31 +1,31 @@
 # Installing PyxForge
 
-PyxForge 3.0 is one program that is both the desktop app and a command-line tool. It drives
+PyxForge is one program that is both the desktop app and a command-line tool. It drives
 tools you install yourself: an assembler and compiler for building, QEMU for running, GDB for
 debugging, Git for version control. Once they are installed, nothing needs the network;
 PyxForge never downloads or installs programs on its own.
 
 ## Windows: the installer
 
-Download `PyxForge-Setup-<version>.exe` from the
+Download `PyxForge-Beta-Windows-x64.exe` from the
 [releases page](https://github.com/obstinix/PyxForge/releases) and check it against
 `SHA256SUMS.txt` from the same release:
 
 ```powershell
-Get-FileHash .\PyxForge-Setup-3.0.0.exe -Algorithm SHA256
+Get-FileHash .\PyxForge-Beta-Windows-x64.exe -Algorithm SHA256
 ```
 
-A release that lists `PyxForge-<version>.spdx.json` among its files (earlier ones don't) also
-carries signed build provenance. With the [GitHub CLI](https://cli.github.com/),
+(Releases before the 3.1 Beta named it `PyxForge-Setup-<version>.exe`.) Every release from the
+Beta carries signed build provenance. With the [GitHub CLI](https://cli.github.com/),
 
 ```powershell
-gh attestation verify .\PyxForge-Setup-3.0.0.exe --repo obstinix/PyxForge
+gh attestation verify .\PyxForge-Beta-Windows-x64.exe --repo obstinix/PyxForge
 ```
 
 checks that the file was built by this repository's release workflow from the tagged commit.
-`PyxForge-<version>.spdx.json` (an SPDX 2.3 SBOM, attested to the same files) lists what the
-installer and the archive contain (PyxForge, its Go modules and the bundled Git) and
-what built them, including the C compiler's version.
+`PyxForge-Beta-Windows-x64.spdx.json` (an SPDX 2.3 SBOM, attested to the same files) lists what
+the installer and the archive contain (PyxForge, its Go modules and the bundled Git) and what
+built them, including the C compiler's version.
 
 Run it. It installs for your account only, without administrator rights, into
 `%LOCALAPPDATA%\Programs\PyxForge` (choose "all users" on the first page to install into
@@ -83,7 +83,7 @@ defaults to No). Projects are never removed.
 
 ### Portable archive
 
-`PyxForge-Portable-<version>.zip` holds the same files plus `examples\boot-sector` and
+`PyxForge-Beta-Windows-x64-Portable.zip` holds the same files plus `examples\boot-sector` and
 `PORTABLE.txt`, a one-page guide. Unzip it anywhere and run `PyxForge.exe`; there is nothing to
 install or uninstall. Settings still go to
 your profile (the folders under [Where PyxForge keeps things](#where-pyxforge-keeps-things)), so
@@ -198,7 +198,9 @@ go run ./tools/winpkg -version 3.0.0
 ```
 
 writes `dist\windows\PyxForge-Setup-3.0.0.exe`, `PyxForge-Portable-3.0.0.zip`, the SBOM
-`PyxForge-3.0.0.spdx.json`, `SHA256SUMS.txt` and the staged folder `PyxForge-3.0.0`. It:
+`PyxForge-3.0.0.spdx.json`, `SHA256SUMS.txt` and the staged folder `PyxForge-3.0.0` (a GitHub
+Release carries the installer, the archive and the SBOM under its channel's name, such as
+`PyxForge-Beta-Windows-x64.exe`: `.github/scripts/release-assets.sh`). It:
 
 - builds `PyxForge.exe` (no console) and `pyxforge.com`, each twice, and stops unless both
   builds are byte-identical;

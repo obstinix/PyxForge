@@ -5,7 +5,7 @@
 # it doesn't (with how to get it), uninstalls it, then checks the portable archive and the
 # programs on their own.
 #
-#   powershell -File clean-machine.ps1 -Version 3.0.0-rc.3 [-Files C:\files]
+#   powershell -File clean-machine.ps1 -Version 3.1.0-beta.1 [-Files C:\files]
 #
 # Server Core has no desktop, so the window itself isn't opened here: pyxforge.com, the console
 # build of the same program, is.
