@@ -58,7 +58,8 @@ jobs:
           # on 848e4f4 and failed the job before any test ran.
           curl -fsSL --retry 5 --retry-all-errors -o "$RUNNER_TEMP/nasm.zip" https://www.nasm.us/pub/nasm/releasebuilds/2.16.03/win64/nasm-2.16.03-win64.zip
           echo "3ee4782247bcb874378d02f7eab4e294a84d3d15f3f6ee2de2f47a46aa7226e6  $RUNNER_TEMP/nasm.zip" | sha256sum -c -
-          unzip -q "$RUNNER_TEMP/nasm.zip" -d "$RUNNER_TEMP/nasm"
+          # Windows PowerShell's Expand-Archive: the runner image no longer has unzip.
+          powershell.exe -NoProfile -Command "Expand-Archive -LiteralPath '$RUNNER_TEMP\\nasm.zip' -DestinationPath '$RUNNER_TEMP\\nasm'"
           echo "$RUNNER_TEMP/nasm/nasm-2.16.03" >> "$GITHUB_PATH"
           "$RUNNER_TEMP/nasm/nasm-2.16.03/nasm.exe" -v
 
