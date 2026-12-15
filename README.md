@@ -369,7 +369,7 @@ Why it is built this way, decision by decision, is in
 
 ## Building from source
 
-You need **Go 1.27.4 or newer** and a **C compiler** for cgo.
+You need **Go 1.27.5 or newer** and a **C compiler** for cgo.
 
 **Windows (PowerShell)**, with MinGW-w64 GCC or LLVM-MinGW on `PATH`:
 

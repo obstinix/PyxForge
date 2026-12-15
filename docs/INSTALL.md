@@ -170,7 +170,7 @@ The clipboard goes through the window system (Fyne), so no xclip, xsel or wl-cop
 
 ## Build from source
 
-Requirements: Go 1.27.4 or newer (an older Go 1.21+ downloads it by itself) and a C compiler for cgo (Fyne draws with OpenGL).
+Requirements: Go 1.27.5 or newer (an older Go 1.21+ downloads it by itself) and a C compiler for cgo (Fyne draws with OpenGL).
 
 On Linux, also install Fyne's build dependencies:
 
