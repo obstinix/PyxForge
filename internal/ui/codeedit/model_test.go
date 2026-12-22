@@ -159,19 +159,14 @@ func TestBracketsAndFolds(t *testing.T) {
 
 func TestFindReplace(t *testing.T) {
 	m := model("one Two one\nthree one")
-	r, ok := m.Find("one", Pos{Line: 0, Col: 1}, true, false)
-	if !ok || r.Start != (Pos{Line: 0, Col: 8}) {
+	exact := textbuf.FindOptions{MatchCase: true}
+	if r := m.Buf.Search("one", exact); len(r) != 3 || r[1].Start != (Pos{Line: 0, Col: 8}) || r[2].Start != (Pos{Line: 1, Col: 6}) {
 		t.Errorf("find: %v", r)
 	}
-	r, _ = m.Find("one", Pos{Line: 1, Col: 6}, true, false) // wraps
-	if r.Start != (Pos{Line: 1, Col: 6}) {
-		t.Errorf("find at the cursor: %v", r)
-	}
-	r, _ = m.Find("two", Pos{}, false, false)
-	if r.Start != (Pos{Line: 0, Col: 4}) {
+	if r := m.Buf.Search("two", textbuf.FindOptions{}); len(r) != 1 || r[0].Start != (Pos{Line: 0, Col: 4}) {
 		t.Errorf("case-insensitive find: %v", r)
 	}
-	if n := m.ReplaceAll("one", "one!", true); n != 3 || m.Buf.Text() != "one! Two one!\nthree one!" {
+	if n := m.Buf.ReplaceAll("one", "one!", exact); n != 3 || m.Buf.Text() != "one! Two one!\nthree one!" {
 		t.Errorf("replace all: %d %q", n, m.Buf.Text())
 	}
 	m.Undo()

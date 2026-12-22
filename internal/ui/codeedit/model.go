@@ -40,7 +40,25 @@ type Model struct {
 func NewModel(buf *textbuf.Buffer) *Model {
 	m := &Model{Buf: buf, goal: -1, TabWidth: 4, folds: map[int]int{}}
 	m.Indent = guessIndent(buf)
+	buf.Watch(m.shiftFolds)
 	return m
+}
+
+// shiftFolds keeps folds on their lines when lines are added or removed above them. A fold that
+// loses its first or last line opens.
+func (m *Model) shiftFolds(c textbuf.Change) {
+	if len(m.folds) == 0 {
+		return
+	}
+	folds := make(map[int]int, len(m.folds))
+	for start, end := range m.folds {
+		s, ok1 := c.Line(start)
+		e, ok2 := c.Line(end)
+		if ok1 && ok2 {
+			folds[s] = e
+		}
+	}
+	m.folds = folds
 }
 
 // guessIndent picks a tab when lines start with tabs more often than with spaces, else the
@@ -131,6 +149,9 @@ func isCloser(r rune) bool { return r == ')' || r == ']' || r == '}' }
 // front of the same closer steps over it, and a selection typed over with a bracket or quote
 // is wrapped instead.
 func (m *Model) Type(r rune) {
+	if m.Buf.ReadOnly {
+		return
+	}
 	line := m.Buf.Line(m.Cur.Line)
 	next := rune(0)
 	if m.Cur.Col < len(line) {
@@ -176,6 +197,9 @@ func isWord(r rune) bool { return r == '_' || unicode.IsLetter(r) || unicode.IsD
 
 // Paste inserts text in place of the selection, as one undo step.
 func (m *Model) Paste(text string) {
+	if m.Buf.ReadOnly {
+		return
+	}
 	m.Buf.Seal()
 	m.replace(text)
 	m.Buf.Seal()
@@ -192,8 +216,11 @@ func leading(line []rune) string {
 // Newline breaks the line, keeping its indentation, one level deeper after an opening
 // bracket or a colon; between a bracket pair the closer goes to a line of its own.
 func (m *Model) Newline() {
-	line := m.Buf.Line(m.Cur.Line)
+	if m.Buf.ReadOnly {
+		return
+	}
 	sel := m.Selection()
+	line := m.Buf.Line(sel.Start.Line)
 	ind := leading(line)
 	if sel.Start.Col < len(ind) {
 		ind = ind[:sel.Start.Col]
@@ -225,6 +252,9 @@ func (m *Model) Newline() {
 // pair it deletes both halves, and in leading spaces it deletes back to the previous indent
 // stop.
 func (m *Model) Backspace() {
+	if m.Buf.ReadOnly {
+		return
+	}
 	if m.HasSelection() {
 		m.replace("")
 		return
@@ -262,6 +292,9 @@ func (m *Model) SetCursorKeep(p Pos) {
 
 // Delete deletes the selection or the character after the cursor.
 func (m *Model) Delete() {
+	if m.Buf.ReadOnly {
+		return
+	}
 	if m.HasSelection() {
 		m.replace("")
 		return
@@ -291,6 +324,9 @@ func (m *Model) lines() (first, last int) {
 
 // Tab indents: with a selection over lines, each line; otherwise it inserts the indent unit.
 func (m *Model) Tab() {
+	if m.Buf.ReadOnly {
+		return
+	}
 	if !m.HasSelection() || m.Selection().Start.Line == m.Selection().End.Line {
 		if m.Indent == "\t" {
 			m.replace("\t")
@@ -315,6 +351,9 @@ func (m *Model) Tab() {
 
 // Outdent removes one level of indentation from each line the selection touches.
 func (m *Model) Outdent() {
+	if m.Buf.ReadOnly {
+		return
+	}
 	first, last := m.lines()
 	m.Buf.Seal()
 	for l := first; l <= last; l++ {
@@ -339,7 +378,7 @@ func (m *Model) Outdent() {
 // ToggleComment comments out the lines the selection touches, or uncomments them when every
 // non-blank one already starts with the comment marker.
 func (m *Model) ToggleComment() {
-	if m.LineComment == "" {
+	if m.LineComment == "" || m.Buf.ReadOnly {
 		return
 	}
 	first, last := m.lines()
@@ -767,76 +806,4 @@ func (m *Model) VisibleLines(from, n int) []int {
 		l = nl
 	}
 	return out
-}
-
-// Find returns the next match of query from p (wrapping around), or false.
-func (m *Model) Find(query string, from Pos, caseSensitive, backward bool) (Range, bool) {
-	if query == "" {
-		return Range{}, false
-	}
-	q := []rune(query)
-	if !caseSensitive {
-		q = []rune(strings.ToLower(query))
-	}
-	n := m.Buf.LineCount()
-	matchAt := func(l int) []int {
-		line := m.Buf.Line(l)
-		if !caseSensitive {
-			line = []rune(strings.ToLower(string(line)))
-		}
-		var hits []int
-		for i := 0; i+len(q) <= len(line); i++ {
-			if string(line[i:i+len(q)]) == string(q) {
-				hits = append(hits, i)
-			}
-		}
-		return hits
-	}
-	if strings.Contains(query, "\n") {
-		return Range{}, false
-	}
-	for k := 0; k <= n; k++ {
-		var l int
-		if backward {
-			l = ((from.Line-k)%n + n) % n
-		} else {
-			l = (from.Line + k) % n
-		}
-		hits := matchAt(l)
-		if backward {
-			for i := len(hits) - 1; i >= 0; i-- {
-				if k > 0 || hits[i] < from.Col {
-					return Range{Start: Pos{Line: l, Col: hits[i]}, End: Pos{Line: l, Col: hits[i] + len(q)}}, true
-				}
-			}
-		} else {
-			for _, h := range hits {
-				if k > 0 || h >= from.Col {
-					return Range{Start: Pos{Line: l, Col: h}, End: Pos{Line: l, Col: h + len(q)}}, true
-				}
-			}
-		}
-	}
-	return Range{}, false
-}
-
-// ReplaceAll replaces every match of query and reports how many there were, as one undo step.
-func (m *Model) ReplaceAll(query, with string, caseSensitive bool) int {
-	if query == "" {
-		return 0
-	}
-	n := 0
-	m.Buf.Seal()
-	p := Pos{}
-	for {
-		r, ok := m.Find(query, p, caseSensitive, false)
-		if !ok || r.Start.Less(p) {
-			break
-		}
-		p = m.Buf.Replace(r, with)
-		n++
-	}
-	m.Buf.Seal()
-	m.Fix()
-	return n
 }
