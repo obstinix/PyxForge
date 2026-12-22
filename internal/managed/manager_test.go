@@ -11,6 +11,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -291,5 +292,13 @@ func TestManifest(t *testing.T) {
 	}
 	if got := forPlatform("windows", "amd64"); len(got) == 0 {
 		t.Error("nothing for Windows x64")
+	}
+	// QEMU's publisher removes older builds from the top folder and keeps them in the year's: the
+	// 2026-08-11 installer was gone from the top folder by 2026-12-15, and Install QEMU with it.
+	yearly := regexp.MustCompile(`/w64/20\d\d/qemu-w64-setup-\d{8}\.exe$`)
+	for _, p := range Packages {
+		if p.ID == "qemu" && !yearly.MatchString(p.URL) {
+			t.Errorf("QEMU's address %q is not in the publisher's permanent yearly folder", p.URL)
+		}
 	}
 }

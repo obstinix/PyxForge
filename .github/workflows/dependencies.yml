@@ -4,7 +4,8 @@ name: Dependencies
 # and when run by hand, it checks the Go modules and the Go standard library for known
 # vulnerabilities that PyxForge's code reaches (govulncheck, failing the run when there is one)
 # and lists every Go module and pinned action with a newer release in the run's summary
-# (tools/depreport). Updates are applied, tested and committed by a maintainer. Every push runs
+# (tools/depreport), and it checks that every toolchain PyxForge installs for a user can still be
+# downloaded. Updates are applied, tested and committed by a maintainer. Every push runs
 # govulncheck too (ci.yml); this run catches vulnerabilities published since the last push.
 
 on:
@@ -35,6 +36,13 @@ jobs:
 
       - name: Known vulnerabilities
         run: go run golang.org/x/vuln/cmd/govulncheck@v1.9.0 ./...
+
+      # What Install downloads for a user must still be there: QEMU's publisher moved the pinned
+      # build, and Install QEMU failed until a CI run happened to use it.
+      - name: Managed toolchain downloads
+        if: always()
+        shell: bash
+        run: go run ./tools/depreport -links | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Available updates
         if: always()
