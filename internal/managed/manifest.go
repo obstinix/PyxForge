@@ -81,11 +81,11 @@ var Packages = []Package{
 		Source:   "https://github.com/adoptium/temurin25-binaries/releases/tag/jdk-25.0.5%2B8",
 	},
 	{
-		ID: "go", Name: "Go", Version: "1.27.4",
+		ID: "go", Name: "Go", Version: "1.27.5",
 		GOOS: "windows", GOARCH: "amd64",
-		URL:      "https://go.dev/dl/go1.27.4.windows-amd64.zip",
-		SHA256:   "178ab98950ac69ab25069307dc6ade79f3816e414cce95b4da166a115cde1e7e",
-		Size:     79077744,
+		URL:      "https://go.dev/dl/go1.27.5.windows-amd64.zip",
+		SHA256:   "d32fac0b088b92c35df5c230fd5e8a71f3b68c5196c5c53dd349cbcb989e1847",
+		Size:     79174232,
 		Bin:      []string{"go/bin"},
 		Requires: []string{"go/bin/go.exe", "go/bin/gofmt.exe"},
 		Provides: []string{"go"},
@@ -96,7 +96,9 @@ var Packages = []Package{
 	{
 		ID: "qemu", Name: "QEMU for Windows", Version: "2026-08-11 build",
 		GOOS: "windows", GOARCH: "amd64",
-		URL:         "https://qemu.weilnetz.de/w64/qemu-w64-setup-20260811.exe",
+		// The year's folder keeps every build; the one above it only the newest, so an address
+		// there stops working within months.
+		URL:         "https://qemu.weilnetz.de/w64/2026/qemu-w64-setup-20260811.exe",
 		SHA256:      "f98a8aeb5f7faea9765b6dee28316c266cd179d80354a2fed8e50176f9a2e59f", // upstream SHA-512 5bcf9eed…16bf543 checked when pinned
 		Size:        206615928,
 		Installer:   []string{"/S"},

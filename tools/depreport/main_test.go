@@ -8,6 +8,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/obstinix/PyxForge/internal/managed"
 )
 
 const goList = `{"Path": "github.com/obstinix/PyxForge", "Main": true}
@@ -105,5 +107,30 @@ func TestNewer(t *testing.T) {
 		if got := newer(c.a, c.b); got != c.want {
 			t.Errorf("newer(%s, %s) = %v", c.a, c.b, got)
 		}
+	}
+}
+
+// TestCheckLinks: a download that is gone, or no longer the pinned size, is reported; one that is
+// there is not.
+func TestCheckLinks(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/gone.exe" {
+			http.NotFound(w, r)
+			return
+		}
+		w.Header().Set("Content-Length", "10")
+	}))
+	defer srv.Close()
+	pkgs := []managed.Package{
+		{Name: "Here", URL: srv.URL + "/here.zip", Size: 10},
+		{Name: "Gone", URL: srv.URL + "/gone.exe", Size: 10},
+		{Name: "Changed", URL: srv.URL + "/changed.zip", Size: 11},
+	}
+	var out strings.Builder
+	if n := checkLinks(&out, pkgs, srv.Client()); n != 2 {
+		t.Errorf("%d reported, want 2:\n%s", n, out.String())
+	}
+	if !strings.Contains(out.String(), "| Here |  | available |") || !strings.Contains(out.String(), "404 Not Found") {
+		t.Errorf("report:\n%s", out.String())
 	}
 }

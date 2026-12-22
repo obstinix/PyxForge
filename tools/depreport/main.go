@@ -4,17 +4,20 @@
 // no pull request; updates are applied, tested and committed by a maintainer.
 //
 //	go run ./tools/depreport
+//	go run ./tools/depreport -links   check that every pinned toolchain download still exists
 //
 // Modules come from `go list -m -u -json all`; action pins from .github/workflows/*.yml,
 // compared with the latest release on GitHub (GH_TOKEN or GITHUB_TOKEN, when set, raises the
 // API's rate limit). It exits 0 whatever it finds; known vulnerabilities fail govulncheck, a
-// step of their own.
+// step of their own. With -links it asks for each download the managed toolchains pin
+// (internal/managed) and exits 1 if one is gone, before a user finds out.
 package main
 
 import (
 	"bufio"
 	"encoding/json"
 	"errors"
+	"flag"
 	"fmt"
 	"io"
 	"net/http"
@@ -26,6 +29,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/obstinix/PyxForge/internal/managed"
 )
 
 // module is one entry of `go list -m -u -json all`.
@@ -45,6 +50,15 @@ type pin struct {
 }
 
 func main() {
+	links := flag.Bool("links", false, "check that every pinned toolchain download still exists")
+	flag.Parse()
+	if *links {
+		if n := checkLinks(os.Stdout, managed.Packages, &http.Client{Timeout: 30 * time.Second}); n > 0 {
+			fmt.Printf("::error title=Toolchain downloads::%d pinned downloads are gone; see the job summary\n", n)
+			os.Exit(1)
+		}
+		return
+	}
 	mods, err := listModules()
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "depreport:", err)
@@ -61,6 +75,36 @@ func main() {
 	if os.Getenv("GITHUB_ACTIONS") == "true" && n > 0 {
 		fmt.Printf("::notice title=Dependency updates::%d updates are available; see the job summary\n", n)
 	}
+}
+
+// checkLinks asks for each package's pinned download without fetching it, writes a Markdown table
+// and returns how many are gone or no longer the pinned size.
+func checkLinks(w io.Writer, pkgs []managed.Package, client *http.Client) int {
+	bad := 0
+	fmt.Fprintln(w, "### Managed toolchain downloads")
+	fmt.Fprintln(w)
+	fmt.Fprintln(w, "| Package | Version | Download |")
+	fmt.Fprintln(w, "|---|---|---|")
+	for _, p := range pkgs {
+		state := "available"
+		resp, err := client.Head(p.URL)
+		switch {
+		case err != nil:
+			state = "**could not check** (" + err.Error() + ")"
+		case resp.StatusCode != http.StatusOK:
+			state = "**" + resp.Status + "** " + p.URL
+		case resp.ContentLength >= 0 && resp.ContentLength != p.Size:
+			state = fmt.Sprintf("**%d bytes, not the pinned %d** %s", resp.ContentLength, p.Size, p.URL)
+		}
+		if err == nil {
+			resp.Body.Close()
+		}
+		if state != "available" {
+			bad++
+		}
+		fmt.Fprintf(w, "| %s | %s | %s |\n", p.Name, p.Version, state)
+	}
+	return bad
 }
 
 func firstEnv(names ...string) string {
