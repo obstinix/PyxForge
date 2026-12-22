@@ -8,8 +8,10 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"unicode/utf16"
 	"unicode/utf8"
@@ -42,12 +44,37 @@ type Change struct {
 	Text  string
 }
 
+// Line is where line l of the text before the change is after it, or false when the change
+// removed it. Breakpoints, bookmarks, folds and problems follow their lines with it.
+func (c Change) Line(l int) (int, bool) {
+	s, e := c.Range.Start, c.Range.End
+	added := strings.Count(c.Text, "\n")
+	delta := added - (e.Line - s.Line)
+	switch {
+	case l < s.Line:
+		return l, true
+	case l > e.Line:
+		return l + delta, true
+	case s.Line == e.Line:
+		if s.Col == 0 && e.Col == 0 {
+			return l + added, true // lines put in before it
+		}
+		return l, true
+	case l == e.Line && (s.Col == 0 || delta == 0): // what is left of the last line, after the rest went
+		return s.Line + added, true
+	case l == s.Line && (s.Col > 0 || added > 0), delta == 0:
+		return l, true
+	}
+	return 0, false
+}
+
 // edit is one change as undo needs it.
 type edit struct {
 	at       Pos
 	removed  string
 	inserted string
 	group    int
+	ends     []bool // in a file of mixed line endings, those of the removed text (true: CRLF)
 }
 
 // Buffer is the text of one document. It is not safe for use from several goroutines.
@@ -56,9 +83,12 @@ type edit struct {
 // the data read from disk, so a file costs its size plus a slice header per line, not four bytes
 // a character as runes did; an edited line gets its own bytes. Columns still count runes.
 type Buffer struct {
-	lines   [][]byte // UTF-8 text, or one byte a character in a Latin-1 (binary) buffer
-	latin1  bool
-	crlf    bool // the file used CRLF line endings
+	lines  [][]byte // UTF-8 text, or one byte a character in a Latin-1 (binary) buffer
+	latin1 bool
+	crlf   bool // new lines end in CRLF: all of the file's did, or most of a mixed file's
+	// ends is each line's own ending (true: CRLF) in a file that mixes the two, and nil in every
+	// other: an edit to one line must not rewrite the rest of the file.
+	ends    []bool
 	bom     bool // the file started with a UTF-8 byte-order mark
 	enc     encoding
 	undo    []edit
@@ -69,6 +99,7 @@ type Buffer struct {
 
 	// OnChange, when set, is called after every edit, undo and redo included.
 	OnChange func(Change)
+	watch    []func(Change)
 	// ReadOnly refuses every edit, undo and save: a binary file shown as text (LoadBinary).
 	ReadOnly bool
 }
@@ -97,17 +128,33 @@ func (b *Buffer) setText(text string) { b.setData([]byte(text)) }
 // setData splits data into lines that are slices of it: no copy. CRLF line endings are noted,
 // and each line then ends before its \r. A Latin-1 buffer keeps every byte as it is.
 func (b *Buffer) setData(data []byte) {
-	b.crlf = !b.latin1 && bytes.Contains(data, []byte("\r\n"))
-	b.lines = make([][]byte, 0, bytes.Count(data, []byte{'\n'})+1)
+	count, crlfs := bytes.Count(data, []byte{'\n'}), 0
+	if !b.latin1 {
+		crlfs = bytes.Count(data, []byte("\r\n"))
+	}
+	b.crlf = crlfs > 0 && crlfs >= count-crlfs
+	b.ends = nil
+	mixed := crlfs > 0 && crlfs < count
+	if mixed {
+		b.ends = make([]bool, 0, count+1)
+	}
+	b.lines = make([][]byte, 0, count+1)
 	for {
 		i := bytes.IndexByte(data, '\n')
 		if i < 0 {
 			b.lines = append(b.lines, data[:len(data):len(data)])
+			if mixed {
+				b.ends = append(b.ends, b.crlf) // what the last line gets if a line is added after it
+			}
 			return
 		}
 		l := data[:i:i]
-		if b.crlf && len(l) > 0 && l[len(l)-1] == '\r' {
+		cr := crlfs > 0 && len(l) > 0 && l[len(l)-1] == '\r'
+		if cr {
 			l = l[: len(l)-1 : len(l)-1]
+		}
+		if mixed {
+			b.ends = append(b.ends, cr)
 		}
 		b.lines = append(b.lines, l)
 		data = data[i+1:]
@@ -169,9 +216,12 @@ func (b *Buffer) EncodingName() string {
 	return "UTF-8"
 }
 
-// LineEnding names the line ending Save writes: "CRLF" when the file was loaded with CRLF line
-// endings, "LF" otherwise.
+// LineEnding names the line endings Save writes: "CRLF" or "LF" as the file was loaded, or
+// "Mixed" for a file with both, whose lines each keep their own.
 func (b *Buffer) LineEnding() string {
+	if b.ends != nil {
+		return "Mixed"
+	}
 	if b.crlf {
 		return "CRLF"
 	}
@@ -270,56 +320,75 @@ func encodeUTF16(text string, e encoding) []byte {
 	return out
 }
 
-// Save writes the text to path through a temporary file in the same folder, renamed over the
-// old one, so a failure part way leaves the old file whole. Line endings and the byte-order
-// mark and the encoding are the ones the file was loaded with.
+// Save writes the text to path through a temporary file in the same folder that then takes the
+// old one's place, so a failure part way leaves the old file whole. Line endings, the byte-order
+// mark and the encoding are the ones the file was loaded with. A symbolic link stays one: the
+// file it points to is written. A write-protected file is refused, not replaced.
 func (b *Buffer) Save(path string) error {
 	if b.ReadOnly {
 		return ErrReadOnly
 	}
-	var out bytes.Buffer
-	if b.bom {
-		out.Write([]byte{0xEF, 0xBB, 0xBF})
+	if target, err := filepath.EvalSymlinks(path); err == nil {
+		path = target
 	}
-	nl := "\n"
-	if b.crlf {
-		nl = "\r\n"
-	}
-	for i, l := range b.lines {
-		if i > 0 {
-			out.WriteString(nl)
-		}
-		out.Write(l)
-	}
-	data := out.Bytes()
-	if b.enc != utf8Text {
-		data = encodeUTF16(out.String(), b.enc)
-	}
-	mode := os.FileMode(0o644)
+	mode, exists := os.FileMode(0o644), false
 	if st, err := os.Stat(path); err == nil {
-		mode = st.Mode().Perm()
+		mode, exists = st.Mode().Perm(), true
+		if mode&0o200 == 0 {
+			return fmt.Errorf("%s is write-protected: %w", filepath.Base(path), fs.ErrPermission)
+		}
 	}
 	tmp, err := os.CreateTemp(filepath.Dir(path), "."+filepath.Base(path)+".pyxforge-*")
 	if err != nil {
 		return err
 	}
-	_, werr := tmp.Write(data)
+	_, werr := tmp.Write(b.fileBytes())
 	serr := tmp.Sync()
 	cerr := tmp.Close()
-	if err := errors.Join(werr, serr, cerr); err != nil {
-		os.Remove(tmp.Name())
-		return err
+	err = errors.Join(werr, serr, cerr)
+	if err == nil {
+		err = os.Chmod(tmp.Name(), mode)
 	}
-	if err := os.Chmod(tmp.Name(), mode); err != nil {
-		os.Remove(tmp.Name())
-		return err
+	if err == nil {
+		err = replaceFile(tmp.Name(), path, exists)
 	}
-	if err := os.Rename(tmp.Name(), path); err != nil {
+	if err != nil {
 		os.Remove(tmp.Name())
 		return err
 	}
 	b.saved = len(b.undo)
 	return nil
+}
+
+// fileBytes is the text as the file stores it.
+func (b *Buffer) fileBytes() []byte {
+	var out bytes.Buffer
+	out.Grow(b.Size() + len(b.lines) + 3)
+	if b.bom {
+		out.Write([]byte{0xEF, 0xBB, 0xBF})
+	}
+	for i, l := range b.lines {
+		out.Write(l)
+		if i == len(b.lines)-1 {
+			break
+		}
+		if b.crlfAt(i) {
+			out.WriteByte('\r')
+		}
+		out.WriteByte('\n')
+	}
+	if b.enc != utf8Text {
+		return encodeUTF16(out.String(), b.enc)
+	}
+	return out.Bytes()
+}
+
+// crlfAt reports whether line i ends in CRLF.
+func (b *Buffer) crlfAt(i int) bool {
+	if b.ends != nil {
+		return b.ends[i]
+	}
+	return b.crlf
 }
 
 // MarkSaved records the text as what is on disk, as after a reload.
@@ -441,11 +510,11 @@ func (b *Buffer) Binary() bool { return b.latin1 }
 // and the undo history is dropped. ReadOnly is kept.
 func (b *Buffer) Reset(nb *Buffer) {
 	old := Range{End: b.End()}
-	b.lines, b.crlf, b.bom, b.enc, b.latin1 = nb.lines, nb.crlf, nb.bom, nb.enc, nb.latin1
+	b.lines, b.ends, b.crlf, b.bom, b.enc, b.latin1 = nb.lines, nb.ends, nb.crlf, nb.bom, nb.enc, nb.latin1
 	b.undo, b.redo, b.saved = nil, nil, 0
 	b.version++
-	if b.OnChange != nil {
-		b.OnChange(Change{Range: old, Text: b.Text()})
+	if b.OnChange != nil || len(b.watch) > 0 {
+		b.changed(Change{Range: old, Text: b.Text()})
 	}
 }
 
@@ -470,8 +539,12 @@ func (b *Buffer) Replace(r Range, text string) Pos {
 	if len(b.undo) < b.saved {
 		b.saved = -1 // the saved text was undone past and is now beyond reach
 	}
-	end := b.apply(r, text)
-	b.undo = append(b.undo, edit{at: r.Start, removed: removed, inserted: text, group: b.group})
+	e := edit{at: r.Start, removed: removed, inserted: text, group: b.group}
+	if b.ends != nil {
+		e.ends = slices.Clone(b.ends[r.Start.Line:r.End.Line])
+	}
+	end := b.apply(r, text, nil)
+	b.undo = append(b.undo, e)
 	b.redo = nil
 	return end
 }
@@ -482,8 +555,65 @@ func (b *Buffer) Insert(p Pos, text string) Pos { return b.Replace(Range{p, p}, 
 // Delete removes the text in r.
 func (b *Buffer) Delete(r Range) { b.Replace(r, "") }
 
-// apply changes the lines and reports the change; it does not touch the undo history.
-func (b *Buffer) apply(r Range, text string) Pos {
+// Watch has f called after every edit, before OnChange: for what is drawn with the text and
+// must move with its lines.
+func (b *Buffer) Watch(f func(Change)) { b.watch = append(b.watch, f) }
+
+func (b *Buffer) changed(c Change) {
+	for _, f := range b.watch {
+		f(c)
+	}
+	if b.OnChange != nil {
+		b.OnChange(c)
+	}
+}
+
+// Reload puts nb's text, and how its file is stored, in this buffer as one undo step. Only the
+// lines that differ are replaced, so whatever follows the other lines stays with them.
+func (b *Buffer) Reload(nb *Buffer) {
+	first := 0
+	for first < len(b.lines) && first < len(nb.lines) && bytes.Equal(b.lines[first], nb.lines[first]) {
+		first++
+	}
+	if first < len(b.lines) || first < len(nb.lines) {
+		end, nend := len(b.lines), len(nb.lines) // the lines that differ: first up to these
+		for end > first && nend > first && bytes.Equal(b.lines[end-1], nb.lines[nend-1]) {
+			end--
+			nend--
+		}
+		text := string(bytes.Join(nb.lines[first:nend], []byte("\n")))
+		r := Range{Start: Pos{Line: first}, End: Pos{Line: end}}
+		switch {
+		case end < len(b.lines): // whole lines before one that stays
+			if nend > first {
+				text += "\n"
+			}
+		case first > 0: // up to the end of the text: from the end of the line before
+			r = Range{Start: Pos{first - 1, b.runeLen(b.lines[first-1])}, End: b.End()}
+			if nend > first {
+				text = "\n" + text
+			}
+		default:
+			r.End = b.End()
+		}
+		b.Seal()
+		b.Replace(r, text)
+		b.Seal()
+	}
+	b.Adopt(nb)
+	b.MarkSaved()
+}
+
+// Adopt takes how nb's file is stored (encoding, byte-order mark, line endings), for a reload
+// that has just put nb's text in this buffer.
+func (b *Buffer) Adopt(nb *Buffer) {
+	b.crlf, b.bom, b.enc, b.ends = nb.crlf, nb.bom, nb.enc, slices.Clone(nb.ends)
+}
+
+// apply changes the lines and reports the change; it does not touch the undo history. ends are
+// the line endings inside text, in a file that mixes them; nil gives new lines the ending of the
+// line they are made from.
+func (b *Buffer) apply(r Range, text string, ends []bool) Pos {
 	sl, el := b.lines[r.Start.Line], b.lines[r.End.Line]
 	head := sl[:b.byteAt(sl, r.Start.Col)]
 	tail := el[b.byteAt(el, r.End.Col):]
@@ -501,6 +631,15 @@ func (b *Buffer) apply(r Range, text string) Pos {
 	repl[0] = append(append([]byte{}, head...), repl[0]...)
 	last := len(repl) - 1
 	repl[last] = append(append([]byte{}, repl[last]...), tail...)
+	if b.ends != nil {
+		if len(ends) != last {
+			ends = make([]bool, last)
+			for i := range ends {
+				ends[i] = b.ends[r.Start.Line]
+			}
+		}
+		b.ends = slices.Replace(b.ends, r.Start.Line, r.End.Line, ends...)
+	}
 	if len(repl) == r.End.Line-r.Start.Line+1 {
 		copy(b.lines[r.Start.Line:], repl) // typing on one line: no copy of the line table
 	} else {
@@ -511,9 +650,7 @@ func (b *Buffer) apply(r Range, text string) Pos {
 		b.lines = lines
 	}
 	b.version++
-	if b.OnChange != nil {
-		b.OnChange(Change{Range: r, Text: text})
-	}
+	b.changed(Change{Range: r, Text: text})
 	return end
 }
 
@@ -537,7 +674,7 @@ func (b *Buffer) Undo() (Pos, bool) {
 	for len(b.undo) > 0 && b.undo[len(b.undo)-1].group == g {
 		e := b.undo[len(b.undo)-1]
 		b.undo = b.undo[:len(b.undo)-1]
-		at = b.apply(Range{e.at, endOf(e.at, e.inserted)}, e.removed)
+		at = b.apply(Range{e.at, endOf(e.at, e.inserted)}, e.removed, e.ends)
 		b.redo = append(b.redo, e)
 	}
 	b.group++
@@ -554,7 +691,7 @@ func (b *Buffer) Redo() (Pos, bool) {
 	for len(b.redo) > 0 && b.redo[len(b.redo)-1].group == g {
 		e := b.redo[len(b.redo)-1]
 		b.redo = b.redo[:len(b.redo)-1]
-		at = b.apply(Range{e.at, endOf(e.at, e.removed)}, e.inserted)
+		at = b.apply(Range{e.at, endOf(e.at, e.removed)}, e.inserted, nil)
 		b.undo = append(b.undo, e)
 	}
 	b.group++
