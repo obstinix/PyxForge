@@ -4,6 +4,7 @@ import (
 	"image/color"
 	"maps"
 	"math"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -98,6 +99,8 @@ type Editor struct {
 	tapCount     int
 	dragging     bool
 	hlPending    bool
+	wheel        float32 // the part of a line scrolled so far
+	hovering     bool    // info is the problem under the pointer, not something asked for
 }
 
 // LargeFileBytes is the size above which a file opens in large-file mode.
@@ -114,13 +117,63 @@ const syncColourBytes = 256 << 10
 func New(buf *textbuf.Buffer, path string) *Editor {
 	e := &Editor{Model: NewModel(buf), Path: path, spansAt: -1, marks: map[int]color.NRGBA{}, textSize: theme.TextCode}
 	e.Large = buf.Size() > LargeFileBytes
-	if !e.Large {
-		e.hl = syntax.ForFile(path, firstLines(buf, 40))
-	}
-	e.LineComment = commentFor(path, e.hl)
+	e.SetPath(path)
+	buf.Watch(e.shiftLines)
 	e.ExtendBaseWidget(e)
 	e.measure()
 	return e
+}
+
+// SetPath names the document's file, which decides its language: its colours and line comments.
+func (e *Editor) SetPath(path string) {
+	e.Path = path
+	if e.hl = nil; !e.Large {
+		e.hl = syntax.ForFile(path, firstLines(e.Buf, 40))
+	}
+	e.LineComment = commentFor(path, e.hl)
+	e.spans, e.spansAt = nil, -1
+}
+
+// shiftLines moves what is drawn beside the text with its lines: gutter marks, problems, lines
+// shown whole, and the colours, which would otherwise be a line off until the document is
+// coloured again.
+func (e *Editor) shiftLines(c textbuf.Change) {
+	added, removed := strings.Count(c.Text, "\n"), c.Range.End.Line-c.Range.Start.Line
+	if added == 0 && removed == 0 {
+		return
+	}
+	marks := make(map[int]color.NRGBA, len(e.marks))
+	for l, col := range e.marks {
+		if to, ok := c.Line(l); ok {
+			marks[to] = col
+		}
+	}
+	e.marks = marks
+	if len(e.whole) > 0 {
+		whole := make(map[int]bool, len(e.whole))
+		for l := range e.whole {
+			if to, ok := c.Line(l); ok {
+				whole[to] = true
+			}
+		}
+		e.whole = whole
+	}
+	diags := make([]Diagnostic, 0, len(e.diags))
+	for _, d := range e.diags {
+		s, ok1 := c.Line(d.Range.Start.Line)
+		t, ok2 := c.Line(d.Range.End.Line)
+		if ok1 && ok2 && s <= t {
+			d.Range.Start.Line, d.Range.End.Line = s, t
+			diags = append(diags, d)
+		}
+	}
+	e.diags = diags
+	if from := c.Range.Start.Line; from+removed < len(e.spans) {
+		if c.Range.Start.Col > 0 {
+			from++ // the change starts inside its first line, which keeps its colours
+		}
+		e.spans = slices.Replace(e.spans, from, from+removed, make([][]syntax.Span, added)...)
+	}
 }
 
 func firstLines(b *textbuf.Buffer, n int) string {
@@ -236,7 +289,7 @@ func (e *Editor) ShowCompletions(items []Completion) {
 // key. Safe from any goroutine.
 func (e *Editor) ShowInfo(text string) {
 	e.do(func() {
-		e.info = text
+		e.info, e.hovering = text, false
 		e.Refresh()
 	})
 }
@@ -260,7 +313,7 @@ func (e *Editor) Reveal(p Pos) {
 func (e *Editor) changed(edited bool) {
 	e.scrollToCursor(false)
 	if edited {
-		e.info = ""
+		e.info, e.hovering = "", false
 		if e.OnEdit != nil {
 			e.OnEdit()
 		}
@@ -339,7 +392,7 @@ func (e *Editor) highlight() {
 		spans := e.hl.Lines(text)
 		e.do(func() {
 			e.hlPending = false
-			if v > e.spansAt {
+			if v == e.Buf.Version() { // else the lines have moved since: Refresh colours the text as it is now
 				e.spans, e.spansAt = spans, v
 			}
 			e.Refresh()
@@ -579,7 +632,12 @@ func (e *Editor) Scrolled(ev *fyne.ScrollEvent) {
 		e.Refresh()
 		return
 	}
-	e.scrollBy(-int(ev.Scrolled.DY / e.cellH * 1.5))
+	e.wheel += ev.Scrolled.DY / e.cellH * 1.5
+	lines := int(e.wheel) // whole lines; the rest is kept, so slow swipes add up
+	e.wheel -= float32(lines)
+	if lines != 0 {
+		e.scrollBy(-lines)
+	}
 }
 
 func (e *Editor) gutterWidth() float32 {
@@ -724,22 +782,27 @@ func (e *Editor) MouseIn(*desktop.MouseEvent) {}
 // MouseMoved shows the message of the problem under the pointer.
 func (e *Editor) MouseMoved(ev *desktop.MouseEvent) {
 	p, gutter := e.posAt(ev.Position)
-	if gutter {
-		return
-	}
-	for _, d := range e.diags {
-		if d.Range.Start.Line == p.Line && !p.Less(d.Range.Start) && (p.Less(d.Range.End) || d.Range.Empty()) {
-			if e.info != d.Message {
-				e.info = d.Message
-				e.Refresh()
+	if !gutter {
+		for _, d := range e.diags {
+			if d.Range.Start.Line == p.Line && !p.Less(d.Range.Start) && (p.Less(d.Range.End) || d.Range.Empty()) {
+				if e.info != d.Message {
+					e.info, e.hovering = d.Message, true
+					e.Refresh()
+				}
+				return
 			}
-			return
 		}
 	}
+	e.MouseOut()
 }
 
-// MouseOut implements desktop.Hoverable.
-func (e *Editor) MouseOut() {}
+// MouseOut closes the box MouseMoved opened.
+func (e *Editor) MouseOut() {
+	if e.hovering {
+		e.info, e.hovering = "", false
+		e.Refresh()
+	}
+}
 
 // CreateRenderer implements fyne.Widget.
 func (e *Editor) CreateRenderer() fyne.WidgetRenderer {
