@@ -17,12 +17,16 @@ type Session struct {
 	Screen *vt.Screen
 	Argv   []string
 
-	p       *pty.PTY
-	replies chan []byte
-	ended   chan struct{} // closed once the program has exited and its output is all read
-	status  int
-	mu      sync.Mutex
-	size    [2]int
+	p      *pty.PTY
+	ended  chan struct{} // closed once the program has exited and its output is all read
+	status int
+	mu     sync.Mutex // guards size, input and closed
+	size   [2]int
+	// input is what waits to be typed. A goroutine of its own writes it: a program that does not
+	// read its input would otherwise block whoever types, which is the UI thread.
+	input  [][]byte
+	more   *sync.Cond // input has grown, or closed is set
+	closed bool
 }
 
 // Hooks are called from the session's own goroutines.
@@ -42,31 +46,15 @@ func Start(o pty.Options, h Hooks) (*Session, error) {
 		return nil, err
 	}
 	s := &Session{
-		Screen:  vt.New(cols, rows),
-		Argv:    append([]string(nil), o.Argv...),
-		p:       p,
-		replies: make(chan []byte, 64),
-		ended:   make(chan struct{}),
-		size:    [2]int{cols, rows},
+		Screen: vt.New(cols, rows),
+		Argv:   append([]string(nil), o.Argv...),
+		p:      p,
+		ended:  make(chan struct{}),
+		size:   [2]int{cols, rows},
 	}
-	// Answers to the program's queries go back from a goroutine of their own, so a full
-	// input pipe never holds up reading output.
-	s.Screen.SetReply(func(b []byte) {
-		select {
-		case s.replies <- b:
-		default:
-		}
-	})
-	go func() {
-		for {
-			select {
-			case b := <-s.replies:
-				_, _ = p.Write(b)
-			case <-s.ended:
-				return
-			}
-		}
-	}()
+	s.more = sync.NewCond(&s.mu)
+	s.Screen.SetReply(func(b []byte) { _ = s.Write(b) }) // answers to the program's queries
+	go s.typeInput()
 	go s.read(h)
 	return s, nil
 }
@@ -86,16 +74,58 @@ func (s *Session) read(h Hooks) {
 		}
 	}
 	s.status = s.p.Wait()
+	s.stopInput()
 	close(s.ended)
 	if h.Exited != nil {
 		h.Exited(s.status)
 	}
 }
 
-// Write types b into the program.
+// Write types b into the program, after what was typed before. It does not wait for the program
+// to read it; it returns pty.ErrClosed once the program has ended.
 func (s *Session) Write(b []byte) error {
-	_, err := s.p.Write(b)
-	return err
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.closed {
+		return pty.ErrClosed
+	}
+	s.input = append(s.input, append([]byte(nil), b...))
+	s.more.Signal()
+	return nil
+}
+
+func (s *Session) stopInput() {
+	s.mu.Lock()
+	s.closed, s.input = true, nil
+	s.more.Broadcast()
+	s.mu.Unlock()
+}
+
+// inputChunk is how much is typed at once: Close takes effect between two chunks.
+const inputChunk = 4096
+
+func (s *Session) typeInput() {
+	for {
+		s.mu.Lock()
+		for len(s.input) == 0 && !s.closed {
+			s.more.Wait()
+		}
+		if s.closed {
+			s.mu.Unlock()
+			return
+		}
+		b := s.input[0]
+		if len(b) > inputChunk {
+			b, s.input[0] = b[:inputChunk], b[inputChunk:]
+		} else {
+			s.input = s.input[1:]
+		}
+		s.mu.Unlock()
+		if _, err := s.p.Write(b); err != nil {
+			s.stopInput()
+			return
+		}
+	}
 }
 
 // Resize sets the terminal's size, the screen's first so the program's redraw fits it.
@@ -113,7 +143,10 @@ func (s *Session) Resize(cols, rows int) {
 }
 
 // Close ends the program; Ended tells when it has.
-func (s *Session) Close() { _ = s.p.Close() }
+func (s *Session) Close() {
+	s.stopInput()
+	_ = s.p.Close()
+}
 
 // Ended is closed once the program has exited and its output is read.
 func (s *Session) Ended() <-chan struct{} { return s.ended }

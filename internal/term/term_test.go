@@ -143,3 +143,27 @@ func TestShellSession(t *testing.T) {
 		t.Errorf("the shell's exit status %d", st)
 	}
 }
+
+// TestTypingNeverWaitsForTheProgram: text typed or pasted into a program that does not read its
+// input returns at once, and so do Resize and Close after it: the panel calls all three on the
+// UI thread.
+func TestTypingNeverWaitsForTheProgram(t *testing.T) {
+	s, _ := start(t, script("ping -n 30 127.0.0.1 >nul", "exec sleep 30"), nil)
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		for range 200 {
+			_ = s.Write([]byte(strings.Repeat("pasted text\r", 1<<12)))
+		}
+		s.Resize(80, 20)
+		s.Close()
+	}()
+	select {
+	case <-done:
+	case <-time.After(10 * time.Second):
+		t.Fatal("typing waited for the program")
+	}
+	if err := s.Write([]byte("x")); err != pty.ErrClosed {
+		t.Errorf("typing after Close: %v", err)
+	}
+}

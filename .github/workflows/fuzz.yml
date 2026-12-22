@@ -37,6 +37,7 @@ jobs:
           - { package: ./internal/config, target: FuzzSetValue }
           - { package: ./internal/build, target: FuzzDiagnostics }
           - { package: ./internal/listing, target: FuzzParseNASM }
+          - { package: ./internal/vt, target: FuzzWrite }
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
