@@ -156,11 +156,12 @@ func (p *PTY) Read(b []byte) (int, error) {
 // Write types b into the program.
 func (p *PTY) Write(b []byte) (int, error) {
 	p.mu.Lock()
-	defer p.mu.Unlock()
-	if p.console == 0 {
+	closed := p.console == 0
+	p.mu.Unlock()
+	if closed {
 		return 0, ErrClosed
 	}
-	return p.in.Write(b)
+	return p.in.Write(b) // without the lock: it can block, and Resize and Close must not wait for it
 }
 
 // Resize gives the terminal a new size; after Close it does nothing and returns ErrClosed.

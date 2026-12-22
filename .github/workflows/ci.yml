@@ -206,7 +206,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for t in inspect:FuzzReadELF inspect:FuzzDisassemble gdb:FuzzParseRecord git:FuzzParseStatus config:FuzzParse config:FuzzSetValue build:FuzzDiagnostics listing:FuzzParseNASM; do
+          for t in inspect:FuzzReadELF inspect:FuzzDisassemble gdb:FuzzParseRecord git:FuzzParseStatus config:FuzzParse config:FuzzSetValue build:FuzzDiagnostics listing:FuzzParseNASM vt:FuzzWrite; do
             go test "./internal/${t%%:*}" -run '^$' -fuzz "^${t#*:}\$" -fuzztime 10s
           done
 

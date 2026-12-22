@@ -30,6 +30,7 @@ type parser struct {
 	have    bool
 	colon   bool
 	str     []byte
+	skipped int // bytes of an ignored string so far
 	replies *[][]byte
 }
 
@@ -64,7 +65,7 @@ func (s *Screen) byte(c byte) {
 		case c < 0x20:
 			s.control(c)
 		case c >= 0x20 && c <= 0x2f:
-			p.inter = append(p.inter, c)
+			p.inter = append(p.inter[:0], c)
 			p.state = escInter
 		case c == '[':
 			p.state = csiState
@@ -73,7 +74,7 @@ func (s *Screen) byte(c byte) {
 		case c == ']':
 			p.state, p.str = osc, p.str[:0]
 		case c == 'P' || c == 'X' || c == '^' || c == '_':
-			p.state = str
+			p.state, p.skipped = str, 0
 		default:
 			p.state = ground
 			s.esc(c)
@@ -83,7 +84,7 @@ func (s *Screen) byte(c byte) {
 		case c < 0x20:
 			s.control(c)
 		case c <= 0x2f:
-			p.inter = append(p.inter, c)
+			p.addInter(c)
 		default:
 			p.state = ground
 			s.escInter(p.inter, c)
@@ -106,7 +107,7 @@ func (s *Screen) byte(c byte) {
 				p.private = c
 			}
 		case c >= 0x20 && c <= 0x2f:
-			p.inter = append(p.inter, c)
+			p.addInter(c)
 		case c >= 0x40 && c <= 0x7e:
 			p.push()
 			p.state = ground
@@ -121,24 +122,56 @@ func (s *Screen) byte(c byte) {
 			return
 		}
 		if c >= 0x20 {
-			p.str = append(p.str, c)
+			p.grow(c)
 		}
 	case oscEsc:
 		if c == '\\' {
 			s.oscDone()
+			p.state = ground
+			return
 		}
-		p.state = ground
-	case str:
-		// ignored until ST
+		p.state, p.inter = escape, p.inter[:0] // cut short by another sequence
+		s.byte(c)
+	case str: // ignored until ST
+		if p.skipped++; p.skipped > maxIgnored {
+			p.state = ground
+		}
 	case strEsc:
-		p.state = ground
-		if c != '\\' {
-			s.byte(c)
+		if c == '\\' {
+			p.state = ground
+			return
 		}
+		p.state, p.inter = escape, p.inter[:0]
+		s.byte(c)
+	}
+}
+
+// The most a sequence may hold. No real one comes near; a binary file sent to the terminal can
+// start one that never ends, which must neither grow for ever nor hide all later output.
+const (
+	maxParams  = 256
+	maxString  = 1 << 16
+	maxIgnored = 16 << 20 // images (sixel) are ignored, and can be megabytes
+)
+
+// grow adds a byte to an OSC string, and gives the string up when it is too long.
+func (p *parser) grow(c byte) {
+	if p.str = append(p.str, c); len(p.str) > maxString {
+		p.str, p.state = nil, ground
+	}
+}
+
+func (p *parser) addInter(c byte) {
+	if len(p.inter) < 4 {
+		p.inter = append(p.inter, c)
 	}
 }
 
 func (p *parser) push() {
+	if len(p.params) >= maxParams {
+		p.cur, p.have = 0, false
+		return
+	}
 	v := -1
 	if p.have {
 		v = p.cur

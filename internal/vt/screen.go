@@ -215,12 +215,15 @@ func (s *Screen) Write(b []byte) (int, error) {
 		if c < utf8.RuneSelf || s.p.state != ground {
 			// Escape sequences are ASCII; text inside an OSC string is kept as bytes.
 			if c >= utf8.RuneSelf && s.p.state == osc {
-				s.p.str = append(s.p.str, c)
+				s.p.grow(c)
 				i++
 				continue
 			}
 			if c >= utf8.RuneSelf && (s.p.state == str || s.p.state == strEsc) {
-				i++ // inside an ignored string
+				if s.p.skipped++; s.p.skipped > maxIgnored {
+					s.p.state = ground
+				}
+				i++
 				continue
 			}
 			if c >= utf8.RuneSelf {
