@@ -47,19 +47,10 @@ func (s *Shell) startFolder() string {
 // and so empties, the chosen file before PyxForge has written anything.
 func (s *Shell) saveAsDialog() {
 	if d := s.activeDoc(); d != nil {
-		s.nativeSaveAs(d)
+		s.nativeSaveAs(d, nil)
 		return
 	}
 	s.Notify(notifications.Info, "Nothing to save", "Save As works on a file open in the editor.")
-}
-
-// displayName is how a document is named in a question: its file's name, or for a new file
-// that has none yet, "an untitled file".
-func displayName(path string) string {
-	if path == "" {
-		return "an untitled file"
-	}
-	return filepath.Base(path)
 }
 
 // newUntitled opens a new, untitled file in the editor (File > New File, Ctrl+N); saving it

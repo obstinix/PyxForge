@@ -154,6 +154,13 @@ func (b *buildPanel) runConfig(cfg *config.Config, names []string, root string, 
 		b.s.Notify(notifications.Error, "Cannot build", err.Error())
 		return
 	}
+	if b.running { // started meanwhile, while the trust question was open
+		b.s.Notify(notifications.Info, "A build is running", "Stop it, or wait for it to end.")
+		return
+	}
+	if b.s.nat != nil && !b.s.nat.saveFiles() {
+		return // it said why; building the older file on disk would only mislead
+	}
 	b.show(b.output) // the output, even where there is no pyxforge.toml (Run Current File)
 	ctx, cancel := context.WithCancel(context.Background())
 	b.cancel, b.running, b.quiet, b.done = cancel, true, quiet, make(chan struct{})
@@ -166,9 +173,6 @@ func (b *buildPanel) runConfig(cfg *config.Config, names []string, root string, 
 	b.setState("Building " + strings.Join(order, ", ") + "…")
 	b.s.logf("Build started: %s", strings.Join(order, ", "))
 
-	if b.s.nat != nil {
-		b.s.nat.saveAll() // build what the user sees
-	}
 	done := b.done
 	go func() {
 		defer close(done)

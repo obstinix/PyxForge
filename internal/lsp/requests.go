@@ -24,12 +24,13 @@ func (c *Client) DidOpen(uri, languageID string, version int, text string) error
 }
 
 // DidChange sends a document's whole new text (full synchronisation, which every server
-// accepts; documents the editor opens are small enough that it costs little).
+// accepts; documents the editor opens are small enough that it costs little). A change not yet
+// sent when the next comes is skipped.
 func (c *Client) DidChange(uri string, version int, text string) error {
-	return c.Notify("textDocument/didChange", map[string]any{
+	return c.notify("textDocument/didChange", map[string]any{
 		"textDocument":   map[string]any{"uri": uri, "version": version},
 		"contentChanges": []map[string]string{{"text": text}},
-	})
+	}, "didChange "+uri)
 }
 
 // DidSave tells the server the document was written.

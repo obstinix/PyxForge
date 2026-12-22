@@ -16,6 +16,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -109,7 +110,11 @@ type Client struct {
 	pending map[int]chan response
 	closed  bool
 	err     error
-	wmu     sync.Mutex
+
+	// Messages go out from a goroutine of their own: the editor sends them on the UI thread, and
+	// a server that has stopped reading must not stop the window.
+	out  []outgoing
+	wake *sync.Cond // on mu: out has grown, or the client has closed
 
 	// Encoding is "utf-32" or "utf-16", the position encoding agreed with the server.
 	Encoding string
@@ -117,14 +122,19 @@ type Client struct {
 	Name, Version string
 	caps          map[string]json.RawMessage
 
-	// Settings answer the server's workspace/configuration requests and are sent once with
-	// workspace/didChangeConfiguration by Configure.
-	Settings any
-	// OnDiagnostics receives every textDocument/publishDiagnostics, from the client's reading
-	// goroutine.
-	OnDiagnostics func(uri string, diags []Diagnostic)
+	// settings answer the server's workspace/configuration requests (Configure).
+	settings any
+	onDiag   func(*Client, string, []Diagnostic)
 	// Done is closed when the server's process has ended.
 	Done chan struct{}
+}
+
+// outgoing is a message waiting to be written. One with a key replaces the last message in the
+// queue when that has the same key: a document's newer text makes the older one pointless.
+type outgoing struct {
+	msg map[string]any
+	key string
+	id  int // a request's, 0 for the rest
 }
 
 type response struct {
@@ -136,8 +146,9 @@ type response struct {
 }
 
 // Start runs a server in root and initialises it. ctx bounds the start-up: a server that
-// does not answer initialize in time is stopped and an error returned.
-func Start(ctx context.Context, root string, argv []string, onDiag func(string, []Diagnostic)) (*Client, error) {
+// does not answer initialize in time is stopped and an error returned. onDiag, which may be nil,
+// receives every textDocument/publishDiagnostics, from the client's reading goroutine.
+func Start(ctx context.Context, root string, argv []string, onDiag func(c *Client, uri string, diags []Diagnostic)) (*Client, error) {
 	if len(argv) == 0 {
 		return nil, errors.New("lsp: no server command")
 	}
@@ -154,12 +165,20 @@ func Start(ctx context.Context, root string, argv []string, onDiag func(string, 
 	if err != nil {
 		return nil, err
 	}
-	cmd.Stderr = io.Discard
+	// Its standard error stays nil, which is the null device: with a pipe to discard it, Wait
+	// would last as long as any child of the server's that holds the pipe open.
 	if err := cmd.Start(); err != nil {
 		return nil, err
 	}
-	c := &Client{cmd: cmd, in: in, root: root, pending: map[int]chan response{}, OnDiagnostics: onDiag, Done: make(chan struct{})}
-	go c.read(bufio.NewReader(out))
+	c := &Client{cmd: cmd, in: in, root: root, pending: map[int]chan response{}, onDiag: onDiag, Done: make(chan struct{})}
+	c.wake = sync.NewCond(&c.mu)
+	go c.send()
+	go func() {
+		if err := c.read(bufio.NewReader(out)); err != nil { // what follows cannot be understood
+			c.fail(err)
+			c.Kill()
+		}
+	}()
 	go func() {
 		err := cmd.Wait()
 		c.fail(fmt.Errorf("lsp: %s ended: %v", filepath.Base(argv[0]), err))
@@ -233,7 +252,8 @@ func (c *Client) fail(err error) {
 	if c.closed {
 		return
 	}
-	c.closed, c.err = true, err
+	c.closed, c.err, c.out = true, err, nil
+	c.wake.Broadcast()
 	for id, ch := range c.pending {
 		close(ch)
 		delete(c.pending, id)
@@ -247,34 +267,90 @@ func (c *Client) Err() error {
 	return c.err
 }
 
-func (c *Client) write(msg map[string]any) error {
+// write queues a message for the server; send writes it. It never blocks.
+func (c *Client) write(msg map[string]any, key string) error {
 	msg["jsonrpc"] = "2.0"
-	body, err := json.Marshal(msg)
-	if err != nil {
-		return err
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.closed {
+		return c.err
 	}
-	c.wmu.Lock()
-	defer c.wmu.Unlock()
-	if _, err := fmt.Fprintf(c.in, "Content-Length: %d\r\n\r\n", len(body)); err != nil {
-		return err
+	if n := len(c.out); key != "" && n > 0 && c.out[n-1].key == key {
+		c.out[n-1].msg = msg
+		return nil
 	}
-	_, err = c.in.Write(body)
-	return err
+	id, _ := msg["id"].(int) // a reply's is the server's own, as raw JSON
+	c.out = append(c.out, outgoing{msg, key, id})
+	c.wake.Signal()
+	return nil
+}
+
+// unqueue forgets a request given up on, and reports whether it had not been sent yet. The
+// document changes on either side of it in the queue may then be one.
+func (c *Client) unqueue(id int) bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	delete(c.pending, id)
+	i := slices.IndexFunc(c.out, func(m outgoing) bool { return m.id == id })
+	if i < 0 {
+		return false
+	}
+	from := i
+	if i > 0 && i+1 < len(c.out) && c.out[i-1].key != "" && c.out[i-1].key == c.out[i+1].key {
+		from--
+	}
+	c.out = slices.Delete(c.out, from, i+1)
+	return true
+}
+
+// queued is how many messages wait to be written.
+func (c *Client) queued() int {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return len(c.out)
+}
+
+// send writes queued messages, in order, until the client closes.
+func (c *Client) send() {
+	for {
+		c.mu.Lock()
+		for len(c.out) == 0 && !c.closed {
+			c.wake.Wait()
+		}
+		if c.closed {
+			c.mu.Unlock()
+			return
+		}
+		m := c.out[0]
+		c.out = c.out[1:]
+		c.mu.Unlock()
+		body, err := json.Marshal(m.msg)
+		if err != nil {
+			continue // a request then times out; only our own types are sent
+		}
+		if _, err = fmt.Fprintf(c.in, "Content-Length: %d\r\n\r\n", len(body)); err == nil {
+			_, err = c.in.Write(body)
+		}
+		if err != nil {
+			c.fail(fmt.Errorf("lsp: the server no longer reads: %w", err))
+			c.Kill()
+			return
+		}
+	}
 }
 
 // Notify sends a notification.
-func (c *Client) Notify(method string, params any) error {
-	if err := c.Err(); err != nil {
-		return err
-	}
-	return c.write(map[string]any{"method": method, "params": params})
+func (c *Client) Notify(method string, params any) error { return c.notify(method, params, "") }
+
+func (c *Client) notify(method string, params any, key string) error {
+	return c.write(map[string]any{"method": method, "params": params}, key)
 }
 
 // Call sends a request and decodes its result into out (which may be nil).
 func (c *Client) Call(ctx context.Context, method string, params any, out any) error {
 	c.mu.Lock()
 	if c.closed {
-		c.mu.Unlock()
+		defer c.mu.Unlock()
 		return c.err
 	}
 	c.nextID++
@@ -282,8 +358,8 @@ func (c *Client) Call(ctx context.Context, method string, params any, out any) e
 	ch := make(chan response, 1)
 	c.pending[id] = ch
 	c.mu.Unlock()
-	if err := c.write(map[string]any{"id": id, "method": method, "params": params}); err != nil {
-		return err
+	if err := c.write(map[string]any{"id": id, "method": method, "params": params}, ""); err != nil {
+		return err // closed meanwhile, which has emptied pending
 	}
 	select {
 	case r, ok := <-ch:
@@ -298,28 +374,34 @@ func (c *Client) Call(ctx context.Context, method string, params any, out any) e
 		}
 		return nil
 	case <-ctx.Done():
-		c.mu.Lock()
-		delete(c.pending, id)
-		c.mu.Unlock()
-		_ = c.Notify("$/cancelRequest", map[string]int{"id": id})
+		if !c.unqueue(id) {
+			_ = c.Notify("$/cancelRequest", map[string]int{"id": id})
+		}
 		return ctx.Err()
 	}
 }
 
-func (c *Client) read(r *bufio.Reader) {
+// maxMessage is the longest message read from a server; the largest real ones (completion in a
+// large project) are a few megabytes.
+const maxMessage = 256 << 20
+
+// read handles the server's messages until its output ends (nil) or stops making sense.
+func (c *Client) read(r *bufio.Reader) error {
 	for {
 		n := -1
 		for {
 			line, err := r.ReadString('\n')
 			if err != nil {
-				return
+				return nil
 			}
 			line = strings.TrimSpace(line)
 			if line == "" {
 				break
 			}
 			if k, v, ok := strings.Cut(line, ":"); ok && strings.EqualFold(k, "Content-Length") {
-				n, _ = strconv.Atoi(strings.TrimSpace(v))
+				if n, err = strconv.Atoi(strings.TrimSpace(v)); err != nil || n < 0 || n > maxMessage {
+					return fmt.Errorf("lsp: the server sent Content-Length:%s", v)
+				}
 			}
 		}
 		if n < 0 {
@@ -327,7 +409,7 @@ func (c *Client) read(r *bufio.Reader) {
 		}
 		body := make([]byte, n)
 		if _, err := io.ReadFull(r, body); err != nil {
-			return
+			return nil
 		}
 		var msg struct {
 			ID     *json.RawMessage `json:"id"`
@@ -346,8 +428,8 @@ func (c *Client) read(r *bufio.Reader) {
 				URI         string       `json:"uri"`
 				Diagnostics []Diagnostic `json:"diagnostics"`
 			}
-			if json.Unmarshal(msg.Params, &p) == nil && c.OnDiagnostics != nil {
-				c.OnDiagnostics(p.URI, p.Diagnostics)
+			if json.Unmarshal(msg.Params, &p) == nil && c.onDiag != nil {
+				c.onDiag(c, p.URI, p.Diagnostics)
 			}
 		case msg.ID != nil:
 			var id int
@@ -377,9 +459,12 @@ func (c *Client) answer(id json.RawMessage, method string, params json.RawMessag
 			} `json:"items"`
 		}
 		_ = json.Unmarshal(params, &p)
+		c.mu.Lock()
+		settings := c.settings
+		c.mu.Unlock()
 		out := make([]any, len(p.Items))
 		for i, it := range p.Items {
-			out[i] = section(c.Settings, it.Section)
+			out[i] = section(settings, it.Section)
 		}
 		reply["result"] = out
 	case "window/workDoneProgress/create", "client/registerCapability", "client/unregisterCapability":
@@ -389,7 +474,7 @@ func (c *Client) answer(id json.RawMessage, method string, params json.RawMessag
 	default:
 		reply["error"] = map[string]any{"code": -32601, "message": "not supported by PyxForge"}
 	}
-	_ = c.write(reply)
+	_ = c.write(reply, "")
 }
 
 // Shutdown asks the server to exit and waits for it, killing it if it has not ended by the
@@ -404,14 +489,25 @@ func (c *Client) Shutdown(ctx context.Context) {
 	case <-c.Done:
 	case <-ctx.Done():
 		c.Kill()
-		<-c.Done
+		select {
+		case <-c.Done:
+		case <-time.After(2 * time.Second): // the system has not ended it; do not hang with it
+		}
 	}
 }
 
-// Kill ends the server's process at once.
+// Kill ends the server's process at once, and the processes it started: npm's launchers, for
+// one, are a cmd.exe with the server as its child.
 func (c *Client) Kill() {
-	if c.cmd.Process != nil {
-		_ = c.cmd.Process.Kill()
+	select {
+	case <-c.Done:
+		return // its process ID may be another program's by now
+	default:
+	}
+	kids := proc.Descendants(c.cmd.Process.Pid)
+	_ = c.cmd.Process.Kill()
+	for _, pid := range kids {
+		_ = proc.Terminate(pid)
 	}
 }
 
@@ -466,12 +562,16 @@ func Context() (context.Context, context.CancelFunc) {
 	return context.WithTimeout(context.Background(), timeout)
 }
 
-// Configure sends the client's Settings to the server.
-func (c *Client) Configure() error {
-	if c.Settings == nil {
+// Configure gives the server its settings, and answers its later requests for them. nil does
+// nothing.
+func (c *Client) Configure(settings any) error {
+	if settings == nil {
 		return nil
 	}
-	return c.Notify("workspace/didChangeConfiguration", map[string]any{"settings": c.Settings})
+	c.mu.Lock()
+	c.settings = settings
+	c.mu.Unlock()
+	return c.Notify("workspace/didChangeConfiguration", map[string]any{"settings": settings})
 }
 
 // section looks up a dotted section ("python.analysis") in nested settings maps.

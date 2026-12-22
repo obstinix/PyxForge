@@ -41,7 +41,7 @@ func (s *Shell) runCurrentFile(debug bool) {
 	if d := s.activeDoc(); d != nil {
 		if d.path == "" {
 			s.Notify(notifications.Info, "Save the file first", "A new file needs a name, and so a language, before it can run.")
-			s.nativeSaveAs(d)
+			s.nativeSaveAs(d, nil)
 			return
 		}
 		if s.nat.save(d) { // run what the user sees

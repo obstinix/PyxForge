@@ -42,7 +42,7 @@ func TestClangd(t *testing.T) {
 	got := make(chan struct{}, 8)
 	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
 	defer cancel()
-	c, err := Start(ctx, dir, []string{bin, "--log=error"}, func(uri string, d []Diagnostic) {
+	c, err := Start(ctx, dir, []string{bin, "--log=error"}, func(_ *Client, uri string, d []Diagnostic) {
 		mu.Lock()
 		diags[uri] = d
 		mu.Unlock()
