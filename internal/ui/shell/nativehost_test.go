@@ -55,7 +55,7 @@ func TestNativeEditorInTheShell(t *testing.T) {
 	}
 	// Changed on disk with no unsaved changes: selecting the tab reloads it, unmodified.
 	os.WriteFile(path, []byte("alpha\nbeta\ngamma beta\n"), 0o644)
-	d.mtime = d.mtime.Add(-time.Second)
+	d.disk.mtime = d.disk.mtime.Add(-time.Second)
 	s.nat.selected(d.item, false)
 	if d.ed.Buf.Modified() || d.item.Text != "notes.txt" {
 		t.Errorf("a reload left the tab %q, modified %v", d.item.Text, d.ed.Buf.Modified())

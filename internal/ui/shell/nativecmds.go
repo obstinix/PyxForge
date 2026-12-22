@@ -14,8 +14,8 @@ import (
 )
 
 // nativeSaveAs asks where to save a native document, then writes it there; an existing file
-// is replaced only after the user says so.
-func (s *Shell) nativeSaveAs(d *nativeDoc) {
+// is replaced only after the user says so. then, which may be nil, runs once it is saved.
+func (s *Shell) nativeSaveAs(d *nativeDoc, then func()) {
 	if s.editors.Selected() != d.item {
 		s.selectTab(d.item, false)
 	}
@@ -27,7 +27,9 @@ func (s *Shell) nativeSaveAs(d *nativeDoc) {
 	entry.SetText(start)
 	var dlg dialog.Dialog
 	write := func(p string) {
-		s.nat.saveAs(d, p)
+		if s.nat.saveAs(d, p) && then != nil {
+			then()
+		}
 	}
 	submit := func() {
 		p := strings.TrimSpace(entry.Text)
@@ -40,7 +42,9 @@ func (s *Shell) nativeSaveAs(d *nativeDoc) {
 		p = filepath.Clean(p)
 		dlg.Hide()
 		if d.path != "" && sameFile(p, d.path) {
-			s.nat.save(d)
+			if s.nat.save(d) && then != nil {
+				then()
+			}
 			return
 		}
 		if fi, err := os.Stat(p); err == nil {
@@ -75,8 +79,8 @@ func (s *Shell) nativeSaveAs(d *nativeDoc) {
 	s.lastDialog = dlg
 }
 
-// nativeConfirm runs then after offering to save every document with unsaved changes. When
-// a save does not work out (save already said why, or a new file is being named) it stops.
+// nativeConfirm runs then after offering to save every document with unsaved changes, naming the
+// untitled ones on the way. When a save does not work out (save already said why) it stops.
 func (s *Shell) nativeConfirm(then func()) {
 	mod := s.nat.modified()
 	if len(mod) == 0 {
@@ -85,12 +89,10 @@ func (s *Shell) nativeConfirm(then func()) {
 	}
 	var names []string
 	for _, d := range mod {
-		names = append(names, displayName(d.path))
+		names = append(names, d.name())
 	}
 	s.confirmUnsaved(fmt.Sprintf("Save changes to %s?", strings.Join(names, ", ")), func() {
-		if s.nat.saveAll() {
-			then()
-		}
+		s.nat.saveThen(mod, then)
 	}, then)
 }
 

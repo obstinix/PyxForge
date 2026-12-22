@@ -16,8 +16,8 @@ import (
 )
 
 // Workspace trust (#31, #30; workspace.TrustStore). Build, Run and Debug in QEMU, Run and Debug
-// Current File, and a Git operation running a repository's own hooks folder, run programs the
-// project's files name. In a folder the user hasn't trusted, PyxForge first shows what would run
+// Current File, a Git operation running a repository's own hooks folder, and some language
+// servers (lsp.Server.RunsProject) run programs the project's files name. In a folder the user hasn't trusted, PyxForge first shows what would run
 // and asks; declining runs nothing, trusting runs it and is remembered.
 
 // maxListed is how many commands the trust dialog lists before saying how many more.
@@ -36,6 +36,13 @@ func (s *Shell) trustRootFor(path string) string {
 // trust), every folder is.
 func (s *Shell) trusted(dir string) bool {
 	return s.opts.Trust == nil || s.opts.Trust.Trusted(dir)
+}
+
+// trustChanged starts or stops what waits for trust, after a folder's trust changed.
+func (s *Shell) trustChanged() {
+	if s.nat != nil {
+		s.nat.trustChanged()
+	}
 }
 
 // withTrust runs run when dir is trusted, and otherwise asks first (askTrust).
@@ -78,6 +85,7 @@ func (s *Shell) askTrust(dir, action string, commands [][]string, run func()) {
 			return
 		}
 		s.logf("Trusted %s (for %s)", dir, action)
+		s.trustChanged()
 		run()
 	})
 	trust.Variant = kit.ButtonCTA
@@ -130,6 +138,7 @@ func (s *Shell) revokeTrust() {
 		return
 	}
 	s.logf("Revoked trust in %s", by)
+	s.trustChanged()
 	s.Notify(notifications.Info, "Trust revoked", "PyxForge asks again before running "+filepath.Base(by)+"'s commands.")
 	s.refreshTrustSettings()
 }
@@ -145,6 +154,7 @@ func (s *Shell) trustFolder() {
 		return
 	}
 	s.logf("Trusted %s", s.root)
+	s.trustChanged()
 	s.refreshTrustSettings()
 }
 
@@ -191,6 +201,7 @@ func (s *Shell) refreshTrustSettings() {
 				return
 			}
 			s.logf("Revoked trust in %s", dir)
+			s.trustChanged()
 			s.refreshTrustSettings()
 		})
 		box.Add(container.NewBorder(nil, nil, nil, revoke, kit.NewText(dir, kit.Mono, kit.Primary)))

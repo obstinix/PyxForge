@@ -1,7 +1,9 @@
 package shell
 
 import (
+	"cmp"
 	"context"
+	"errors"
 	"fmt"
 	"image/color"
 	"os"
@@ -11,7 +13,6 @@ import (
 	"strings"
 	"sync"
 	"time"
-	"unicode"
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/container"
@@ -22,6 +23,7 @@ import (
 	"github.com/obstinix/PyxForge/internal/ui/codeedit"
 	"github.com/obstinix/PyxForge/internal/ui/notifications"
 	"github.com/obstinix/PyxForge/internal/ui/theme"
+	"github.com/obstinix/PyxForge/internal/workspace"
 )
 
 // The native editor (decision D16): each tab holds one codeedit.Editor over its own document,
@@ -41,11 +43,31 @@ type nativeDoc struct {
 	client   *lsp.Client
 	version  int
 	lspDiags []Diagnostic // the language server's, lines and columns 0-based
-	mtime    time.Time    // the file's modification time when loaded or saved
+	disk     fileStamp    // the file as it was when loaded or saved
 	stopLine int          // 1-based line a debugger stopped at, 0 for none
 	asking   bool         // the changed-on-disk question is showing (askConflict)
-	askedFor time.Time    // the file's modification time last asked about
+	askedFor fileStamp    // the changed file last asked about
+	// untrusted is the language server that waits for the folder to be trusted, or "".
+	untrusted string
 }
+
+// fileStamp tells one state of a file from another. A file can be replaced by an older one (a
+// restored backup, an unpacked archive), so any difference counts, not only a later time.
+type fileStamp struct {
+	mtime time.Time
+	size  int64
+}
+
+// stampOf is path's stamp, or false when there is no such file.
+func stampOf(path string) (fileStamp, bool) {
+	st, err := os.Stat(path)
+	if err != nil {
+		return fileStamp{}, false
+	}
+	return fileStamp{st.ModTime(), st.Size()}, true
+}
+
+func (a fileStamp) same(b fileStamp) bool { return a.size == b.size && a.mtime.Equal(b.mtime) }
 
 func (d *nativeDoc) name() string {
 	if d.path == "" {
@@ -61,6 +83,8 @@ type nativeHost struct {
 	clients  map[string]*lsp.Client // by server name and root
 	waiting  map[string][]*nativeDoc
 	missing  map[string]bool
+	command  func(*lsp.Server) []string // how a server is started, nil when it is not installed
+	restarts map[string]int             // how often each server was started again after it ended by itself
 	untitled int
 	mu       sync.Mutex // guards clients, running and stopped for stop from another goroutine
 	// running is every server started and not yet stopped, whether or not its start has been
@@ -79,7 +103,7 @@ func (s *Shell) startNative() bool {
 		return false
 	}
 	s.nat = &nativeHost{s: s, docs: map[*container.TabItem]*nativeDoc{}, clients: map[string]*lsp.Client{},
-		waiting: map[string][]*nativeDoc{}, missing: map[string]bool{}, running: map[*lsp.Client]bool{}}
+		waiting: map[string][]*nativeDoc{}, missing: map[string]bool{}, restarts: map[string]int{}, command: func(srv *lsp.Server) []string { return srv.Command(toolchain.LookPath) }, running: map[*lsp.Client]bool{}}
 	s.logf("Native editor ready (%s)", s.root)
 	return true
 }
@@ -110,6 +134,7 @@ func (h *nativeHost) open(path string, focus bool) *nativeDoc {
 		s.selectTab(d.item, focus)
 		return d
 	}
+	disk, _ := stampOf(path) // before it is read: a change while it is shows as one
 	buf, err := textbuf.Load(path)
 	if err != nil {
 		s.fileError(path, err)
@@ -120,11 +145,7 @@ func (h *nativeHost) open(path string, focus bool) *nativeDoc {
 		s.Notify(notifications.Info, "Large file opened read-only",
 			fmt.Sprintf("Files over %s open read-only, without colours or a language server.", humanSize(readOnlyBytes)))
 	}
-	var mtime time.Time
-	if st, err := os.Stat(path); err == nil {
-		mtime = st.ModTime()
-	}
-	d := h.add(buf, path, mtime)
+	d := h.add(buf, path, disk)
 	s.addRecent(prefRecentFiles, path)
 	s.logf("Tab %s: opened in PyxForge", d.name())
 	s.selectTab(d.item, focus)
@@ -144,7 +165,7 @@ func (h *nativeHost) openBinary(path string) {
 		h.s.Notify(notifications.Error, "Cannot open as text", err.Error())
 		return
 	}
-	d := h.add(buf, path, time.Time{})
+	d := h.add(buf, path, fileStamp{})
 	h.title(d)
 	h.s.logf("Tab %s: opened as text, read-only", d.name())
 	h.s.selectTab(d.item, true)
@@ -153,13 +174,13 @@ func (h *nativeHost) openBinary(path string) {
 // newUntitled opens an empty document that Save asks a name for.
 func (h *nativeHost) newUntitled() {
 	h.untitled++
-	d := h.add(textbuf.New(""), "", time.Time{})
+	d := h.add(textbuf.New(""), "", fileStamp{})
 	d.untitled = fmt.Sprintf("Untitled-%d", h.untitled)
 	h.title(d)
 	h.s.selectTab(d.item, true)
 }
 
-func (h *nativeHost) add(buf *textbuf.Buffer, path string, mtime time.Time) *nativeDoc {
+func (h *nativeHost) add(buf *textbuf.Buffer, path string, disk fileStamp) *nativeDoc {
 	s := h.s
 	ed := codeedit.New(buf, path)
 	ed.LineHeight = s.editorLineHeight()
@@ -167,7 +188,7 @@ func (h *nativeHost) add(buf *textbuf.Buffer, path string, mtime time.Time) *nat
 	ed.ShellTakes = s.takesFromEditor
 	ed.OnShortcut = s.runChord
 	ed.Dispatch = s.dispatch
-	d := &nativeDoc{ed: ed, path: path, mtime: mtime}
+	d := &nativeDoc{ed: ed, path: path, disk: disk}
 	d.item = container.NewTabItem(filepath.Base(path), ed)
 	ed.OnEdit = func() { h.edited(d) }
 	ed.OnCursor = func(codeedit.Pos) { h.syncStatus() }
@@ -176,7 +197,7 @@ func (h *nativeHost) add(buf *textbuf.Buffer, path string, mtime time.Time) *nat
 			h.toggleBreakpointAt(d, line+1)
 		}
 	}
-	buf.OnChange = func(c textbuf.Change) { h.shiftBreakpoints(d, c) }
+	buf.OnChange = func(c textbuf.Change) { h.shiftLines(d, c) }
 	// The editor's own keys (KEYMAP.md): plain function keys and Ctrl+K, which no shell chord
 	// uses, so they act only while the editor has focus.
 	ed.OnKey = func(k fyne.KeyName, m fyne.KeyModifier) bool {
@@ -255,47 +276,46 @@ func (h *nativeHost) checkDisk(d *nativeDoc) {
 	if d.path == "" || d.ed.Buf.ReadOnly {
 		return
 	}
-	st, err := os.Stat(d.path)
-	if err != nil || !st.ModTime().After(d.mtime) {
+	disk, ok := stampOf(d.path)
+	if !ok || disk.same(d.disk) || disk.same(d.askedFor) {
 		return
 	}
 	if d.ed.Buf.Modified() {
-		if !st.ModTime().Equal(d.askedFor) {
-			d.askedFor = st.ModTime()
-			h.s.askConflict(d) // d.mtime stays: saving asks again until the user chooses
-		}
+		d.askedFor = disk
+		h.s.askConflict(d) // d.disk stays: saving asks again until the user chooses
 		return
 	}
-	h.reload(d)
+	if !h.reload(d) {
+		d.askedFor = disk // it was said once; saving still asks before it writes over the file
+	}
 }
 
-// reload replaces a document's text with its file's, dropping unsaved changes.
-func (h *nativeHost) reload(d *nativeDoc) {
+// reload replaces a document's text with its file's, dropping unsaved changes; false, after
+// telling the user why, when the file cannot be read as text any more.
+func (h *nativeHost) reload(d *nativeDoc) bool {
 	load := textbuf.Load
 	if d.ed.Buf.Binary() {
 		load = textbuf.LoadBinary
 	}
+	disk, _ := stampOf(d.path)
 	buf, err := load(d.path)
 	if err != nil {
 		h.s.Notify(notifications.Error, "Reload failed", err.Error())
-		return
-	}
-	st, err := os.Stat(d.path)
-	if err != nil {
-		return
+		return false
 	}
 	cur := d.ed.Cur
 	if d.ed.Buf.ReadOnly {
-		d.ed.Buf.Reset(buf) // Replace refuses a read-only buffer, and would copy all of it
+		d.ed.Buf.Reset(buf) // Reload would copy all of a file this large
 	} else {
-		d.ed.Buf.Replace(textbuf.Range{End: d.ed.Buf.End()}, buf.Text())
-		d.ed.Buf.Seal()
+		d.ed.Buf.Reload(buf)
 	}
-	d.ed.Buf.MarkSaved() // the text is the file's again
+	d.ed.Fix()
 	d.ed.SetCursor(cur, false)
-	d.mtime = st.ModTime()
+	d.disk = disk
 	h.edited(d)
+	d.ed.Refresh()
 	h.s.logf("%s reloaded: it changed on disk", d.name())
+	return true
 }
 
 // close closes a tab, asking first when the document has unsaved changes.
@@ -304,15 +324,8 @@ func (h *nativeHost) close(d *nativeDoc) {
 		h.remove(d)
 		return
 	}
-	save := func() {
-		if h.save(d) {
-			h.remove(d)
-		}
-	}
-	if d.path == "" {
-		save = func() { h.s.nativeSaveAs(d) }
-	}
-	h.s.confirmUnsaved(fmt.Sprintf("Save changes to %s?", d.name()), save, func() { h.remove(d) })
+	h.s.confirmUnsaved(fmt.Sprintf("Save changes to %s?", d.name()),
+		func() { h.saveThen([]*nativeDoc{d}, func() { h.remove(d) }) }, func() { h.remove(d) })
 }
 
 func (h *nativeHost) remove(d *nativeDoc) {
@@ -328,14 +341,14 @@ func (h *nativeHost) remove(d *nativeDoc) {
 // save writes a document to its file; false, after telling the user why, when it could not.
 func (h *nativeHost) save(d *nativeDoc) bool {
 	if d.path == "" {
-		h.s.nativeSaveAs(d)
+		h.s.nativeSaveAs(d, nil)
 		return false
 	}
 	if d.ed.Buf.ReadOnly {
 		h.s.Notify(notifications.Info, d.name()+" is read-only", "It is a binary file shown as text; nothing is written back.")
 		return false
 	}
-	if st, err := os.Stat(d.path); err == nil && st.ModTime().After(d.mtime) {
+	if disk, ok := stampOf(d.path); ok && !disk.same(d.disk) {
 		h.s.askConflict(d) // changed on disk since it was loaded or saved
 		return false
 	}
@@ -348,9 +361,7 @@ func (h *nativeHost) write(d *nativeDoc) bool {
 		h.s.Notify(notifications.Error, "Save failed", err.Error())
 		return false
 	}
-	if st, err := os.Stat(d.path); err == nil {
-		d.mtime = st.ModTime()
-	}
+	d.disk, _ = stampOf(d.path)
 	if d.client != nil {
 		_ = d.client.DidSave(d.uri)
 	}
@@ -362,28 +373,37 @@ func (h *nativeHost) write(d *nativeDoc) bool {
 	return true
 }
 
-// saveAs writes a document to a new path, which becomes its file.
-func (h *nativeHost) saveAs(d *nativeDoc, path string) {
+// saveAs writes a document to a new path, which becomes its file; false, after telling the user
+// why, when it could not.
+func (h *nativeHost) saveAs(d *nativeDoc, path string) bool {
+	if o := h.docFor(path); o != nil && o != d {
+		// Two tabs on one file would each save over the other's changes.
+		h.s.Notify(notifications.Warning, filepath.Base(path)+" is open in another tab", "Close that tab first, or choose another name.")
+		return false
+	}
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		h.s.Notify(notifications.Error, "Save As failed", err.Error())
-		return
+		return false
 	}
 	if err := d.ed.Buf.Save(path); err != nil {
 		h.s.Notify(notifications.Error, "Save As failed", err.Error())
-		return
+		return false
 	}
 	if d.client != nil && d.uri != "" {
 		_ = d.client.DidClose(d.uri)
 		d.client, d.uri = nil, ""
 	}
 	d.path, d.untitled = path, ""
-	if st, err := os.Stat(path); err == nil {
-		d.mtime = st.ModTime()
-	}
+	d.disk, _ = stampOf(path)
+	d.ed.SetPath(path) // the new name may be another language's
+	d.lspDiags = nil
+	h.showDiagnostics(d, nil)
 	h.title(d)
 	h.s.addRecent(prefRecentFiles, path)
 	h.s.explorer.SetActive(h.s.activeFile())
 	h.attach(d)
+	h.syncStatus()
+	return true
 }
 
 // modified lists the documents with unsaved changes.
@@ -406,6 +426,34 @@ func (h *nativeHost) saveAll() bool {
 		ok = h.save(d) && ok
 	}
 	return ok
+}
+
+// saveFiles saves the modified documents that have a file, before a build or a run: an untitled
+// one is no part of it.
+func (h *nativeHost) saveFiles() bool {
+	ok := true
+	for _, d := range h.modified() {
+		if d.path != "" {
+			ok = h.save(d) && ok
+		}
+	}
+	return ok
+}
+
+// saveThen saves docs one after the other, asking for a name for each untitled one, and runs
+// then once all are saved. It stops at the first that is not: save said why, or the user
+// cancelled.
+func (h *nativeHost) saveThen(docs []*nativeDoc, then func()) {
+	for i, d := range docs {
+		if d.path == "" {
+			h.s.nativeSaveAs(d, func() { h.saveThen(docs[i+1:], then) })
+			return
+		}
+		if !h.save(d) {
+			return
+		}
+	}
+	then()
 }
 
 // noFileOpen is the editor's status with the native editor and no document selected.
@@ -438,8 +486,11 @@ func (h *nativeHost) syncStatus() {
 	if n := d.ed.LineCut(d.ed.Cur.Line); n > 0 {
 		text += fmt.Sprintf(" · Line cut: %d more characters at its end", n)
 	}
-	if d.client != nil {
+	switch {
+	case d.client != nil:
 		text += " · " + d.client.Name
+	case d.untrusted != "":
+		text += " · " + d.untrusted + " (folder not trusted)"
 	}
 	if h.s.statusEditor.text.Text != text {
 		h.s.statusEditor.SetText(text)
@@ -460,8 +511,15 @@ func (h *nativeHost) attach(d *nativeDoc) {
 	}
 	d.lang, d.uri = lang, lsp.URI(d.path)
 	root := srv.Root(d.path, h.s.root)
+	if d.untrusted = ""; srv.RunsProject && !h.mayRun(d.path, root) {
+		h.awaitTrust(d, srv.Name)
+		return
+	}
 	key := srv.Name + "|" + strings.ToLower(root)
-	if c := h.clients[key]; c != nil && c.Err() == nil {
+	h.mu.Lock()
+	c := h.clients[key]
+	h.mu.Unlock()
+	if c != nil && c.Err() == nil {
 		h.opened(d, c)
 		return
 	}
@@ -469,7 +527,7 @@ func (h *nativeHost) attach(d *nativeDoc) {
 		h.waiting[key] = append(h.waiting[key], d)
 		return
 	}
-	cmd := srv.Command(toolchain.LookPath)
+	cmd := h.command(srv)
 	if cmd == nil {
 		if !h.missing[srv.Name] {
 			h.missing[srv.Name] = true
@@ -492,8 +550,7 @@ func (h *nativeHost) attach(d *nativeDoc) {
 		defer h.starting.Done()
 		ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 		defer cancel()
-		var c *lsp.Client
-		c, err := lsp.Start(ctx, root, cmd, func(uri string, diags []lsp.Diagnostic) {
+		c, err := lsp.Start(ctx, root, cmd, func(c *lsp.Client, uri string, diags []lsp.Diagnostic) {
 			h.s.dispatch(func() { h.diagnostics(c, uri, diags) })
 		})
 		if err == nil {
@@ -509,8 +566,7 @@ func (h *nativeHost) attach(d *nativeDoc) {
 				scancel()
 				return
 			}
-			c.Settings = settings
-			_ = c.Configure()
+			_ = c.Configure(settings)
 		}
 		h.s.dispatch(func() {
 			docs := h.waiting[key]
@@ -528,13 +584,110 @@ func (h *nativeHost) attach(d *nativeDoc) {
 			}
 			h.s.logf("%s attached (%s)", name, root)
 			for _, d := range docs {
-				if h.docs[d.item] == d {
+				if h.docs[d.item] == d && d.uri == lsp.URI(d.path) { // not closed or saved under another name
 					h.opened(d, c)
 				}
 			}
 			h.syncStatus()
+			go func() {
+				<-c.Done
+				h.s.dispatch(func() { h.serverEnded(key, name, c) })
+			}()
 		})
 	}()
+}
+
+// maxRestarts is how often a language server that ends by itself is started again in a session.
+const maxRestarts = 3
+
+// serverEnded runs when a language server's process has ended while the editor still wants it:
+// its documents lose their problems and get a new server, unless it keeps ending.
+func (h *nativeHost) serverEnded(key, name string, c *lsp.Client) {
+	h.mu.Lock()
+	wanted := h.clients[key] == c && !h.stopped
+	delete(h.running, c)
+	if wanted {
+		delete(h.clients, key)
+	}
+	h.mu.Unlock()
+	if !wanted {
+		return
+	}
+	again := h.restarts[key] < maxRestarts
+	h.restarts[key]++
+	if again {
+		h.s.logf("%s stopped (%v); starting it again", name, c.Err())
+	} else {
+		h.s.Notify(notifications.Warning, name+" keeps stopping", "Completion and diagnostics are off for its files until PyxForge starts again.")
+	}
+	for _, d := range h.docs {
+		if d.client != c {
+			continue
+		}
+		h.detach(d)
+		if again {
+			h.attach(d)
+		}
+	}
+	h.s.refreshProblems()
+	h.syncStatus()
+}
+
+// detach takes a document from its language server, with the problems the server reported.
+func (h *nativeHost) detach(d *nativeDoc) {
+	d.client, d.lspDiags = nil, nil
+	d.ed.Complete = nil
+	d.ed.ShowCompletions(nil)
+	h.showDiagnostics(d, nil)
+}
+
+// mayRun reports whether a server that can run a project's own code may start in root for the
+// file at path: the user trusts root, or trusts the open workspace the file is in.
+func (h *nativeHost) mayRun(path, root string) bool {
+	s := h.s
+	return s.trusted(root) || s.root != "" && workspace.Within(s.root, path) && s.trusted(s.root)
+}
+
+// awaitTrust notes that a document's server is not started because the folder is not trusted,
+// and says so once per server.
+func (h *nativeHost) awaitTrust(d *nativeDoc, name string) {
+	d.untrusted = name
+	h.syncStatus()
+	if h.missing["trust "+name] {
+		return
+	}
+	h.missing["trust "+name] = true
+	h.s.Notify(notifications.Info, name+" waits for your trust",
+		name+" can run code from the project, so it starts only in a folder you trust: Trust This Folder in the palette.")
+}
+
+// trustChanged starts the language servers that waited for trust, and stops those whose folder
+// is no longer trusted.
+func (h *nativeHost) trustChanged() {
+	for _, d := range h.docs {
+		srv, _ := lsp.ForFile(d.path)
+		if srv == nil || !srv.RunsProject {
+			continue
+		}
+		root := srv.Root(d.path, h.s.root)
+		switch may := h.mayRun(d.path, root); {
+		case may && d.untrusted != "":
+			h.attach(d)
+		case !may && d.client != nil:
+			key := srv.Name + "|" + strings.ToLower(root)
+			c := d.client
+			h.mu.Lock()
+			if h.clients[key] == c {
+				delete(h.clients, key)
+				go c.Kill()
+			}
+			h.mu.Unlock()
+			h.detach(d)
+			h.awaitTrust(d, srv.Name)
+		}
+	}
+	h.s.refreshProblems()
+	h.syncStatus()
 }
 
 // opened tells a running server about a document and wires completion to it.
@@ -552,7 +705,7 @@ func (h *nativeHost) complete(d *nativeDoc, at codeedit.Pos) {
 	if c == nil {
 		return
 	}
-	prefix := strings.ToLower(d.ed.IdentifierBefore())
+	prefix, version := strings.ToLower(d.ed.IdentifierBefore()), d.ed.Buf.Version()
 	pos := lsp.Position{Line: at.Line, Character: c.Character(d.ed.Buf.Line(at.Line), at.Col)}
 	go func() {
 		ctx, cancel := lsp.Context()
@@ -583,7 +736,11 @@ func (h *nativeHost) complete(d *nativeDoc, at codeedit.Pos) {
 				break
 			}
 		}
-		d.ed.ShowCompletions(out)
+		h.s.dispatch(func() {
+			if d.client == c && d.ed.Buf.Version() == version && d.ed.Cur == at { // else it answers a question no longer asked
+				d.ed.ShowCompletions(out)
+			}
+		})
 	}()
 }
 
@@ -673,6 +830,10 @@ func (h *nativeHost) definition(d *nativeDoc) {
 
 // goTo opens path and puts the cursor at a server position.
 func (h *nativeHost) goTo(path string, p lsp.Position, c *lsp.Client) {
+	if path == "" { // a server may name something that is no file, such as code inside an archive
+		h.s.Notify(notifications.Info, "Not in a file", "The language server points to something PyxForge cannot open as a file.")
+		return
+	}
 	d := h.open(path, true)
 	if d == nil {
 		return
@@ -690,18 +851,21 @@ func (h *nativeHost) rename(d *nativeDoc, newName string) {
 	if d.client == nil || strings.TrimSpace(newName) == "" {
 		return
 	}
-	c, uri := d.client, d.uri
+	c, uri, asked := d.client, d.uri, h.versions()
 	pos := lsp.Position{Line: d.ed.Cur.Line, Character: c.Character(d.ed.Buf.Line(d.ed.Cur.Line), d.ed.Cur.Col)}
 	go func() {
 		ctx, cancel := lsp.Context()
 		defer cancel()
 		w, err := c.Rename(ctx, uri, pos, newName)
 		h.s.dispatch(func() {
+			var n, files int
+			if err == nil {
+				n, files, err = h.applyEdits(w.Files(), c, asked)
+			}
 			if err != nil {
 				h.s.Notify(notifications.Error, "Not renamed", err.Error())
 				return
 			}
-			n, files := h.applyEdits(w.Files(), c)
 			h.s.Notify(notifications.Success, "Renamed", fmt.Sprintf("%d changes in %d files.", n, files))
 		})
 	}()
@@ -713,63 +877,98 @@ func (h *nativeHost) format(d *nativeDoc) {
 		h.s.Notify(notifications.Info, "No language server", "Format Document needs a language server for this file type.")
 		return
 	}
-	c, uri := d.client, d.uri
-	spaces := d.ed.Indent != "\t"
+	c, uri, asked := d.client, d.uri, h.versions()
+	spaces, width := d.ed.Indent != "\t", d.ed.TabWidth
+	if spaces {
+		width = len(d.ed.Indent)
+	}
 	go func() {
 		ctx, cancel := lsp.Context()
 		defer cancel()
-		edits, err := c.Format(ctx, uri, max(len(d.ed.Indent), 4), spaces)
+		edits, err := c.Format(ctx, uri, width, spaces)
 		h.s.dispatch(func() {
+			if err == nil {
+				_, _, err = h.applyEdits(map[string][]lsp.TextEdit{uri: edits}, c, asked)
+			}
 			if err != nil {
 				h.s.Notify(notifications.Error, "Not formatted", err.Error())
-				return
 			}
-			h.applyEdits(map[string][]lsp.TextEdit{uri: edits}, c)
 		})
 	}()
 }
 
-// applyEdits applies a server's edits: to the open document of each file, as one undo step,
-// or to the file on disk. It returns how many edits it made, and in how many files.
-func (h *nativeHost) applyEdits(byURI map[string][]lsp.TextEdit, c *lsp.Client) (n, files int) {
-	for uri, edits := range byURI {
-		path := lsp.Path(uri)
-		d := h.docFor(path)
-		if d == nil {
-			buf, err := textbuf.Load(path)
-			if err != nil {
-				continue
-			}
-			applyTo(buf, edits, c)
-			if err := buf.Save(path); err != nil {
-				h.s.Notify(notifications.Error, "Not saved: "+filepath.Base(path), err.Error())
-				continue
-			}
-		} else {
-			d.ed.Buf.Seal()
-			applyTo(d.ed.Buf, edits, c)
-			d.ed.Buf.Seal()
-			d.ed.Fix()
-			h.edited(d)
-			d.ed.Refresh()
-		}
-		n += len(edits)
-		files++
+// versions is every open document's version now, for applyEdits.
+func (h *nativeHost) versions() map[*nativeDoc]int {
+	out := make(map[*nativeDoc]int, len(h.docs))
+	for _, d := range h.docs {
+		out[d] = d.ed.Buf.Version()
 	}
-	return n, files
+	return out
 }
 
-// applyTo applies edits, last first, so earlier positions stay valid.
+// applyEdits applies a server's edits: to the open document of each file, as one undo step,
+// or to the file on disk. It returns how many edits it made, and in how many files. asked is the
+// documents' versions when the server was asked: its positions mean nothing in a text that has
+// changed since. Every file is read first, so an error there changes none of them.
+func (h *nativeHost) applyEdits(byURI map[string][]lsp.TextEdit, c *lsp.Client, asked map[*nativeDoc]int) (n, files int, err error) {
+	type target struct {
+		path  string
+		d     *nativeDoc
+		buf   *textbuf.Buffer
+		edits []lsp.TextEdit
+	}
+	var targets []target
+	for uri, edits := range byURI {
+		if len(edits) == 0 {
+			continue
+		}
+		t := target{path: lsp.Path(uri), edits: edits}
+		if t.path == "" {
+			return 0, 0, fmt.Errorf("%s is not a file PyxForge can change", uri)
+		}
+		if t.d = h.docFor(t.path); t.d != nil {
+			t.buf = t.d.ed.Buf
+			if v, ok := asked[t.d]; ok && v != t.buf.Version() {
+				return 0, 0, fmt.Errorf("%s changed while the language server worked; try again", t.d.name())
+			}
+			if t.buf.ReadOnly {
+				return 0, 0, fmt.Errorf("%s is read-only", t.d.name())
+			}
+		} else if t.buf, err = textbuf.Load(t.path); err != nil {
+			return 0, 0, err
+		}
+		targets = append(targets, t)
+	}
+	var failed []error
+	for _, t := range targets {
+		t.buf.Seal()
+		applyTo(t.buf, t.edits, c)
+		t.buf.Seal()
+		if t.d != nil {
+			t.d.ed.Fix()
+			h.edited(t.d)
+			t.d.ed.Refresh()
+		} else if err := t.buf.Save(t.path); err != nil {
+			failed = append(failed, fmt.Errorf("%s was not changed: %w", filepath.Base(t.path), err))
+			continue
+		}
+		n += len(t.edits)
+		files++
+	}
+	return n, files, errors.Join(failed...)
+}
+
+// applyTo applies edits, last first, so earlier positions stay valid. Edits at one position keep
+// their order: the text of the first ends up first.
 func applyTo(b *textbuf.Buffer, edits []lsp.TextEdit, c *lsp.Client) {
 	sorted := slices.Clone(edits)
-	sort.SliceStable(sorted, func(i, j int) bool {
-		a, b := sorted[i].Range.Start, sorted[j].Range.Start
-		return a.Line > b.Line || a.Line == b.Line && a.Character > b.Character
+	slices.SortStableFunc(sorted, func(a, b lsp.TextEdit) int {
+		return cmp.Or(cmp.Compare(a.Range.Start.Line, b.Range.Start.Line), cmp.Compare(a.Range.Start.Character, b.Range.Start.Character))
 	})
 	pos := func(p lsp.Position) textbuf.Pos {
 		return textbuf.Pos{Line: p.Line, Col: c.Column(b.Line(p.Line), p.Character)}
 	}
-	for _, e := range sorted {
+	for _, e := range slices.Backward(sorted) {
 		b.Replace(textbuf.Range{Start: pos(e.Range.Start), End: pos(e.Range.End)}, e.NewText)
 	}
 }
@@ -800,39 +999,49 @@ func (h *nativeHost) toggleBreakpointAt(d *nativeDoc, line int) {
 	h.marks(d)
 }
 
-// shiftBreakpoints keeps breakpoints on their lines when lines are added or removed above.
-func (h *nativeHost) shiftBreakpoints(d *nativeDoc, c textbuf.Change) {
-	if d.path == "" {
+// shiftLines keeps a document's breakpoints, bookmarks and stopped line on their lines when
+// lines are added or removed above; one whose own line is removed goes with it.
+func (h *nativeHost) shiftLines(d *nativeDoc, c textbuf.Change) {
+	if d.path == "" || strings.Count(c.Text, "\n") == c.Range.End.Line-c.Range.Start.Line {
 		return
 	}
-	delta := strings.Count(c.Text, "\n") - (c.Range.End.Line - c.Range.Start.Line)
-	if delta == 0 {
-		return
-	}
-	changed := false
-	list := slices.Clone(h.s.breakpoints)
-	for i, b := range list {
-		if !sameFile(b.File, d.path) {
-			continue
+	if d.stopLine > 0 {
+		l, ok := c.Line(d.stopLine - 1)
+		if d.stopLine = l + 1; !ok {
+			d.stopLine = 0
 		}
-		var lines []int
-		for _, l := range b.Lines {
-			switch {
-			case l-1 > c.Range.Start.Line && l-1 <= c.Range.End.Line && delta < 0:
-				// the line was removed: the breakpoint goes with it
-			case l-1 > c.Range.Start.Line || l-1 == c.Range.Start.Line && c.Range.Start.Col == 0 && delta > 0:
-				lines = append(lines, l+delta)
-			default:
-				lines = append(lines, l)
-			}
-		}
-		list[i] = Breakpoint{File: b.File, Lines: lines}
-		changed = true
 	}
-	if changed {
-		h.s.setBreakpoints(slices.DeleteFunc(list, func(b Breakpoint) bool { return len(b.Lines) == 0 }))
+	if list, moved := shifted(h.s.breakpoints, d.path, c); moved {
+		h.s.setBreakpoints(list)
 		h.marks(d)
 	}
+	if list, moved := shifted(h.s.bookmarks, d.path, c); moved {
+		h.s.bookmarks = list
+		h.s.syncBookmarks()
+		h.marks(d)
+	}
+}
+
+// shifted is list after a change to file, and whether any of its lines moved.
+func shifted(list []Breakpoint, file string, c textbuf.Change) (out []Breakpoint, moved bool) {
+	for _, b := range list {
+		if sameFile(b.File, file) {
+			var lines []int
+			for _, l := range b.Lines {
+				if to, ok := c.Line(l - 1); ok {
+					lines = append(lines, to+1)
+				}
+			}
+			if !slices.Equal(lines, b.Lines) {
+				moved = true
+				if b.Lines = slices.Compact(lines); len(lines) == 0 {
+					continue
+				}
+			}
+		}
+		out = append(out, b)
+	}
+	return out, moved
 }
 
 // marks draws a document's breakpoints and stopped line in its gutter.
@@ -897,7 +1106,7 @@ func (h *nativeHost) find(d *nativeDoc, text string, o FindOptions, back, here b
 		d.ed.Refresh()
 		return FindResult{}
 	}
-	all := matches(d.ed.Model, text, o)
+	all := d.ed.Buf.Search(text, o)
 	if len(all) == 0 {
 		return FindResult{}
 	}
@@ -935,38 +1144,9 @@ func (h *nativeHost) find(d *nativeDoc, text string, o FindOptions, back, here b
 	return FindResult{Current: pick + 1, Total: len(all)}
 }
 
-// matches lists every match of text in a model, in order.
-func matches(m *codeedit.Model, text string, o FindOptions) []codeedit.Range {
-	var out []codeedit.Range
-	q := []rune(text)
-	if !o.MatchCase {
-		q = []rune(strings.ToLower(text))
-	}
-	for l := 0; l < m.Buf.LineCount(); l++ {
-		line := m.Buf.Line(l)
-		cmp := line
-		if !o.MatchCase {
-			cmp = []rune(strings.ToLower(string(line)))
-		}
-		for i := 0; i+len(q) <= len(cmp); i++ {
-			if string(cmp[i:i+len(q)]) != string(q) {
-				continue
-			}
-			if o.WholeWord && (i > 0 && isWordRune(line[i-1]) || i+len(q) < len(line) && isWordRune(line[i+len(q)])) {
-				continue
-			}
-			out = append(out, codeedit.Range{Start: codeedit.Pos{Line: l, Col: i}, End: codeedit.Pos{Line: l, Col: i + len(q)}})
-			i += len(q) - 1
-		}
-	}
-	return out
-}
-
-func isWordRune(r rune) bool { return r == '_' || unicode.IsLetter(r) || unicode.IsDigit(r) }
-
 // replace replaces the selected match and moves to the next.
 func (h *nativeHost) replace(d *nativeDoc, text, with string, o FindOptions) FindResult {
-	all := matches(d.ed.Model, text, o)
+	all := d.ed.Buf.Search(text, o)
 	if d.ed.HasSelection() && slices.Contains(all, d.ed.Selection()) {
 		d.ed.Paste(with)
 		h.edited(d)
@@ -976,18 +1156,13 @@ func (h *nativeHost) replace(d *nativeDoc, text, with string, o FindOptions) Fin
 
 // replaceAll replaces every match, as one undo step.
 func (h *nativeHost) replaceAll(d *nativeDoc, text, with string, o FindOptions) int {
-	all := matches(d.ed.Model, text, o)
-	d.ed.Buf.Seal()
-	for i := len(all) - 1; i >= 0; i-- {
-		d.ed.Buf.Replace(all[i], with)
-	}
-	d.ed.Buf.Seal()
-	d.ed.Fix()
-	if len(all) > 0 {
+	n := d.ed.Buf.ReplaceAll(text, with, o)
+	if n > 0 {
+		d.ed.Fix()
 		h.edited(d)
+		d.ed.Refresh()
 	}
-	d.ed.Refresh()
-	return len(all)
+	return n
 }
 
 // --- Shutdown

@@ -6,8 +6,7 @@ import (
 	"strings"
 )
 
-// Server is a language server PyxForge knows how to start: the same table as the Neovim
-// configuration's (nvim/lua/pyxforge/lsp.lua), keyed by file extension instead of filetype.
+// Server is a language server PyxForge knows how to start.
 type Server struct {
 	Name string
 	// Commands are the ways to start it, in order of preference; the first whose program is
@@ -20,6 +19,9 @@ type Server struct {
 	// Settings are sent with workspace/didChangeConfiguration after start-up (pyright
 	// analyses nothing without them).
 	Settings any
+	// RunsProject says that analysing a project can run programs or code the project's own files
+	// name, so the server starts only in a folder the user trusts.
+	RunsProject bool
 }
 
 // Servers is every server PyxForge starts.
@@ -27,14 +29,18 @@ var Servers = []Server{
 	{Name: "clangd", Commands: [][]string{{"clangd"}},
 		Exts:    map[string]string{".c": "c", ".h": "c", ".cc": "cpp", ".cpp": "cpp", ".cxx": "cpp", ".hpp": "cpp", ".hh": "cpp", ".hxx": "cpp"},
 		Markers: []string{"compile_commands.json", ".clangd", "pyxforge.toml", ".git"}},
-	{Name: "gopls", Commands: [][]string{{"gopls"}},
+	// The go command it runs follows go.mod's toolchain line and the project's cgo flags.
+	{Name: "gopls", Commands: [][]string{{"gopls"}}, RunsProject: true,
 		Exts: map[string]string{".go": "go", ".mod": "go.mod"}, Markers: []string{"go.mod", ".git"}},
-	{Name: "rust-analyzer", Commands: [][]string{{"rust-analyzer"}},
+	// Builds and runs the project's build scripts and procedural macros.
+	{Name: "rust-analyzer", Commands: [][]string{{"rust-analyzer"}}, RunsProject: true,
 		Exts: map[string]string{".rs": "rust"}, Markers: []string{"Cargo.toml", ".git"}},
-	{Name: "asm-lsp", Commands: [][]string{{"asm-lsp"}},
+	// Runs the compiler .asm-lsp.toml names.
+	{Name: "asm-lsp", Commands: [][]string{{"asm-lsp"}}, RunsProject: true,
 		Exts:    map[string]string{".asm": "nasm", ".nasm": "nasm", ".s": "asm", ".inc": "nasm"},
 		Markers: []string{".asm-lsp.toml", "pyxforge.toml", ".git"}},
-	{Name: "lua-language-server", Commands: [][]string{{"lua-language-server"}},
+	// Loads the plugin .luarc.json names.
+	{Name: "lua-language-server", Commands: [][]string{{"lua-language-server"}}, RunsProject: true,
 		Exts: map[string]string{".lua": "lua"}, Markers: []string{".luarc.json", ".git"}},
 	{Name: "taplo", Commands: [][]string{{"taplo", "lsp", "stdio"}},
 		Exts: map[string]string{".toml": "toml"}, Markers: []string{"pyxforge.toml", ".git"}},
@@ -42,14 +48,16 @@ var Servers = []Server{
 		Exts: map[string]string{".md": "markdown", ".markdown": "markdown"}, Markers: []string{".marksman.toml", ".git"}},
 	{Name: "bash-language-server", Commands: [][]string{{"bash-language-server", "start"}},
 		Exts: map[string]string{".sh": "shellscript", ".bash": "shellscript"}, Markers: []string{".git"}},
-	{Name: "pyright", Commands: [][]string{{"pyright-langserver", "--stdio"}, {"basedpyright-langserver", "--stdio"}},
+	// Runs the Python of the virtual environment the project's configuration names.
+	{Name: "pyright", Commands: [][]string{{"pyright-langserver", "--stdio"}, {"basedpyright-langserver", "--stdio"}}, RunsProject: true,
 		Exts: map[string]string{".py": "python", ".pyi": "python"},
 		Settings: map[string]any{
 			"python":       map[string]any{"analysis": map[string]any{"diagnosticMode": "openFilesOnly", "autoSearchPaths": true}},
 			"basedpyright": map[string]any{"analysis": map[string]any{"diagnosticMode": "openFilesOnly"}},
 		},
 		Markers: []string{"pyproject.toml", "pyrightconfig.json", "setup.py", "setup.cfg", "requirements.txt", ".git"}},
-	{Name: "typescript-language-server", Commands: [][]string{{"typescript-language-server", "--stdio"}},
+	// Loads the project's own TypeScript and its plugins from node_modules.
+	{Name: "typescript-language-server", Commands: [][]string{{"typescript-language-server", "--stdio"}}, RunsProject: true,
 		Exts:    map[string]string{".js": "javascript", ".mjs": "javascript", ".cjs": "javascript", ".jsx": "javascriptreact", ".ts": "typescript", ".tsx": "typescriptreact"},
 		Markers: []string{"tsconfig.json", "jsconfig.json", "package.json", ".git"}},
 }

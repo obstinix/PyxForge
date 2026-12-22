@@ -136,16 +136,10 @@ func (s *Shell) closeTabs(items []*container.TabItem) {
 	sort.Slice(mod, func(i, j int) bool { return mod[i].name() < mod[j].name() })
 	var names []string
 	for _, d := range mod {
-		names = append(names, displayName(d.path))
+		names = append(names, d.name())
 	}
 	s.confirmUnsaved(fmt.Sprintf("Save changes to %s?", strings.Join(names, ", ")), func() {
-		ok := true
-		for _, d := range mod {
-			ok = s.nat.save(d) && ok
-		}
-		if ok {
-			closeAll()
-		}
+		s.nat.saveThen(mod, closeAll)
 	}, closeAll)
 }
 
