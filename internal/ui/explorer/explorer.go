@@ -49,10 +49,10 @@ func hidden(name string) bool { return (*hiddenSet.Load())[name] }
 // DefaultShowLimit is how many entries of a folder are listed before a "Show all" row.
 const DefaultShowLimit = 500
 
-// syncWait is how long a listing may take before the tree shows "Loading…" and goes on: a
+// SyncWait is how long a listing may take before the tree shows "Loading…" and goes on: a
 // local folder lists well within it and shows at once; a slow drive or network share does not
 // hold the window up.
-var syncWait = 30 * time.Millisecond // a variable for the tests (TestMain)
+var SyncWait = 30 * time.Millisecond // a variable for tests, whose driver has no UI thread to hand a late listing to
 
 // The tree's own rows that are not files: a folder being listed, and the end of a long one.
 const (
@@ -403,7 +403,7 @@ func (e *Explorer) Reload() {
 }
 
 // childUIDs is what the tree shows under a folder. A folder not yet listed is listed on a
-// worker: if that ends within syncWait the rows show at once, else a "Loading…" row stands in
+// worker: if that ends within SyncWait the rows show at once, else a "Loading…" row stands in
 // until it does. A folder listed before and changed on disk keeps its rows until the new
 // listing arrives.
 func (e *Explorer) childUIDs(id widget.TreeNodeID) []widget.TreeNodeID {
@@ -414,7 +414,7 @@ func (e *Explorer) childUIDs(id widget.TreeNodeID) []widget.TreeNodeID {
 		return e.capped(id, kids)
 	}
 	if !e.loading[id] {
-		e.load(id, syncWait)
+		e.load(id, SyncWait)
 	}
 	if kids, ok := e.children[id]; ok {
 		return e.capped(id, kids)

@@ -99,7 +99,7 @@ func TestWatchCreateExpandReveal(t *testing.T) {
 	}
 	e := New(root)
 	// Everything the explorer does on the UI thread comes through posted and runs here: a
-	// listing slower than syncWait (likely under the race detector) included.
+	// listing slower than SyncWait (likely under the race detector) included.
 	posted := make(chan func(), 64)
 	e.Dispatch = func(f func()) { posted <- f }
 	if err := e.Watch(e.Dispatch); err != nil {

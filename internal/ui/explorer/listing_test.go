@@ -12,7 +12,7 @@ import (
 	"fyne.io/fyne/v2/test"
 )
 
-// TestSlowFolderShowsLoading: a folder that takes longer than syncWait to list shows a
+// TestSlowFolderShowsLoading: a folder that takes longer than SyncWait to list shows a
 // "Loading…" row at once, and its rows when the worker ends; the UI thread never waits on it.
 func TestSlowFolderShowsLoading(t *testing.T) {
 	test.NewTempApp(t)
@@ -22,9 +22,9 @@ func TestSlowFolderShowsLoading(t *testing.T) {
 	release := make(chan struct{})
 	listDir = func(dir string) listing { <-release; return list(dir) }
 	defer func() { listDir = list }()
-	wait := syncWait
-	syncWait = 30 * time.Millisecond // the real wait: this test is about passing it
-	defer func() { syncWait = wait }()
+	wait := SyncWait
+	SyncWait = 30 * time.Millisecond // the real wait: this test is about passing it
+	defer func() { SyncWait = wait }()
 	e := New(root)
 	posted := make(chan func(), 4)
 	e.Dispatch = func(f func()) { posted <- f }
