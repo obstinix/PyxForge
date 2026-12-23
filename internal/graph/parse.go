@@ -62,6 +62,12 @@ func stripCComments(s string) string {
 	}
 	b := []byte(s)
 	for i := 0; i+1 < len(b); i++ {
+		if b[i] == '/' && b[i+1] == '/' { // a // comment may hold /*, as in src/*.c
+			for i < len(b) && b[i] != '\n' {
+				i++
+			}
+			continue
+		}
 		if b[i] == '/' && b[i+1] == '*' {
 			j := i + 2
 			for j+1 < len(b) && !(b[j] == '*' && b[j+1] == '/') {
