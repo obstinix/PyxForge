@@ -37,15 +37,21 @@ func Over(src, dst color.NRGBA) color.NRGBA {
 
 // luminance is the WCAG 2.x relative luminance of an opaque color.
 func luminance(c color.NRGBA) float64 {
-	lin := func(v uint8) float64 {
+	return 0.2126*linear[c.R] + 0.7152*linear[c.G] + 0.0722*linear[c.B]
+}
+
+// linear is each sRGB channel value's linear light. A backdrop asks for every pixel's.
+var linear = func() (t [256]float64) {
+	for v := range t {
 		s := float64(v) / 255
 		if s <= 0.04045 {
-			return s / 12.92
+			t[v] = s / 12.92
+		} else {
+			t[v] = math.Pow((s+0.055)/1.055, 2.4)
 		}
-		return math.Pow((s+0.055)/1.055, 2.4)
 	}
-	return 0.2126*lin(c.R) + 0.7152*lin(c.G) + 0.0722*lin(c.B)
-}
+	return t
+}()
 
 // Luminance is c's WCAG relative luminance, 0 for black to 1 for white.
 func Luminance(c color.NRGBA) float64 { return luminance(c) }
