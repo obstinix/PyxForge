@@ -39,8 +39,8 @@ type Group struct {
 
 // DefaultSettings are a new view's.
 func DefaultSettings() Settings {
-	return Settings{Orphans: true, Attachments: false, GroupBy: "folder", Scheme: SchemeTheme, NodeSize: "pagerank",
-		SizeFactor: 1, LinkWidth: 1, LinkOpacity: 0.45, LabelAt: 5, Glow: "hubs", NodeCap: DefaultNodeCap, Forces: graph.DefaultForces}
+	return Settings{Orphans: false, Attachments: false, GroupBy: "folder", Scheme: SchemeSpectrum, NodeSize: "pagerank",
+		SizeFactor: 1, LinkWidth: 1, LinkOpacity: 0.4, LabelAt: 7, Glow: "hubs", NodeCap: DefaultNodeCap, Forces: graph.DefaultForces}
 }
 
 // term is one word of a query.
@@ -114,6 +114,9 @@ func Attachment(n graph.Node) bool { return n.Kind == graph.File && !sourceExt[n
 func visible(g *graph.Graph, m graph.Metrics, s Settings) []bool {
 	terms := parseQuery(s.Query)
 	out := make([]bool, len(g.Nodes))
+	if len(g.Edges) == 0 {
+		s.Orphans = true // nothing is linked: without them the graph would be empty
+	}
 	for i, n := range g.Nodes {
 		switch {
 		case s.NotesOnly && n.Kind != graph.Note:
@@ -128,45 +131,82 @@ func visible(g *graph.Graph, m graph.Metrics, s Settings) []bool {
 	return out
 }
 
-// groups gives each node its colour index under the settings. Folders, extensions and
-// clusters are numbered by size, largest first, so the biggest groups get the scheme's first,
-// most distinct colours; ties go by name.
+// maxGroups is how many groups have a colour of their own: as many as a scheme has colours.
+const maxGroups = 12
+
+// groups gives each node its colour index under the settings (grouping).
 func groups(g *graph.Graph, m graph.Metrics, s Settings) []int {
+	out, _ := grouping(g, m, s)
+	return out
+}
+
+// grouping gives each node the index of its group, and the groups their names. Folders,
+// extensions and clusters are numbered by size, largest first, so the biggest groups get the
+// scheme's first, most distinct colours; ties go by name. -1 is no group, or one past the
+// scheme's colours.
+func grouping(g *graph.Graph, m graph.Metrics, s Settings) ([]int, []string) {
 	out := make([]int, len(g.Nodes))
 	if s.GroupBy == "query" {
 		var queries [][]term
+		names := make([]string, maxGroups)
 		for _, gr := range s.Groups {
 			queries = append(queries, parseQuery(gr.Query))
+			names[gr.Colour%maxGroups] = gr.Query
 		}
 		for i, n := range g.Nodes {
-			out[i] = -1 // no group: the link colour
+			out[i] = -1
 			for qi, q := range queries {
 				if len(q) > 0 && matches(n, q) {
-					out[i] = s.Groups[qi].Colour
+					out[i] = s.Groups[qi].Colour % maxGroups
 					break
 				}
 			}
 		}
-		return out
+		return out, names
 	}
-	keyOf := func(i int, n graph.Node) string {
-		switch s.GroupBy {
-		case "extension":
-			return n.Ext
-		case "cluster":
-			return fmt.Sprintf("%09d", m.Cluster[i])
+	// Sizes count what the switches show, whatever is searched for: a search does not recolour.
+	unsearched := s
+	unsearched.Query = ""
+	shown := visible(g, m, unsearched)
+	var keys []string
+	var title func(key string) string
+	switch s.GroupBy {
+	case "extension":
+		for _, n := range g.Nodes {
+			keys = append(keys, n.Ext)
 		}
-		top, _, ok := strings.Cut(n.ID, "/")
-		if !ok {
-			return "."
+		title = func(k string) string {
+			if k == "" {
+				return "no extension"
+			}
+			return "." + k
 		}
-		return top
+	case "cluster":
+		top := map[string]int{} // a cluster goes by its most linked-to node
+		for i := range g.Nodes {
+			k := fmt.Sprintf("%09d", m.Cluster[i])
+			keys = append(keys, k)
+			if t, ok := top[k]; !ok || m.PageRank[i] > m.PageRank[t] {
+				top[k] = i
+			}
+		}
+		title = func(k string) string { return "around " + g.Nodes[top[k]].Name() }
+	default:
+		keys = folderKeys(g, shown)
+		title = func(k string) string {
+			if k == "." {
+				return "project folder"
+			}
+			return k
+		}
 	}
 	size := map[string]int{}
-	keys := make([]string, len(g.Nodes))
-	for i, n := range g.Nodes {
-		keys[i] = keyOf(i, n)
-		size[keys[i]]++
+	for i, k := range keys {
+		if shown[i] {
+			size[k]++
+		} else {
+			size[k] += 0 // named, after those on view
+		}
 	}
 	names := make([]string, 0, len(size))
 	for k := range size {
@@ -181,9 +221,66 @@ func groups(g *graph.Graph, m graph.Metrics, s Settings) []int {
 	rank := map[string]int{}
 	for i, k := range names {
 		rank[k] = i
+		if i >= maxGroups {
+			rank[k] = -1
+		}
 	}
 	for i := range g.Nodes {
 		out[i] = rank[keys[i]]
 	}
-	return out
+	names = names[:min(len(names), maxGroups)]
+	for i, k := range names {
+		names[i] = title(k)
+	}
+	return out, names
+}
+
+// folderKeys puts each node in the folder it is told apart by: the top one, or, where one folder
+// holds most of the project (internal/, src/), the folders in that one, and so on down. With the
+// top folder alone nearly the whole graph had one colour.
+func folderKeys(g *graph.Graph, shown []bool) []string {
+	at := func(id string, depth int) string {
+		parts := strings.Split(id, "/")
+		if n := min(depth, len(parts)-1); n > 0 {
+			return strings.Join(parts[:n], "/")
+		}
+		return "."
+	}
+	keys := make([]string, len(g.Nodes))
+	size := map[string]int{}
+	total := 0
+	put := func(i int, key string) {
+		keys[i] = key
+		if shown[i] {
+			size[key]++
+		}
+	}
+	for i, n := range g.Nodes {
+		put(i, at(n.ID, 1))
+		if shown[i] {
+			total++
+		}
+	}
+	for depth := 2; depth <= 5; depth++ {
+		split := ""
+		for k, n := range size {
+			if k != "." && n*5 > total*2 && (split == "" || n > size[split]) {
+				split = k
+			}
+		}
+		if split == "" {
+			break
+		}
+		d := strings.Count(split, "/") + 2
+		delete(size, split)
+		for i, n := range g.Nodes {
+			if keys[i] == split {
+				put(i, at(n.ID, d))
+			}
+		}
+		if size[split] > 0 && len(size) == 1 {
+			break // its files lie in no further folder
+		}
+	}
+	return keys
 }

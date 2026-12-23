@@ -3,6 +3,7 @@ package graphview
 import (
 	"encoding/json"
 	"fmt"
+	"image"
 	"math"
 	"testing"
 	"time"
@@ -12,6 +13,7 @@ import (
 	"fyne.io/fyne/v2/test"
 
 	"github.com/obstinix/PyxForge/internal/graph"
+	"github.com/obstinix/PyxForge/internal/ui/mousetest"
 	"github.com/obstinix/PyxForge/internal/ui/theme"
 )
 
@@ -250,10 +252,15 @@ func TestOpenAndPin(t *testing.T) {
 		t.Fatal("dragging did not pin the node")
 	}
 	moved, _ := v.NodePos("lib/x.go")
-	v.DoubleTapped(&fyne.PointEvent{Position: moved})
+	n := len(opened)
+	v.Tapped(&fyne.PointEvent{Position: moved})
+	v.Tapped(&fyne.PointEvent{Position: moved})
 	v.StopLayout()
-	if v.Pinned("lib/x.go") {
-		t.Error("a double click did not unpin it")
+	if v.Pinned("lib/x.go") || len(opened) != n {
+		t.Errorf("a double click: pinned %v, opened %v", v.Pinned("lib/x.go"), opened[n:])
+	}
+	if _, waits := any(v).(fyne.DoubleTappable); waits {
+		t.Error("the driver holds every click on the graph back to see whether a second one follows")
 	}
 }
 
@@ -311,12 +318,12 @@ func TestPresets(t *testing.T) {
 	if _, ok := stored["C only"]; ok {
 		t.Error("Delete kept the preset")
 	}
-	if !c.Open() {
-		t.Error("the panel starts collapsed")
+	if c.Open() {
+		t.Error("the panel starts over the graph")
 	}
 	c.Toggle()
-	if c.Open() {
-		t.Error("Toggle did not collapse the panel")
+	if !c.Open() {
+		t.Error("Toggle did not open the panel")
 	}
 }
 
@@ -492,5 +499,140 @@ func TestCollapseAboveCap(t *testing.T) {
 	}
 	if v.Full() == v.Graph() || len(v.Full().Nodes) != 8 {
 		t.Error("the full graph is not kept")
+	}
+}
+
+// TestFrameIsHandedOverAsItIs: the picture is of the kind Fyne passes to the graphics driver without
+// converting it on the window's thread, which cost 20 ms a frame.
+func TestFrameIsHandedOverAsItIs(t *testing.T) {
+	v, _ := setupView(t)
+	v.Synchronous = true
+	if img, ok := v.rasterFor(800, 600).(*image.RGBA); !ok || !img.Opaque() {
+		t.Errorf("a frame is a %T", img)
+	}
+	if img, ok := v.blank(80, 60).(*image.RGBA); !ok || !img.Opaque() {
+		t.Errorf("the first, empty frame is a %T", img)
+	}
+}
+
+// TestBandsJoin: a frame drawn in bands is the same picture as one drawn whole.
+func TestBandsJoin(t *testing.T) {
+	v, _ := setupView(t)
+	f := v.snapshot()
+	const w, h = 800, 600
+	whole := image.NewRGBA(image.Rect(0, 0, w, h))
+	fill(whole, f.cols.Background)
+	for _, sh := range f.shapes(w) {
+		sh.draw(whole)
+	}
+	got := f.drawOver(image.NewRGBA(image.Rect(0, 0, w, h)), w, h)
+	for i := range whole.Pix {
+		if d := int(whole.Pix[i]) - int(got.Pix[i]); d < -40 || d > 40 {
+			t.Fatalf("pixel %d,%d: %d in bands, %d whole", i/4%w, i/4/w, got.Pix[i], whole.Pix[i])
+		}
+	}
+}
+
+// TestPointerNeverWaitsForTheLayout: while the layout computes, the view can be asked for the node
+// under the pointer, moved and drawn: none waits for a step to end.
+func TestPointerNeverWaitsForTheLayout(t *testing.T) {
+	v, _ := setupView(t)
+	v.SetGraph(codeGraph(1500), 1)
+	for range 50 {
+		v.HoverAt(fyne.NewPos(100, 100))
+		v.change(func(l *graph.Layout) { l.Reheat(1) })
+		v.snapshot()
+	}
+	v.StopLayout()
+	v.StopLayout() // twice does nothing
+	if v.running {
+		t.Error("still running after StopLayout")
+	}
+	v.StartLayout()
+	v.StopLayout()
+}
+
+// TestShakyClickOnANode: a click whose pointer moves a little opens the node and does not pin it.
+func TestShakyClickOnANode(t *testing.T) {
+	v, w := setupView(t)
+	var opened []string
+	v.OnOpen = func(id string, _ bool) { opened = append(opened, id) }
+	at, _ := v.NodePos("lib/x.go")
+	off := fyne.CurrentApp().Driver().AbsolutePositionForObject(v)
+	m := mousetest.New(w.Canvas())
+	m.Click(at.Add(off), fyne.Delta{DX: 3, DY: 2})
+	if len(opened) != 1 || opened[0] != "lib/x.go" || v.Pinned("lib/x.go") {
+		t.Errorf("opened %v, pinned %v", opened, v.Pinned("lib/x.go"))
+	}
+	m.Drag(at.Add(off), at.Add(off).AddXY(60, 40))
+	v.StopLayout()
+	if len(opened) != 1 || !v.Pinned("lib/x.go") {
+		t.Errorf("a drag: opened %v, pinned %v", opened, v.Pinned("lib/x.go"))
+	}
+}
+
+// TestFolderGroups: where one folder holds most of a project, its own folders are the groups; files
+// linked to nothing do not show, unless nothing is linked at all.
+func TestFolderGroups(t *testing.T) {
+	g := &graph.Graph{}
+	add := func(dir string, n int) {
+		for i := range n {
+			g.Nodes = append(g.Nodes, graph.Node{ID: fmt.Sprintf("%s/f%d.go", dir, i), Dir: dir, Ext: "go"})
+		}
+	}
+	add("internal/ui", 40)
+	add("internal/lsp", 30)
+	add("cmd/app", 5)
+	add("docs", 3)
+	g = rebuildIndex(g)
+	s := DefaultSettings()
+	if n := len(visible(g, g.Compute(), s)); n != 78 || !visible(g, g.Compute(), s)[0] {
+		t.Error("a project without links has an empty graph")
+	}
+	for i := range len(g.Nodes) - 1 { // all but the last file
+		if i > 0 {
+			g.Edges = append(g.Edges, graph.Edge{From: i, To: 0, Kind: "import"})
+		}
+	}
+	m := g.Compute()
+	idx, names := grouping(g, m, s)
+	if len(names) != 4 || names[0] != "internal/ui" || names[1] != "internal/lsp" || idx[0] != 0 || idx[40] != 1 {
+		t.Errorf("groups %v", names)
+	}
+	if vis := visible(g, m, s); vis[77] || !vis[0] {
+		t.Error("a file linked to nothing shows")
+	}
+}
+
+// TestLabelsKeepApart: no name lies over another, and a Go package goes by its folder.
+func TestLabelsKeepApart(t *testing.T) {
+	v, _ := setupView(t)
+	g := codeGraph(400)
+	g.Nodes[0].Ext, g.Nodes[0].Dir = "go", "src/kernel"
+	for i := range g.Edges {
+		g.Edges[i].Kind = "import"
+	}
+	v.SetGraph(g, 1)
+	v.Settle(400)
+	v.Fit()
+	var shown []*label
+	for _, l := range v.labels {
+		if l.text.Visible() {
+			shown = append(shown, l)
+		}
+	}
+	if len(shown) < 5 {
+		t.Fatalf("%d names at first sight", len(shown))
+	}
+	for i, a := range shown {
+		for _, b := range shown[i+1:] {
+			p, q, s, r := a.plate.Position(), b.plate.Position(), a.plate.Size(), b.plate.Size()
+			if p.X < q.X+r.Width && q.X < p.X+s.Width && p.Y < q.Y+r.Height && q.Y < p.Y+s.Height {
+				t.Errorf("%q lies over %q", a.text.Text, b.text.Text)
+			}
+		}
+	}
+	if !contains(v.Labels(), "kernel") {
+		t.Errorf("the package is not named by its folder: %v", v.Labels())
 	}
 }
