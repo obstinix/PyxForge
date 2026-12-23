@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# offline-test.sh runs a command with the network cut (Phase 16): in a network namespace of its
+# offline-test.sh runs a command with the network cut: in a network namespace of its
 # own with only the loopback interface up, so the tests' local servers (QMP, the GDB stub, Git,
 # update and download servers on 127.0.0.1) work and nothing else is reachable. Before the
 # command, it proves the cut: a request to the Go module proxy must fail.

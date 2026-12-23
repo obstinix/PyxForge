@@ -8,8 +8,7 @@ import (
 	"fyne.io/fyne/v2/driver/desktop"
 )
 
-// The keyboard policy is decision K2 (docs/architecture/KEYMAP.md), which replaced K1's
-// "Neovim owns every key". PyxForge takes:
+// The keyboard policy is decision K2 (docs/architecture/KEYMAP.md). PyxForge takes:
 //
 //   - Ctrl+Shift chords (Cmd+Shift on macOS), its own commands, wherever focus is;
 //   - the conventional editor keys (Ctrl+N, O, S, W, F, H, P; Cmd on macOS), except in the
@@ -72,7 +71,7 @@ func (s *Shell) takesFromTerminal(sc fyne.Shortcut) bool {
 }
 
 // isTerminalToggle is Ctrl+`, which shows and hides the terminal from anywhere, the terminal
-// itself included (owner review F13).
+// itself included.
 func isTerminalToggle(c *desktop.CustomShortcut) bool {
 	return c.KeyName == fyne.KeyBackTick && c.Modifier == fyne.KeyModifierShortcutDefault
 }

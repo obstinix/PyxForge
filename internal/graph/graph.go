@@ -84,7 +84,7 @@ type Options struct {
 	// MaxFiles bounds the walk; 0 means 20,000.
 	MaxFiles int
 	// Symbols adds each code file's definitions as nodes, with the calls between files
-	// (Phase 12, symbols.go). Off by default: a project has many more symbols than files.
+	// (symbols.go). Off by default: a project has many more symbols than files.
 	Symbols bool
 }
 
@@ -424,7 +424,7 @@ func (g *Graph) Sub(keep map[int]int) (*Graph, []int) {
 }
 
 // Collapse is the graph with no more than max nodes: files are gathered into one Folder node per
-// folder, at the deepest folder level that keeps the count within max (owner review F5: a
+// folder, at the deepest folder level that keeps the count within max (a
 // graph of thousands of files is unreadable and slow to draw). Folders in expanded keep their
 // files as nodes. Links between gathered nodes merge into one. The second result maps each
 // node of the collapsed graph to the nodes of g it stands for.

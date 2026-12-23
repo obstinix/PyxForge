@@ -8,7 +8,7 @@ import (
 	"github.com/obstinix/PyxForge/internal/graph"
 )
 
-// TestGraphSymbols (Phase 12): the Graph view's Symbols switch builds the project graph again
+// TestGraphSymbols: the Graph view's Symbols switch builds the project graph again
 // with each file's definitions and the calls between files, shown in the view; off, it is built
 // without them. A file changed under a graph with symbols builds it again.
 func TestGraphSymbols(t *testing.T) {

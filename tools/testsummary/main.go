@@ -1,6 +1,6 @@
 // Command testsummary reads `go test -json` and prints the tests' output as go test would,
 // then how many tests passed, failed and were skipped, with each skipped test and its reason.
-// The integration tests skip when a tool (QEMU, GDB, Neovim, a compiler) is missing, and a
+// The integration tests skip when a tool (QEMU, GDB, a compiler) is missing, and a
 // package whose tests all skipped still prints "ok"; this makes the difference visible. Under
 // GitHub Actions the skips also become a notice annotation. It exits 1 when anything failed,
 // and, with -fail-skips, when a test skipped for a reason the pattern matches: a job that installs

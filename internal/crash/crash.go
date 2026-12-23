@@ -1,4 +1,4 @@
-// Package crash contains failures (owner review, Phase 7.5). A panic in a worker goroutine
+// Package crash contains failures. A panic in a worker goroutine
 // would end the whole app, losing unsaved work and leaving no trace; Go runs f with a recover
 // that writes the panic and its stack to a log file and reports it, and the app goes on.
 // Logs live in PyxForge's own folder (%APPDATA%\PyxForge\logs on Windows,

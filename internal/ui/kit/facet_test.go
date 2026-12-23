@@ -6,7 +6,7 @@ import (
 	"github.com/obstinix/PyxForge/internal/ui/theme"
 )
 
-// TestFacetMedallion (Phase 9): an empty state's medallion is the same stone every time for one
+// TestFacetMedallion: an empty state's medallion is the same stone every time for one
 // kind and a different one for another; it has one accent facet, on the outer band; and its
 // icon, a graphic, keeps 3:1 against the apex facets it sits on in every theme and accent.
 func TestFacetMedallion(t *testing.T) {

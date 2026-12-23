@@ -48,7 +48,7 @@ func GlassOn() bool { return CurrentMaterial() == Glass }
 // GlassRadius is the glass's blur radius.
 func GlassRadius() float32 { return math.Float32frombits(blurRadius.Load()) }
 
-// Docked glass (D26, Phase 9): with the Glass material, the panes of the workbench (ribbon,
+// Docked glass (D26): with the Glass material, the panes of the workbench (ribbon,
 // sidebars, dock, header, status bar, tab rows) are the backdrop seen through a tint of their
 // own surface colour, with a 1 px highlight above and to the left and a shade below and to the
 // right; text-dense areas (the editor's text, the terminal) sit on a near-solid plate.
@@ -63,7 +63,7 @@ const (
 	GlassIntensityMax     float32 = 0.75
 	GlassIntensityDefault float32 = 0.55
 	GlassHighlightDefault float32 = 0.5
-	// GlassPlate is the plate under text-dense areas: never less than 0.85 (owner review F10).
+	// GlassPlate is the plate under text-dense areas: never less than 0.85.
 	GlassPlate float32 = 0.88
 )
 

@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 )
 
-// notesDemo writes the Forge Notes demo project (identity prompt Phase 6): the boot-sector
+// notesDemo writes the Forge Notes demo project: the boot-sector
 // example and notes that link to it, in a temporary folder.
 func notesDemo(repo string) string {
 	dir, err := os.MkdirTemp("", "pyxforge-notes-demo")

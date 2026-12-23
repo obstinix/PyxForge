@@ -218,7 +218,7 @@ func TestGlassPopups(t *testing.T) {
 }
 
 // TestLongLineIsCut: a line over LongLine characters is drawn cut off with a marker, and a
-// click on the marker shows it whole (owner review F4).
+// click on the marker shows it whole.
 func TestLongLineIsCut(t *testing.T) {
 	test.NewTempApp(t)
 	e, _, _ := open(t, "one.json", "["+strings.Repeat("1,", 1<<20)+"1]\nnext\n")

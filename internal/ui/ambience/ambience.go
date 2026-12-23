@@ -1,9 +1,8 @@
-// Package ambience draws the backdrop behind PyxForge's glass (owner review F12, Phase 9; made
-// neutral at the owner's review of 2026-11-30): a procedural low-poly field of flat-shaded
-// facets, or a picture (the desktop's, or one the user chose), in the theme's own base colour
-// made lighter or darker, never tinted, and blurred, so the glass over it reads as frosted. It is
-// drawn at a quarter of the window's size (the blur hides the difference) on a worker. No images
-// are bundled.
+// Package ambience draws the backdrop behind PyxForge's glass: a neutral, procedural low-poly
+// field of flat-shaded facets, or a picture (the desktop's, or one the user chose), in the
+// theme's own base colour made lighter or darker, never tinted, and blurred, so the glass over it
+// reads as frosted. It is drawn at a quarter of the window's size (the blur hides the difference)
+// on a worker. No images are bundled.
 package ambience
 
 import (
@@ -17,8 +16,8 @@ import (
 )
 
 // Preset is a kind of low-poly backdrop. Facets draws the field; None draws the theme's base
-// alone. Both are neutral: the presets that tinted the field (Aurora, Nebula…) were retired at the
-// owner's review of 2026-11-30, and a saved one draws Facets.
+// alone. Both are neutral: a saved preset that tinted the field, as earlier versions
+// had, draws Facets.
 type Preset struct {
 	ID, Name string
 }
@@ -138,7 +137,7 @@ func Render(s Spec) *image.NRGBA {
 	tri := func(a, b, c [2]float64) {
 		cx, cy := (a[0]+b[0]+c[0])/3, (a[1]+b[1]+c[1])/3
 		t := (cx/float64(s.W) + cy/float64(s.H)) / 2 // across the field, A to B
-		// Neutral (the owner's review, 2026-11-30: no coloured ambient light): every facet is
+		// Neutral (no coloured ambient light): every facet is
 		// the theme's own base, lighter or darker by its tilt; no hue is added.
 		col := s.Base
 		// The facet's tilt: a pseudo-normal from its corners and a little of its own, less the
@@ -368,7 +367,7 @@ func fromImage(src image.Image, base, limit color.NRGBA, light bool, w, h, blur 
 	return img
 }
 
-// Wallpaper is the desktop's picture behind the glass (the owner's review, 2026-11-30: the docked
+// Wallpaper is the desktop's picture behind the glass (the docked
 // glass looked opaque over a flat backdrop), neutral as a frosted panel shows what is behind it:
 // fitted to w×h, its light and dark only moving the theme's base lighter or darker, held within
 // limit (WallpaperRoom) so text on the panes keeps its contrast, and blurred past recognition.

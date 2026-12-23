@@ -8,7 +8,7 @@ import (
 // spec is a theme as its authors publish it: surfaces, text, status, syntax, one accent and
 // the terminal's colours. build turns it into a Palette on PyxForge's ladder of states,
 // borders and floats, so every theme behaves alike, and nudges any colour that misses its
-// contrast target toward the text's end of the scale, keeping its hue (owner review F12: each
+// contrast target toward the text's end of the scale, keeping its hue (each
 // theme passes the contrast checks on its plates).
 type spec struct {
 	id, name, family, credit string
@@ -87,7 +87,7 @@ func build(sp spec) Palette {
 	body := func(s string) color.NRGBA { return fit(hex(s), far, fitTarget, surfaces...) }
 	code := func(s string) color.NRGBA { return fit(hex(s), far, fitTarget, base, sunken) }
 	t2, t3 := body(sp.text2), body(sp.text3)
-	// The shared ladder (Phase 9): the same steps in every theme, a little stronger on light ones.
+	// The shared ladder: the same steps in every theme, a little stronger on light ones.
 	hair, strong, hover, pressed, selected, focusW, rim := 0.09, 0.20, 0.05, 0.12, 0.09, 0.16, 0.18
 	if sp.light {
 		hair, strong, hover, pressed, selected, focusW, rim = 0.12, 0.24, 0.04, 0.10, 0.07, 0.14, 0.14

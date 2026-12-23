@@ -9,7 +9,7 @@ import (
 	"github.com/obstinix/PyxForge/internal/ui/theme"
 )
 
-// TestDialogsAnswerTheKeyboard (PXF-DEF-021): in a form, Enter submits and Esc cancels from
+// TestDialogsAnswerTheKeyboard: in a form, Enter submits and Esc cancels from
 // the text field; with no field focused, Esc cancels and Enter runs the default action; Esc
 // closes only the dialog in front.
 func TestDialogsAnswerTheKeyboard(t *testing.T) {
@@ -71,8 +71,8 @@ func TestDialogsAnswerTheKeyboard(t *testing.T) {
 	}
 }
 
-// TestDialogKeysDoNotReachTheEditor: while a dialog shows, keys go to it, not to Neovim
-// underneath.
+// TestDialogKeysDoNotReachTheEditor: while a dialog shows, keys go to it, not to the
+// editor underneath.
 func TestDialogKeysDoNotReachTheEditor(t *testing.T) {
 	s, root, q := newEditorShell(t)
 	f := filepath.Join(root, "a.txt")

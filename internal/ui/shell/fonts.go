@@ -13,7 +13,7 @@ import (
 	"github.com/obstinix/PyxForge/internal/ui/theme"
 )
 
-// Fonts (owner review F11): the interface's, the editor's and the terminal's typefaces, and
+// Fonts: the interface's, the editor's and the terminal's typefaces, and
 // the editor's line height, chosen in Settings › Appearance › Fonts and applied at once.
 const (
 	prefUIFont         = "type.uiFont"

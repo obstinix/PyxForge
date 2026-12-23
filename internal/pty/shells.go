@@ -17,7 +17,7 @@ import (
 )
 
 // Shell is a shell profile the Terminal panel can start (decision D24; WSL distributions and
-// per-profile environments, owner review F13).
+// per-profile environments).
 type Shell struct {
 	Name string   // as Settings > Terminal > Shell lists it
 	Argv []string // the program and its arguments

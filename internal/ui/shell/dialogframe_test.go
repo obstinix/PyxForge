@@ -9,7 +9,7 @@ import (
 	"github.com/obstinix/PyxForge/internal/ui/kit"
 )
 
-// TestDialogFrame (Phase 9): a dialog is PyxForge's frame, not Fyne's: the title in a header row
+// TestDialogFrame: a dialog is PyxForge's frame, not Fyne's: the title in a header row
 // with a close button that answers as Cancel, the body on a plate, the buttons right-aligned with
 // the default action last, at least dialogMinW wide and centred; every close callback runs.
 func TestDialogFrame(t *testing.T) {

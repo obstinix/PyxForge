@@ -6,7 +6,7 @@ import (
 	"strings"
 )
 
-// largeDemo is a folder with the Phase 7 review files: a binary disk image (a boot sector and
+// largeDemo is a folder with large files: a binary disk image (a boot sector and
 // zeros) and a JSON file on one line of about 200 KB.
 func largeDemo() string {
 	dir, err := os.MkdirTemp("", "pyxforge-large-")

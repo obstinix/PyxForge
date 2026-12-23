@@ -198,7 +198,7 @@ func (v *View) apply() {
 // Layout on a goroutine: ticks until it settles, publishing at most 60 times a second.
 
 // MaxLayout is how long the layout runs before it stops where it is, settled or not: a graph
-// that never quite settles must not keep a core busy (owner review F5).
+// that never quite settles must not keep a core busy.
 var MaxLayout = 20 * time.Second
 
 // StartLayout runs the layout until it settles, StopLayout is called, or MaxLayout passes.
@@ -309,7 +309,7 @@ func (v *View) fit(size fyne.Size) {
 	}
 	w, h := math.Max(maxX-minX, 60), math.Max(maxY-minY, 60)
 	// Labels are centred under their nodes, so the outermost reach past them: leave room for
-	// half a label each side and one line below (owner review, 2026-11-30: labels were cropped).
+	// half a label each side and one line below (labels were cropped).
 	mx := math.Min(80, float64(size.Width)*0.18)
 	my := 24.0
 	availW := math.Max(float64(size.Width)-2*mx, float64(size.Width)*0.4)
@@ -429,7 +429,7 @@ func fade(c color.NRGBA, a float64) color.NRGBA {
 }
 
 // frame is what one drawing of the graph needs, copied on the UI thread, so the drawing can run
-// on a worker without touching the view (owner review F5: a dense graph's frame must never
+// on a worker without touching the view (a dense graph's frame must never
 // stall the UI).
 type frame struct {
 	g                *graph.Graph
@@ -559,7 +559,7 @@ func (f *frame) nodeColour(i int) color.NRGBA {
 
 // draw paints links, halos and nodes into one image (canvas.Raster's generator), at the
 // device pixel size it is given. Every shape costs only the pixels it covers (raster.go), and
-// shapes off the image cost nothing (owner review F5).
+// shapes off the image cost nothing.
 func (f *frame) draw(w, h int) image.Image {
 	img := image.NewNRGBA(image.Rect(0, 0, w, h))
 	bg := f.cols.Background

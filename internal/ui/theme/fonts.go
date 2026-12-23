@@ -11,9 +11,9 @@ import (
 	"fyne.io/fyne/v2"
 )
 
-// Fonts are bundled, never fetched (Section 11.3, Section 12). Licenses sit next to the files
-// and are listed in docs/design/FONT_LICENSES.md and docs/THIRD_PARTY.md. Phase 9 (owner review
-// F11): Inter is the interface's face, Geist SemiBold its display face, JetBrains Mono the
+// Fonts are bundled, never fetched. Licenses sit next to the files
+// and are listed in docs/design/FONT_LICENSES.md and docs/THIRD_PARTY.md.
+// Inter is the interface's face, Geist SemiBold its display face, JetBrains Mono the
 // code's; Settings › Appearance › Fonts picks others, including any TTF dropped into
 // PyxForge's fonts folder.
 
@@ -75,7 +75,7 @@ var (
 		Italic: res("JetBrainsMono-Italic.ttf", monoItalic)}
 )
 
-// Default faces (Phase 9).
+// Default faces.
 const (
 	DefaultUIFont   = "inter"
 	DefaultCodeFont = "jetbrains-mono"

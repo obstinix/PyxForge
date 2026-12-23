@@ -28,7 +28,7 @@ import (
 // blocks, a header with the command and its actions on hover, a single summary line for a
 // collapsed block, and the command pinned at the top while its long output scrolls.
 
-// The space around the grid (owner review F13, Phase 10: 14 px across, 10 px down). A command
+// The space around the grid (14 px across, 10 px down). A command
 // block's bar is drawn in the left margin, at BarX.
 const (
 	Inset  float32 = 14 // left and right
@@ -620,7 +620,7 @@ func (v *View) CurrentBlock() (term.Block, bool) {
 	return term.Block{}, false
 }
 
-// exitChip is a finished block's status at the end of its prompt line (owner review F13), in
+// exitChip is a finished block's status at the end of its prompt line, in
 // the session rail's shapes so no accent makes two alike: a check and 0, a cross and the
 // status, a dot while it runs; then how long it took. right is where the grid ends.
 func (v *View) exitChip(t theme.Tokens, b term.Block, right, y float32) []fyne.CanvasObject {

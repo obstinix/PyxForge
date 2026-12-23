@@ -13,7 +13,7 @@ import (
 )
 
 // TestRibbonHasNoDeadEntries walks every ribbon entry: each opens a working panel, or runs
-// what it names (owner review gate 8).
+// what it names.
 func TestRibbonHasNoDeadEntries(t *testing.T) {
 	root := t.TempDir()
 	machineToml(t, root)
@@ -126,8 +126,7 @@ func TestDragPanelToAnotherArea(t *testing.T) {
 	}
 }
 
-// TestPaletteReachesEverything: every panel, layout action, theme and setting has a command
-// (owner review F9).
+// TestPaletteReachesEverything: every panel, layout action, theme and setting has a command.
 func TestPaletteReachesEverything(t *testing.T) {
 	s, _ := newTestShell(t)
 	for _, id := range s.panelOrder {
@@ -161,7 +160,7 @@ func TestPaletteReachesEverything(t *testing.T) {
 }
 
 // TestFontsApplyLive: choosing another interface or editor font, or line height, applies at
-// once, without a restart (owner review F11).
+// once, without a restart.
 func TestFontsApplyLive(t *testing.T) {
 	s, root, _ := newEditorShell(t)
 	if theme.FontUI != theme.Inter.Regular || theme.FontMono != theme.JetBrainsMono.Regular {
@@ -201,7 +200,7 @@ func TestLoadFontDir(t *testing.T) {
 }
 
 // TestStatusShapes: running, succeeded and failed sessions differ in shape as well as colour,
-// in every theme with the Crimson accent (owner review: the Crimson gap).
+// in every theme with the Crimson accent.
 func TestStatusShapes(t *testing.T) {
 	run := &termSession{kind: kindShell}
 	ok := &termSession{kind: kindShell, done: true}
@@ -219,7 +218,7 @@ func TestStatusShapes(t *testing.T) {
 }
 
 // TestThemePreviewOnFocus: a focused theme card previews its theme; leaving the cards goes
-// back, Enter keeps it (owner review F12).
+// back, Enter keeps it.
 func TestThemePreviewOnFocus(t *testing.T) {
 	s, _, q := newEditorShell(t)
 	s.OpenSettingsAt("appearance")

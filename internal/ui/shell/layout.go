@@ -6,8 +6,7 @@ import (
 	"github.com/obstinix/PyxForge/internal/ui/theme"
 )
 
-// DockBreakpoint is the window width below which the inspector floats instead of docking
-// (Section 11.6).
+// DockBreakpoint is the window width below which the inspector floats instead of docking.
 const DockBreakpoint = 1280
 
 // Indices of the workbench's objects, in paint order. The sashes come after the panels they
@@ -28,7 +27,7 @@ const (
 	objCount
 )
 
-// Limits on the resizable panels (PXF-DEF-007): the editor keeps room to work in.
+// Limits on the resizable panels: the editor keeps room to work in.
 const (
 	minExplorer   = 160
 	minInspector  = 220
@@ -43,7 +42,7 @@ const (
 // Panels are flush and separated by 1 px rules (DESIGN_SYSTEM.md §8); the rules beside the
 // explorer, the dock and the inspector are sashes the user drags to resize them.
 type workbench struct {
-	// Whether each area is shown (Phase 8: the left sidebar, the bottom dock, the right
+	// Whether each area is shown (the left sidebar, the bottom dock, the right
 	// sidebar). An area with no panels is not laid out whatever its flag says.
 	explorerOn, dockOn, inspectorOn bool
 	// dockMax gives the bottom dock the editor's height too (its maximise button).
@@ -55,7 +54,7 @@ type workbench struct {
 	railW float32
 	width float32 // last laid-out width, for the narrow rule
 	// onBreakpoint runs when the window crosses DockBreakpoint, before the inspector is placed:
-	// docks collapse below the breakpoint and reopen as overlays (Section 11.6).
+	// docks collapse below the breakpoint and reopen as overlays.
 	onBreakpoint func(narrow bool)
 
 	// The sizes the user chose by dragging; 0 means the default. Layout keeps them inside the

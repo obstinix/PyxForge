@@ -143,7 +143,7 @@ env = { PYX_HELPER = "1" }
 	}
 }
 
-// TestBuildProblemsInTheEditor runs a failing build with a real Neovim: located errors show in
+// TestBuildProblemsInTheEditor runs a failing build: located errors show in
 // Problems once (not again from the editor) and in the open file, a message without a file is
 // listed under its tool, and next/previous navigation opens the file at the line.
 func TestBuildProblemsInTheEditor(t *testing.T) {

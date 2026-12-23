@@ -7,10 +7,9 @@ import (
 )
 
 // Palette is the 16 ANSI colours in a theme: the status and syntax colours, so a compiler's
-// red error and green success read as the rest of PyxForge does. They are the colours the
-// Neovim terminal had.
+// red error and green success read as the rest of PyxForge does.
 func Palette(t theme.Tokens) [16]color.NRGBA {
-	if t.ANSI != nil { // a community theme's own terminal colours (owner review F12)
+	if t.ANSI != nil { // a community theme's own terminal colours
 		return *t.ANSI
 	}
 	over := func(c color.NRGBA) color.NRGBA { return theme.Over(c, t.Surface.Base) }

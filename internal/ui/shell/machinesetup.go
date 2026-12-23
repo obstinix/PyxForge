@@ -23,7 +23,7 @@ import (
 	"github.com/obstinix/PyxForge/internal/ui/notifications"
 )
 
-// Machine setup (PXF-DEF-023). Run and Debug in QEMU come from the [qemu] and [gdb] tables of
+// Machine setup. Run and Debug in QEMU come from the [qemu] and [gdb] tables of
 // pyxforge.toml. A project without them is offered Set Up Machine…: what to boot, which QEMU
 // boots it, and how GDB connects, checked as it is typed, then written into pyxforge.toml (a new
 // file, or the tables added at the end of the existing one; nothing else in it changes). For a

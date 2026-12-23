@@ -10,7 +10,7 @@ import (
 	"strings"
 )
 
-// Conflicts (PXF-DEF-030): a merge, rebase, patch series (am), cherry-pick or revert that met a
+// Conflicts: a merge, rebase, patch series (am), cherry-pick or revert that met a
 // conflict stops half done and waits for the user. Status lists the conflicted files; these say
 // which operation is waiting, offer its prepared message, and give it up.
 

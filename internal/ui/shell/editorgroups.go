@@ -13,7 +13,7 @@ import (
 )
 
 // Editor groups: the editor area split side by side into up to maxGroups tab groups. A file is
-// open in at most one group (owner's decision, 2026-11-27): moving a tab to another group takes
+// open in at most one group by decision: moving a tab to another group takes
 // it out of the one it was in, so one document never needs two views.
 //
 // s.editors is always the active group, the one keyboard commands act on. Code that means

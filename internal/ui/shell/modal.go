@@ -7,7 +7,7 @@ import (
 	"fyne.io/fyne/v2/widget"
 )
 
-// Dialogs answer the keyboard (PXF-DEF-021): Esc closes the dialog in front, as Cancel would,
+// Dialogs answer the keyboard: Esc closes the dialog in front, as Cancel would,
 // and Enter runs its default action. Fyne's dialogs do neither by themselves. Keys reach the
 // window only while no control has focus, which is how a dialog opens, so the window's key
 // handler serves them then; a text field in a dialog (newDialogEntry) passes Esc on itself,

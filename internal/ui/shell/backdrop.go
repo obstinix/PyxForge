@@ -21,9 +21,9 @@ import (
 	"github.com/obstinix/PyxForge/internal/wallpaper"
 )
 
-// The backdrop under the workbench (D26, Phase 9): the theme's base, which the glass panes show
-// through their tint. With Settings › Appearance › Low-Poly Background on (off by default, the
-// owner's review of 2026-11-30), and glass on, it is the low-poly ambience instead, blurred: drawn
+// The backdrop under the workbench (D26): the theme's base, which the glass panes show
+// through their tint. With Settings › Appearance › Low-Poly Background on (off by default) and
+// glass on, it is the low-poly ambience instead, blurred: drawn
 // on a worker at a quarter of the window's size, cached for that size, and drawn again 150 ms
 // after a resize stops, the last one stretched meanwhile. Off, nothing of it is drawn, kept or
 // timed.
@@ -197,7 +197,7 @@ func (b *backdrop) soon() {
 func (b *backdrop) drawing() bool { return b.s.timersAllowed() }
 
 // on says there is something to draw behind the glass: the low-poly background, or the
-// desktop's picture (the owner's review, 2026-11-30: over a flat backdrop the docked glass looked
+// desktop's picture (over a flat backdrop the docked glass looked
 // opaque). Without glass, nothing.
 func (b *backdrop) on() bool {
 	return theme.GlassOn() && (b.lowPoly() || b.wallpaper() != "")

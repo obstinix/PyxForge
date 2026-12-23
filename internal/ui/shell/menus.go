@@ -16,12 +16,12 @@ import (
 	"github.com/obstinix/PyxForge/internal/ui/notifications"
 )
 
-// The menus (PXF-DEF-009, PXF-DEF-019) are PyxForge's own pop-up menus under a row of titles,
-// not Fyne's main menu: a main menu runs its items' shortcuts before the focused widget sees
-// the key, which would take Ctrl+W from a shell in the terminal and ignore "Neovim keys"
-// (KEYMAP.md). Here the shortcuts are only shown; keys go through the keyboard policy. Every
-// item is a registered command, so the menus, the palette and the keys cannot disagree, and
-// the menus are built when they open, so what is unavailable is greyed out.
+// The menus are PyxForge's own pop-up menus under a row of titles, not
+// Fyne's main menu: a main menu runs its items' shortcuts before the focused widget sees the key,
+// which would take Ctrl+W from a shell in the terminal (KEYMAP.md). Here the shortcuts are only
+// shown; keys go through the keyboard policy. Every item is a registered command, so the menus,
+// the palette and the keys cannot disagree, and the menus are built when they open, so what is
+// unavailable is greyed out.
 
 // menuSep separates groups in a menu.
 const menuSep = "-"

@@ -17,7 +17,7 @@ import (
 	"github.com/obstinix/PyxForge/internal/ui/theme"
 )
 
-// Hotkey rebinding (Phase 13, the 3.1 roadmap's "Planned later"): Settings > Hotkeys changes a
+// Hotkey rebinding: Settings > Hotkeys changes a
 // command's key or takes it away. A new key keeps to the keyboard policy (KEYMAP.md): Ctrl+Shift
 // chords, or Ctrl with a key the editor does not need; never Alt, never a key without a
 // modifier. What changed is saved as overrides of the defaults and put in force at start.

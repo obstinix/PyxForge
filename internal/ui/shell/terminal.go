@@ -104,7 +104,7 @@ func (t *terminalHost) launch(ts *termSession) error {
 			sh = *ts.shell
 		}
 		argv, dir = sh.Argv, t.s.processFolder()
-		env = append(os.Environ(), sh.Env...) // the profile's own (owner review F13)
+		env = append(os.Environ(), sh.Env...) // the profile's own
 		if t.s.blocksOn() {
 			if l, err := shellint.Prepare(sh, shellint.Dir()); err == nil {
 				argv, env, ts.blocks = l.Argv, append(env, l.Env...), true
@@ -123,7 +123,7 @@ func (t *terminalHost) launch(ts *termSession) error {
 	sess, err := term.Start(pty.Options{Argv: argv, Dir: dir, Env: env, Cols: cols, Rows: rows, Pipes: ts.pipes}, term.Hooks{
 		// From the session's read goroutine: the panes are the UI thread's, so redrawing the
 		// ones showing it waits for that thread, once however much output arrives meanwhile.
-		// At most one redraw a frame (owner review F13): a flood of output (cat of a large file,
+		// At most one redraw a frame: a flood of output (cat of a large file,
 		// yes | head) would otherwise rebuild the grid back to back, as fast as the UI thread
 		// could, and the window would stop answering.
 		Changed: func() {
@@ -560,7 +560,7 @@ func (t *terminalHost) noBlocksStrip() fyne.CanvasObject {
 }
 
 // closed records a program's exit; its output stays on view under a line saying how it ended
-// (PXF-DEF-015). The exit of a program a restart or a close replaced is not the session's.
+// . The exit of a program a restart or a close replaced is not the session's.
 func (t *terminalHost) closed(ts *termSession, sess *term.Session, status int) {
 	if ts.t != sess || ts.done || !slices.Contains(t.sessions, ts) {
 		return

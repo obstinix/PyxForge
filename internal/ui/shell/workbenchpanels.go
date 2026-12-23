@@ -25,7 +25,7 @@ import (
 	"github.com/obstinix/PyxForge/internal/ui/theme"
 )
 
-// The panels new in Phase 8 (owner review F7): Search, Outline, Bookmarks, Breakpoints and
+// More panels: Search, Outline, Bookmarks, Breakpoints and
 // Watch. Each has a real empty state that says what will appear and how.
 
 // listRow is one row of a panel's list: a title, a line under it, and an icon.

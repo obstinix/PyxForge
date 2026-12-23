@@ -32,7 +32,7 @@ func (s *Shell) textSize(pref string) float32 {
 }
 
 // defaultTextSize is a view's size before the user chooses one: 14 for the editor, 13.5 for
-// the terminal (Phase 9).
+// the terminal.
 func defaultTextSize(pref string) float32 {
 	if pref == prefTerminalTextSize {
 		return theme.TextTerminal

@@ -11,7 +11,7 @@ import (
 
 // TestOpeningFromTheExplorerFocusesTheEditor replays what a tap on a tree row does in Fyne:
 // the open handler runs, then the tree takes keyboard focus, then queued work runs. The editor
-// must end up with focus, showing the file under its own tab (PXF-DEF-005); a preview (Space)
+// must end up with focus, showing the file under its own tab; a preview (Space)
 // must leave focus in the tree; and the file shown is the row the explorer draws selected.
 func TestOpeningFromTheExplorerFocusesTheEditor(t *testing.T) {
 	s, root, q := newEditorShell(t)

@@ -14,7 +14,7 @@ type Settings struct {
 	Orphans     bool   `json:"orphans"`     // show nodes without links
 	Attachments bool   `json:"attachments"` // show files that are not source or notes
 	NotesOnly   bool   `json:"notesOnly"`
-	// Symbols shows each code file's definitions and the calls between files (Phase 12). The
+	// Symbols shows each code file's definitions and the calls between files. The
 	// graph is built with them only while this is on (the host builds it again).
 	Symbols     bool    `json:"symbols"`
 	GroupBy     string  `json:"groupBy"` // "folder", "extension", "cluster", "query"

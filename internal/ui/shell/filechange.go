@@ -11,7 +11,7 @@ import (
 )
 
 // askConflict asks what to do with a document whose file changed on disk while it had unsaved
-// changes (PXF-DEF-012): reload the file (dropping the changes), overwrite the file with them,
+// changes: reload the file (dropping the changes), overwrite the file with them,
 // or keep editing, in which case saving asks again. One question per document at a time.
 func (s *Shell) askConflict(d *nativeDoc) {
 	if s.nat == nil || d.asking {

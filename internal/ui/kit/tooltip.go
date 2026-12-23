@@ -9,7 +9,7 @@ import (
 	"github.com/obstinix/PyxForge/internal/ui/theme"
 )
 
-// Tooltips (PXF-DEF-018). Fyne 2.8 has none, so a hovered IconButton shows its Label after a
+// Tooltips. Fyne 2.8 has none, so a hovered IconButton shows its Label after a
 // moment, in a layer of the window's content: a canvas overlay would take the keyboard focus
 // manager, and typing in the editor while the pointer rests on a button would go nowhere.
 

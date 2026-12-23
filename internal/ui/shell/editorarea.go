@@ -23,7 +23,6 @@ func (s *Shell) buildEditor() fyne.CanvasObject {
 	s.editors = g
 	s.editorEmpty = kit.NewPane(kit.Base, s.emptyState())
 	s.find = s.buildFindBar()
-	// The find bar sits under the file, where Neovim's own search line would be.
 	s.editorPane = kit.NewPane(kit.Base, container.NewBorder(nil, s.find.box, nil, nil, s.groupRow))
 	s.regionTabs(regionEditor, g)
 	stack := container.NewStack(s.editorEmpty, s.editorPane)
@@ -52,7 +51,7 @@ func (s *Shell) emptyState() fyne.CanvasObject {
 	title := kit.NewText("No file open", kit.Display, kit.Primary)
 	title.TextSize = theme.TextHeading
 	s.emptyKeys = container.New(layout.NewFormLayout())
-	// The note wraps in a column, so the block fits the editor at its narrowest (PXF-DEF-006).
+	// The note wraps in a column, so the block fits the editor at its narrowest.
 	note := widget.NewLabel("Files open in PyxForge's editor. Language servers installed on this computer add completion, diagnostics and go to definition.")
 	note.Wrapping = fyne.TextWrapWord
 	note.Importance = widget.LowImportance
@@ -61,7 +60,7 @@ func (s *Shell) emptyState() fyne.CanvasObject {
 	// set in by as much so all three share a left edge (#51).
 	s.emptyTitle = title
 	head := container.New(layout.NewCustomPaddedLayout(0, 0, theme.Space2, 0), container.NewVBox(title, s.emptyKeys))
-	hero := kit.NewFacet(icons.FileCode) // the Welcome's low-poly medallion (Phase 9); it gives way when short
+	hero := kit.NewFacet(icons.FileCode) // the Welcome's low-poly medallion; it gives way when short
 	hero.Side, hero.Leading = 96, theme.Space2
 	return container.New(&column{max: 560}, container.NewVBox(hero, head, note))
 }
@@ -85,8 +84,7 @@ func (s *Shell) fillEmptyKeys() {
 	}
 }
 
-// OpenFile opens a file in the editor, or selects its tab if it is already open. Without
-// Neovim the file gets a placeholder tab that says how to enable editing.
+// OpenFile opens a file in the editor, or selects its tab if it is already open.
 func (s *Shell) OpenFile(p string) { s.openFile(p, true) }
 
 // openFile opens p. With focus, the editor takes keyboard focus once the file shows, as after
@@ -112,7 +110,7 @@ func (s *Shell) openFile(p string, focus bool) {
 		return
 	}
 	if info.Mode().IsRegular() && info.Size() > hexOnlyBytes {
-		// Too large for the editor at all (owner review F4): the paged hex view reads only
+		// Too large for the editor at all: the paged hex view reads only
 		// what is on screen.
 		s.openBinary(p, info, textfile.Info{Binary: true}, focus)
 		return

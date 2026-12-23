@@ -22,7 +22,7 @@ import (
 	"github.com/obstinix/PyxForge/internal/ui/theme"
 )
 
-// Panel is a View with its tools (owner review F8): Go to (Ctrl+G), Find in hex or text
+// Panel is a View with its tools: Go to (Ctrl+G), Find in hex or text
 // (Ctrl+F), the selection's size, and an "interpret as" strip that reads the bytes at the
 // cursor as integers of each width and order, as floats, and as one x86 instruction.
 type Panel struct {

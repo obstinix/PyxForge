@@ -8,7 +8,7 @@ import (
 	"strings"
 )
 
-// Global settings (Phase 14, Settings › Source Control): the user's own Git configuration,
+// Global settings (Settings › Source Control): the user's own Git configuration,
 // read and written as `git config --global` does, so a terminal, another editor and PyxForge
 // agree. Only the keys Settings shows are touched; the file's other contents never change.
 

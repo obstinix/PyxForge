@@ -23,7 +23,7 @@ import (
 	"github.com/obstinix/PyxForge/internal/ui/termview"
 )
 
-// The terminal's look (owner review F13, Phase 10): the cursor's shape and blink, and whether
+// The terminal's look: the cursor's shape and blink, and whether
 // bold is also bright. Settings > Terminal sets them; they apply to every pane at once.
 const (
 	prefTermCursor     = "terminal.cursor"      // beam, block or underline
@@ -197,7 +197,7 @@ func starshipConfig() (string, error) {
 }
 
 // installPromptPreset writes PyxForge's Starship preset to Starship's configuration file, after
-// asking, and nothing else: Starship itself is installed by the user (owner review F13).
+// asking, and nothing else: Starship itself is installed by the user.
 func (s *Shell) installPromptPreset() {
 	path, err := starshipConfig()
 	if err != nil {
@@ -233,7 +233,7 @@ func (s *Shell) writePromptPreset(path string) error {
 }
 
 // applyTermCard sets the terminal in the dock flush, as other panels are, or, in floating-card
-// mode (owner review F13; off by default), as a card with 12 px corners on a glass a little
+// mode (off by default), as a card with 12 px corners on a glass a little
 // thinner than the panels', clear of the dock's edges by a margin and with no border. The text
 // grid keeps its near-solid plate either way (D26).
 func (s *Shell) applyTermCard() {

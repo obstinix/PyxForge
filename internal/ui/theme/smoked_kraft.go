@@ -9,7 +9,7 @@ var SmokedKraft = Palette{
 	Family:   "PyxForge",
 	Surface: Surfaces{
 		// Warmed toward kraft from SK:173/9/174/217 (#1a1918, #201f1e, #141312, #1c1b1a): at
-		// shell scale the reference greys read as Monochrome (Phase 1 review).
+		// shell scale the reference greys read as Monochrome.
 		Base:    hex("#1c1916"), // derived from SK:173 canvas
 		Raised:  hex("#26211b"), // derived from SK:9: kraft chrome for rail and tab bars
 		Sunken:  hex("#14120f"), // derived from SK:174 sub-surface
@@ -22,19 +22,19 @@ var SmokedKraft = Palette{
 		Disabled:  hex("#54514c"), // SK:239 placeholder
 	},
 	Border: Borders{
-		Hairline: rgba(232, 230, 225, 0.09), // Phase 9: the shared ladder
-		Strong:   rgba(232, 230, 225, 0.20), // Phase 9: the shared ladder
+		Hairline: rgba(232, 230, 225, 0.09), // the shared ladder
+		Strong:   rgba(232, 230, 225, 0.20), // the shared ladder
 	},
 	State: States{
-		Hover:    rgba(232, 230, 225, 0.05), // Phase 9: the shared ladder
-		Pressed:  rgba(232, 230, 225, 0.12), // Phase 9: the shared ladder
-		Selected: rgba(232, 230, 225, 0.09), // Phase 9: the shared ladder
-		Focus:    rgba(232, 230, 225, 0.16), // Phase 9: the shared ladder
+		Hover:    rgba(232, 230, 225, 0.05), // the shared ladder
+		Pressed:  rgba(232, 230, 225, 0.12), // the shared ladder
+		Selected: rgba(232, 230, 225, 0.09), // the shared ladder
+		Focus:    rgba(232, 230, 225, 0.16), // the shared ladder
 	},
 	Float: Float{
-		Rim:           rgba(232, 230, 225, 0.18),    // Phase 9: the shared ladder
-		Scrim:         rgba(0, 0, 0, 0.45),          // Phase 9: the shared ladder
-		Shadow:        rgba(0, 0, 0, 0.55),          // Phase 9: the shared ladder
+		Rim:           rgba(232, 230, 225, 0.18),    // the shared ladder
+		Scrim:         rgba(0, 0, 0, 0.45),          // the shared ladder
+		Shadow:        rgba(0, 0, 0, 0.55),          // the shared ladder
 		ShadowBlur:    36,                           // SK:217
 		ShadowOffsetY: 16,                           // SK:217
 		GlassTint:     rgba(0x22, 0x1e, 0x1a, 0.62), // D21: Overlay (#221e1a) at 62 %

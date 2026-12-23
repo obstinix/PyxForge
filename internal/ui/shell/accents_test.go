@@ -8,7 +8,7 @@ import (
 	"github.com/obstinix/PyxForge/internal/ui/theme"
 )
 
-// TestAccentChoices (owner review, 2026-11-30): a preset chosen in Appearance applies at once and
+// TestAccentChoices: a preset chosen in Appearance applies at once and
 // is kept across a restart; a custom colour too; a Crimson saved before the presets, when every
 // install saved it, becomes the theme's own accent, which leaves PyxForge's themes as they were
 // and gives a community theme its own colour back; a colour that is not one is refused.
@@ -16,7 +16,7 @@ func TestAccentChoices(t *testing.T) {
 	a := test.NewTempApp(t)
 	p := a.Preferences()
 	p.SetString(prefPalette, theme.Nord.ID)
-	p.SetString(prefAccent, theme.Crimson.ID) // what Phase 9 and before saved for everyone
+	p.SetString(prefAccent, theme.Crimson.ID) // what versions before 3.1 saved for everyone
 	s := NewWithOptions(a, t.TempDir(), Options{})
 	noToastExpiry(s)
 	if s.Selection().AccentID != theme.ThemeAccent.ID || theme.Current().Accent != theme.Nord.Fixed.Dark {

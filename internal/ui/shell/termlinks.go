@@ -12,7 +12,7 @@ import (
 	"github.com/obstinix/PyxForge/internal/ui/notifications"
 )
 
-// Output that links into the IDE (identity prompt Phase 4c).
+// Output that links into the IDE.
 
 // resolveTerminalLink turns a path a command printed into a file in the project: relative
 // paths against the folder the command ran in (cwd, from the shell's OSC 7; the project root

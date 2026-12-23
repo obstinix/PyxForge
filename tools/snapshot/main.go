@@ -1,5 +1,5 @@
-// Command snapshot renders the PyxForge shell with Fyne's software renderer, for the design
-// reviews in refactor-v2.md Section 16.2. It writes one PNG per scenario.
+// Command snapshot renders the PyxForge shell with Fyne's software renderer, for design
+// reviews and the README. It writes one PNG per scenario.
 //
 //	go run ./tools/snapshot -out dist/renders
 //
@@ -176,7 +176,7 @@ func main() {
 					waitIdle(s)
 				}
 			}},
-		// The same session with the Memory panel showing in the bottom dock (owner review F8).
+		// The same session with the Memory panel showing in the bottom dock.
 		scenario{"debug-memory-verdigris-forge-crimson-1440", sel(theme.VerdigrisForge, theme.Crimson), wide,
 			func(s *shell.Shell, root string) {
 				s.OpenFile(filepath.Join(root, "boot.asm"))
@@ -315,7 +315,7 @@ func main() {
 			}},
 	)
 
-	// The Terminal (identity prompt Phase 4): command blocks (one success, one failure with
+	// The Terminal: command blocks (one success, one failure with
 	// its header on hover, one collapsed), the rail at its narrow width, and two panes.
 	for _, p := range theme.Palettes {
 		for _, a := range theme.HouseAccents {
@@ -330,7 +330,7 @@ func main() {
 		}
 	}
 
-	// The terminal skin (owner review F13, Gate 10): the low-poly background on, the terminal as
+	// The terminal skin: the low-poly background on, the terminal as
 	// a floating card, two panes side by side.
 	for _, c := range []struct {
 		p              theme.Palette
@@ -349,7 +349,7 @@ func main() {
 			}})
 	}
 
-	// The graph view (identity prompt Phase 5): this repository's graph, the Local Graph of
+	// The graph view: this repository's graph, the Local Graph of
 	// boot.asm, and the controls panel open, in every theme and each colour scheme.
 	graphReady := func(s *shell.Shell, scheme graphview.Scheme) *graphview.View {
 		s.Commands().Run("view.graph")
@@ -402,7 +402,7 @@ func main() {
 		}
 	}
 
-	// Forge Notes (identity prompt Phase 6): a note in the editor with its preview beside it,
+	// Forge Notes: a note in the editor with its preview beside it,
 	// and the Backlinks of boot.asm, in a demo project: the boot-sector example and two notes.
 	demo := notesDemo(root)
 	for _, p := range theme.Palettes {
@@ -425,7 +425,7 @@ func main() {
 		}
 	}
 
-	// Phase 7 (owner review F1, F4, F6): the Welcome page with a pinned and a missing folder,
+	// The Welcome page with a pinned and a missing folder,
 	// a binary in the paged hex view, a line cut off, Settings > Files & Explorer, and the
 	// question before opening the home folder.
 	big := largeDemo()
@@ -457,7 +457,7 @@ func main() {
 		}
 	}
 
-	// Phase 8 (owner review F7, F9): the ribbon with its names, the Outline of the open file, and
+	// The ribbon with its names, the Outline of the open file, and
 	// Breakpoints and the Local Graph in the right sidebar.
 	for _, p := range theme.Palettes {
 		for _, a := range theme.HouseAccents {
@@ -475,7 +475,7 @@ func main() {
 		}
 	}
 
-	// The optional low-poly background (owner's review, 2026-11-30): off by default, so the
+	// The optional low-poly background: off by default, so the
 	// workbench renders above show without it; these show it on, in a dark and a light theme.
 	for _, p := range []theme.Palette{sk, ip, theme.VerdigrisForge, theme.CatppuccinMocha} {
 		scenarios = append(scenarios, scenario{"lowpoly-" + p.ID + "-crimson-1440", sel(p, theme.Crimson), wide,
@@ -486,13 +486,13 @@ func main() {
 			}})
 	}
 
-	// The accents (owner review, 2026-11-30): presets fitted to the theme, a custom colour.
+	// The accents: presets fitted to the theme, a custom colour.
 	for _, p := range []theme.Palette{sk, ip, theme.Nord} {
 		scenarios = append(scenarios, scenario{"settings-accent-" + p.ID + "-1440", theme.Selection{PaletteID: p.ID, AccentID: "azure"}, wide,
 			func(s *shell.Shell, _ string) { s.ShowSetting("appearance", "appearance.accent") }})
 	}
 
-	// The graph's symbols and a linker script's links (Phase 12): the test project, where every
+	// The graph's symbols and a linker script's links: the test project, where every
 	// link can be read, and this repository with its symbols.
 	ldRoot, _ := filepath.Abs(filepath.Join("internal", "graph", "testdata", "ld"))
 	for _, c := range []struct{ name, root string }{{"graph-symbols-linker-script-smoked-kraft-1440", ldRoot}, {"graph-symbols-repo-smoked-kraft-1440", ""}} {
@@ -514,7 +514,7 @@ func main() {
 			}})
 	}
 
-	// The README's screenshots (Phase 11): three theme and ambience combinations, the workbench
+	// The README's screenshots: three theme and ambience combinations, the workbench
 	// with a boot sector open, its outline, the terminal's blocks and the right sidebar.
 	for _, c := range []struct {
 		p        theme.Palette
@@ -558,7 +558,7 @@ func main() {
 			}})
 	}
 
-	// The glass over a desktop picture (the owner's review, 2026-11-30), with a stand-in for the
+	// The glass over a desktop picture, with a stand-in for the
 	// picture: a render never shows the machine's own wallpaper.
 	for _, p := range []theme.Palette{sk, ip, theme.CatppuccinMocha} {
 		scenarios = append(scenarios, scenario{"glass-wallpaper-" + p.ID + "-1440", theme.Selection{PaletteID: p.ID, AccentID: theme.ThemeAccent.ID}, wide,
@@ -575,7 +575,7 @@ func main() {
 			}})
 	}
 
-	// The right sidebar with every panel open and no debug session (owner review, 2026-11-30): one
+	// The right sidebar with every panel open and no debug session: one
 	// Debug in QEMU banner, compact empty states, nothing overlapping.
 	for _, p := range []theme.Palette{ip, sk} {
 		scenarios = append(scenarios, scenario{"inspector-all-" + p.ID + "-crimson-1440", sel(p, theme.Crimson), wide,
@@ -592,7 +592,7 @@ func main() {
 	}
 
 	// The sidebars as cards, a menu at the far end of the bar on the same glass as the first,
-	// and the setup wizard's tools and install steps (owner review, 2026-11-30).
+	// and the setup wizard's tools and install steps.
 	for _, p := range []theme.Palette{ip, sk} {
 		for _, m := range []string{"File", "Help", "Git"} {
 			scenarios = append(scenarios, scenario{"menu-" + strings.ToLower(m) + "-" + p.ID + "-1440", theme.Selection{PaletteID: p.ID, AccentID: theme.ThemeAccent.ID}, wide,
@@ -608,7 +608,7 @@ func main() {
 		}
 	}
 
-	// Every kit component in every state (identity prompt, Phase 1), in every theme and accent.
+	// Every kit component in every state, in every theme and accent.
 	for _, p := range theme.Palettes {
 		for _, a := range theme.HouseAccents {
 			scenarios = append(scenarios, scenario{fmt.Sprintf("kit-gallery-%s-%s-1440", p.ID, a.ID), sel(p, a), wide,

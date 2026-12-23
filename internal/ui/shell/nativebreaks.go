@@ -84,7 +84,7 @@ func shifted(list []Breakpoint, file string, c textbuf.Change) (out []Breakpoint
 // marks draws a document's breakpoints and stopped line in its gutter.
 func (h *nativeHost) marks(d *nativeDoc) {
 	// One redraw for all of them: a mark set line by line redrew the editor once per line of
-	// the file, which took a minute on a 100 MB log (owner review F4).
+	// the file, which took a minute on a 100 MB log.
 	t := theme.Current()
 	m := map[int]color.NRGBA{}
 	for _, b := range h.s.bookmarks { // under the breakpoints, which take the line when both are set

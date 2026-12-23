@@ -68,7 +68,7 @@ func (r *surfaceRenderer) Refresh() {
 	h := float64(theme.GlassHighlight())
 	var hi, sh color.NRGBA // transparent unless the pane is glass
 	if glass && h > 0 {
-		// Neutral, as Settings' rim is (the owner's review, 2026-11-30): white light on the top
+		// Neutral, as Settings' rim is: white light on the top
 		// and left edges, black shade on the others, both faint; never the theme's hue.
 		hi = alpha(color.NRGBA{R: 0xff, G: 0xff, B: 0xff, A: 0xff}, 0.12*h)
 		sh = alpha(color.NRGBA{A: 0xff}, 0.20*h)

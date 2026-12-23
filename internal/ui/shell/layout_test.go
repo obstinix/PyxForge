@@ -10,7 +10,7 @@ import (
 	"github.com/obstinix/PyxForge/internal/workspace"
 )
 
-// TestPanelsResize (PXF-DEF-007, PXF-DEF-016): the sashes beside the explorer, above the dock
+// TestPanelsResize: the sashes beside the explorer, above the dock
 // and beside the inspector resize them by dragging, within limits that keep the editor usable;
 // a double click restores the default; the sizes come back with the workspace.
 func TestPanelsResize(t *testing.T) {

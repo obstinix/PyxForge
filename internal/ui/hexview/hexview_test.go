@@ -74,8 +74,7 @@ func TestPagesReadOffTheUIThread(t *testing.T) {
 	}
 }
 
-// TestFourGigabytesScroll: paging through a 4 GB file grows the heap by well under 50 MB
-// (owner review gate 8).
+// TestFourGigabytesScroll: paging through a 4 GB file grows the heap by well under 50 MB.
 func TestFourGigabytesScroll(t *testing.T) {
 	p := filepath.Join(t.TempDir(), "disk.img")
 	f, err := os.Create(p)

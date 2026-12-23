@@ -16,7 +16,7 @@ import (
 	"github.com/obstinix/PyxForge/internal/ui/theme"
 )
 
-// Settings > Files & Explorer (owner review F1, F4, F6).
+// Settings > Files & Explorer.
 const (
 	prefHiddenFolders = "files.hidden"      // comma-separated folder names never listed
 	prefLargeMB       = "files.largeMB"     // large-file mode above this many MB

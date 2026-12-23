@@ -11,7 +11,7 @@ import (
 	"fyne.io/fyne/v2"
 )
 
-// TestWallpaperBehindGlass (the owner's review, 2026-11-30): with glass on and the low-poly
+// TestWallpaperBehindGlass: with glass on and the low-poly
 // background off, the desktop's picture is drawn behind the docked glass as frosted glass shows
 // it: its light and dark, blurred, never its colour (a blue sky does not turn Smoked Kraft blue);
 // Settings turns it off; with no picture, or with the low-poly background chosen, it is not used.

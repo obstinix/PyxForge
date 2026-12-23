@@ -1,4 +1,4 @@
-// Package hexview shows bytes as a hex dump (owner review F4, F8): an offset column, sixteen
+// Package hexview shows bytes as a hex dump: an offset column, sixteen
 // bytes a row in two groups of eight, and the same bytes as text, with one cursor and one
 // selection drawn in both. Bytes are read 64 KB at a time on a worker and the recent pages kept
 // (pages.go), so a file of gigabytes opens at once and costs about a megabyte, and the UI

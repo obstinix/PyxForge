@@ -12,7 +12,7 @@ import (
 
 // What a program needs to start on a Windows that has nothing installed.
 //
-// A release once shipped a Neovim that could not start on a clean machine: nvim.exe imports
+// A release once shipped a program that could not start on a clean machine: it imported
 // VCRUNTIME140.dll, Microsoft's Visual C++ runtime, which is not part of Windows; a PC has it
 // only if some other program installed it. The build machine and the hosted runner both did,
 // so every check passed, and Windows answered 0xC0000135 (DLL not found) in a clean container.
@@ -48,11 +48,10 @@ func partOfWindows(dll string) bool {
 }
 
 // missingImports lists, for every program and library under root, the DLLs it imports that
-// the loader would not find on a clean Windows: "nvim/bin/nvim.exe needs VCRUNTIME140.dll".
+// the loader would not find on a clean Windows: "git/usr/bin/x.exe needs VCRUNTIME140.dll".
 // A file finds a DLL in its own folder, in Windows, or beside any program of the same bundled
-// product (the first folder under root: nvim, git): a Tree-sitter parser under nvim/lib is
-// loaded by nvim/bin/nvim.exe and served by what is beside it, and Git starts its helpers
-// with its own bin folders first on PATH.
+// product (the first folder under root): Git starts its helpers with its own bin folders first
+// on PATH.
 func missingImports(root string) ([]string, error) {
 	type file struct {
 		rel     string

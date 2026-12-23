@@ -390,7 +390,7 @@ func bigGraph(dense bool) *graph.Graph {
 	return rebuildIndex(g)
 }
 
-// TestDrawBudget (owner review F5): a 10,000-file graph is shown gathered into at most
+// TestDrawBudget: a 10,000-file graph is shown gathered into at most
 // DefaultNodeCap nodes, and a frame of a code-like one at 2880×1800 draws in under 100 ms (the
 // first rasteriser took minutes for 3,000 nodes). Timing under the race detector is not the
 // program's, so it skips there.

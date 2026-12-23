@@ -25,7 +25,6 @@ type Name string
 // listing it in docs/design/FONT_LICENSES.md.
 const (
 	Binary        Name = "binary"
-	Bot           Name = "bot"
 	Bug           Name = "bug"
 	Check         Name = "check"
 	ChevronDown   Name = "chevron-down"
@@ -51,7 +50,6 @@ const (
 	ListTree      Name = "list-tree"
 	MemoryStick   Name = "memory-stick"
 	Palette       Name = "palette"
-	PanelBottom   Name = "panel-bottom"
 	PanelLeft     Name = "panel-left"
 	PanelRight    Name = "panel-right"
 	Play          Name = "play"
@@ -65,7 +63,6 @@ const (
 	Terminal      Name = "terminal"
 	TriangleAlert Name = "triangle-alert"
 	X             Name = "x"
-	FileDiff      Name = "file-diff"
 	GitCommit     Name = "git-commit-horizontal"
 	Camera        Name = "camera"
 	ChevronUp     Name = "chevron-up"
@@ -75,10 +72,9 @@ const (
 	Pause         Name = "pause"
 	StepForward   Name = "step-forward"
 	Pin           Name = "pin"
-	Pencil        Name = "pencil"
 	Copy          Name = "copy"
 	Network       Name = "network"
-	// Phase 8's panels (owner review F7): one icon per ribbon entry.
+	// The panels: one icon per ribbon entry.
 	Bookmark        Name = "bookmark"
 	Eye             Name = "eye"
 	CircleDot       Name = "circle-dot"
@@ -88,15 +84,15 @@ const (
 	LayoutDashboard Name = "layout-dashboard"
 	GitFork         Name = "git-fork"
 	BookOpen        Name = "book-open"
-	Bell            Name = "bell" // the notification history (owner review, 2026-11-30)
+	Bell            Name = "bell" // the notification history
 	Monitor         Name = "monitor"
 	StepOver        Name = "redo-dot"
 	StepInto        Name = "arrow-down-to-dot"
 	StepOut         Name = "arrow-up-from-dot"
 )
 
-// LargeStroke is the stroke, in the icons' 24-unit box, that draws 1.5 px at 20 px (owner
-// review F7); smaller icons keep Lucide's 2.
+// LargeStroke is the stroke, in the icons' 24-unit box, that draws 1.5 px at 20 px;
+// smaller icons keep Lucide's 2.
 const LargeStroke = 1.8
 
 type key struct {

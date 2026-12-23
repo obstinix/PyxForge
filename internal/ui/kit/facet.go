@@ -15,7 +15,7 @@ import (
 	"github.com/obstinix/PyxForge/internal/ui/theme"
 )
 
-// Facet is an empty state's illustration (Phase 9): a low-poly medallion, a hexagon cut into
+// Facet is an empty state's illustration: a low-poly medallion, a hexagon cut into
 // eighteen flat-shaded facets lit from the top left in the theme's own tones, one facet leaning
 // toward the accent, with the panel's icon in the middle. The facets are laid out from the icon's
 // name, so each kind of empty state has its own stone, and drawn the same way as the backdrop
