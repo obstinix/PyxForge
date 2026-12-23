@@ -5,12 +5,28 @@ package buildinfo
 import (
 	"runtime"
 	"runtime/debug"
+	"strings"
 	"time"
 )
 
 // Version is the PyxForge release this build belongs to. Release builds set it with
 // -ldflags "-X github.com/obstinix/PyxForge/internal/buildinfo.Version=…" (tools/release).
 var Version = "3.1.0-dev"
+
+// Channel names the kind of pre-release a version is ("Beta", "RC"), or "" for a release and for a
+// build from source.
+func Channel(version string) string {
+	_, pre, _ := strings.Cut(version, "-")
+	switch {
+	case strings.HasPrefix(pre, "alpha"):
+		return "Alpha"
+	case strings.HasPrefix(pre, "beta"):
+		return "Beta"
+	case strings.HasPrefix(pre, "rc"):
+		return "RC"
+	}
+	return ""
+}
 
 // Info describes one build.
 type Info struct {

@@ -4,13 +4,13 @@ name: Windows release
 # programs on their own, the SPDX SBOM and SHA256SUMS.txt. It checks them, installs them in a
 # clean Windows container (.github/scripts/clean-machine.ps1), and only then attaches them to
 # the tag's GitHub Release (.github/scripts/release-assets.sh), which publishes the installer,
-# the archive and the SBOM under the channel's name (PyxForge-Beta-Windows-x64.exe and so on).
+# the archive and the SBOM as PyxForge-Windows-x64.exe and so on.
 #
 # - A pushed tag vX.Y.Z (or vX.Y.Z-beta.1) builds that tag. With no release for the tag yet, a
 #   DRAFT release is created with the files (a pre-release when the version has a suffix); a
 #   maintainer reviews and publishes it. With a release already there, the files are attached
 #   to it if it has none of them, and left alone if it has all of them.
-# - Run by hand with a tag (an existing one, such as v3.1.0-beta.1), it builds that tag's source
+# - Run by hand with a tag (an existing one, such as v3.1.0), it builds that tag's source
 #   with this workflow and attaches the files the same way: the way to fill or check the
 #   release of a tag pushed before a fix here, since re-running a tag's run uses the workflow
 #   as it was at the tag.
@@ -25,7 +25,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Existing tag to build and attach the files to (such as v3.1.0-beta.1); empty for an artifact-only build
+        description: Existing tag to build and attach the files to (such as v3.1.0); empty for an artifact-only build
         required: false
         default: ''
       version:

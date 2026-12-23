@@ -28,7 +28,10 @@ func (s *Shell) showWelcome() {
 // welcomeView is the Welcome page: what to start with and its keys beside the projects opened
 // before, which is what most visits are for.
 func (s *Shell) welcomeView() fyne.CanvasObject {
-	title := container.NewHBox(s.brandRow(48, theme.TextDisplay, true), container.NewCenter(welcomeChip("Beta", kit.Accent)))
+	title := container.NewHBox(s.brandRow(48, theme.TextDisplay, true))
+	if c := buildinfo.Channel(buildinfo.Version); c != "" {
+		title.Add(container.NewCenter(welcomeChip(c, kit.Accent)))
+	}
 	about := kit.NewText("Edit, build, boot in QEMU and debug with GDB, in one window.", kit.Body, kit.Secondary)
 	about.TextSize = theme.TextLarge
 

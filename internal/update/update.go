@@ -116,8 +116,8 @@ func Installer(r Release) (Asset, bool) {
 }
 
 // installerFor is Installer for the system goos. A Windows release names its installer
-// PyxForge-Setup-<version>.exe or, from the 3.1 Beta, after its channel:
-// PyxForge-Beta-Windows-x64.exe (the release's own version is the one that counts).
+// PyxForge-Windows-x64.exe, a pre-release PyxForge-Beta-Windows-x64.exe, and versions before 3.1
+// PyxForge-Setup-<version>.exe.
 func installerFor(goos string, r Release) (Asset, bool) {
 	var match func(name string) bool
 	switch goos {
