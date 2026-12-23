@@ -20,6 +20,8 @@ SmartScreen warns on first run.
   open, and values that changed are marked. Step Over, Into and Out by line, Pause, Restart, Watch, and
   breakpoints you can change while the program runs. The program has a Terminal session of its own.
   Debug Current File in the Terminal keeps GDB's command line.
+- **Go and Rust language support is tested**: `gopls` and `rust-analyzer` run against the editor on
+  every change, as `clangd` does.
 - **Files with mixed line endings stay as they are**: each line keeps its own ending, and the status
   bar says "Mixed".
 - **Release files named for the channel**: the installer is `PyxForge-Beta-Windows-x64.exe`, with
@@ -96,6 +98,8 @@ Measured on one Windows 11 computer, Beta 1 against Beta 2:
 - **Install QEMU** failed for everyone with "404 Not Found": its publisher had moved the file.
 - Folds, breakpoints, bookmarks and problem marks follow their lines when lines are added or removed
   above them, and when the file is reloaded.
+- Hover, Go to Definition and the rest came back empty while a language server was still loading the
+  project (rust-analyzer, in a project's first seconds). They now wait for the answer.
 - A language server that ends by itself is started again, up to three times.
 - QEMU's serial console shows a prompt that has no line end; images with a comma in their path boot;
   registers and memory are cleared when the machine stops.
