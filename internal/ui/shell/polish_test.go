@@ -1,13 +1,15 @@
 package shell
 
 import (
+	"fmt"
 	"path/filepath"
-	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/canvas"
+	"fyne.io/fyne/v2/test"
 	"github.com/obstinix/PyxForge/internal/ui/theme"
 )
 
@@ -99,26 +101,66 @@ func TestBreadcrumbFollowsTheTab(t *testing.T) {
 	}
 }
 
+// drawn is what o draws: the colour and place of every text, shape and picture in view. Painting
+// it for each panel would take minutes under the race detector.
+func drawn(o fyne.CanvasObject) []string {
+	var out []string
+	var walk func(o fyne.CanvasObject, at fyne.Position)
+	walk = func(o fyne.CanvasObject, at fyne.Position) {
+		if o == nil || !o.Visible() {
+			return
+		}
+		at = at.Add(o.Position())
+		look := ""
+		switch o := o.(type) {
+		case *fyne.Container:
+			for _, c := range o.Objects {
+				walk(c, at)
+			}
+			return
+		case fyne.Widget:
+			for _, c := range test.WidgetRenderer(o).Objects() {
+				walk(c, at)
+			}
+			return
+		case *canvas.Text:
+			look = fmt.Sprint(o.Text, o.Color, o.TextSize)
+		case *canvas.Rectangle:
+			look = fmt.Sprint(o.FillColor, o.StrokeColor)
+		case *canvas.Image:
+			if o.Resource != nil {
+				look = o.Resource.Name() + fmt.Sprint(len(o.Resource.Content()))
+			}
+		}
+		out = append(out, fmt.Sprintf("%T %s %v %v", o, look, at, o.Size()))
+	}
+	walk(o, fyne.Position{})
+	return out
+}
+
 // A panel that was out of sight while the theme changed shows the new colours when it is opened.
 func TestHiddenPanelsTakeTheTheme(t *testing.T) {
 	s, _, _ := newNativeShell(t, map[string]string{"a.c": "int a;\n"})
 	s.win.Resize(fyne.NewSize(1200, 800))
 	s.showMachineTools()
 	s.SetSelection(theme.Selection{PaletteID: theme.PureBlack.ID, AccentID: theme.Crimson.ID})
-	s.win.Canvas().Capture()
+	for id := range s.panels { // every panel has been seen in the first theme
+		s.showPanel(id)
+		drawn(s.panels[id].item.Content)
+	}
 	s.SetSelection(theme.Selection{PaletteID: theme.InkPaper.ID, AccentID: theme.Amber.ID})
 	for id := range s.panels {
 		s.showPanel(id)
 		if !s.panelShown(id) {
 			continue
 		}
-		got := s.win.Canvas().Capture()
+		got := drawn(s.panels[id].item.Content)
 		if a := s.panels[id].where; a.id == areaBottom {
 			a.tabs.Selected().Content.Refresh()
 		} else {
 			a.body.Refresh()
 		}
-		if !reflect.DeepEqual(got, s.win.Canvas().Capture()) {
+		if now := drawn(s.panels[id].item.Content); !slices.Equal(got, now) {
 			t.Errorf("%s is not drawn as the new theme and its place have it until it is drawn twice", id)
 		}
 	}
