@@ -21,7 +21,7 @@ import (
 	"github.com/obstinix/PyxForge/internal/ui/theme"
 )
 
-// graphHost is the project graph in the shell (D23): the Graph view,
+// graphHost is the project graph in the shell: the Graph view,
 // an editor tab, and the Local Graph, a tab of the inspector that shows the current file's
 // neighbourhood. One graph serves both; the explorer's watcher keeps it current.
 type graphHost struct {
@@ -273,18 +273,18 @@ func (s *Shell) saveGraphPresets(p map[string]graphview.Settings) {
 	s.saveState()
 }
 
-// GraphView is the Graph view; for review renders.
+// GraphView is the Graph view; for tools/snapshot.
 func (s *Shell) GraphView() (*graphview.View, *graphview.Controls) {
 	h := s.graphHost()
 	return h.view, h.controls
 }
 
-// ShowLocalGraph opens the inspector at the Local Graph; for review renders and the palette.
+// ShowLocalGraph opens the inspector at the Local Graph; for tools/snapshot and the palette.
 func (s *Shell) ShowLocalGraph() {
 	s.showPanel("localGraph") // its onShow draws it for the active file
 }
 
-// LocalGraph is the Local Graph's view; for review renders.
+// LocalGraph is the Local Graph's view; for tools/snapshot.
 func (s *Shell) LocalGraph() *graphview.View { return s.graphHost().local }
 
 // rebuild builds the graph again (symbols turned on or off, or files changed under a graph with

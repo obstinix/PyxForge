@@ -26,7 +26,7 @@ import (
 	"github.com/obstinix/PyxForge/internal/ui/theme"
 )
 
-// notesHost is Forge Notes in the shell (D25): the index of notes'
+// notesHost is Forge Notes in the shell: the index of notes'
 // links, the Backlinks tab of the inspector, Markdown previews, and the note commands.
 type notesHost struct {
 	s        *Shell
@@ -288,7 +288,7 @@ func (h *notesHost) openSymbol(r notes.Resolved, symbol string) {
 // Preview
 
 // openPreview shows a Markdown file's preview in its own tab, in the editor group to the
-// right of the file's (D20), drawn again as the file is edited.
+// right of the file's, drawn again as the file is edited.
 func (s *Shell) openPreview() {
 	p := s.activeFile()
 	if l := strings.ToLower(p); !strings.HasSuffix(l, ".md") && !strings.HasSuffix(l, ".markdown") {
@@ -527,13 +527,13 @@ func (s *Shell) docFor(p string) *nativeDoc {
 // now is the clock note commands date with; tests replace it.
 var now = time.Now
 
-// ShowBacklinks opens the inspector at Backlinks; for the palette and review renders.
+// ShowBacklinks opens the inspector at Backlinks; for the palette and renders.
 func (s *Shell) ShowBacklinks() {
 	s.notesHost()
 	s.showPanel("backlinks") // its onShow lists the active file's
 }
 
-// BacklinksShown reports whether the Backlinks tab has its content; for review renders.
+// BacklinksShown reports whether the Backlinks tab has its content; for tools/snapshot.
 func (s *Shell) BacklinksShown() bool {
 	h := s.notesHost()
 	return h.idx != nil && h.backBody != nil && len(h.backBody.Objects) > 0

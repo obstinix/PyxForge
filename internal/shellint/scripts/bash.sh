@@ -1,4 +1,4 @@
-# PyxForge shell integration for bash (D24). PyxForge starts bash with --rcfile pointing here;
+# PyxForge shell integration for bash. PyxForge starts bash with --rcfile pointing here;
 # it loads your ~/.bashrc as bash would, then marks prompts and commands (OSC 133) and the
 # folder (OSC 7) so the Terminal panel can show command blocks. Your files are not changed.
 if [ -f ~/.bashrc ]; then . ~/.bashrc; fi

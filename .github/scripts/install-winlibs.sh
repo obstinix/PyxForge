@@ -2,8 +2,8 @@
 # Installs a fixed MinGW-w64 toolchain (WinLibs GCC, UCRT, POSIX threads) on a Windows runner
 # and puts it first on PATH for the following steps. The archive is pinned by version and
 # SHA-256, so the compiler that builds a release is the one recorded here, not whatever the
-# runner image or Chocolatey's feed has that day (#35). The same build includes GDB, so the
-# debugger tests run on Windows too (#38).
+# runner image or Chocolatey's feed has that day. The same build includes GDB, so the
+# debugger tests run on Windows too.
 #
 #   install-winlibs.sh            # installs and prints gcc and gdb versions
 #

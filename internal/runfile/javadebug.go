@@ -10,7 +10,7 @@ import (
 
 var javaPackage = regexp.MustCompile(`(?m)^\s*package\s+([\w.]+)\s*;`)
 
-// javaDebug plans Java under jdb (#65): the file is compiled with debug information into the
+// javaDebug plans Java under jdb: the file is compiled with debug information into the
 // build folder, and jdb starts its class from there. jdb takes no breakpoints on its command line
 // but runs the commands of a jdb.ini in its user.home when it starts, so user.home is set to the
 // build folder, which holds one; the program itself still runs in its source folder. The class

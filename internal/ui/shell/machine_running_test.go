@@ -28,7 +28,7 @@ spin:
 `
 
 // TestBreakpointWhileRunning: a breakpoint set in the editor while the machine runs takes effect
-// at once (#20). PyxForge pauses the machine, sets it and continues: one on a line the guest
+// at once. PyxForge pauses the machine, sets it and continues: one on a line the guest
 // never reaches leaves it running, one on its loop stops it there. A pause the user asked for
 // stays a pause, even with a breakpoint change made at it.
 func TestBreakpointWhileRunning(t *testing.T) {

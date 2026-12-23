@@ -27,7 +27,7 @@ import (
 	"github.com/obstinix/PyxForge/internal/askpass"
 )
 
-// Remote operations against real servers (#47, #67): Git and OpenSSH's client talk to them
+// Remote operations against real servers: Git and OpenSSH's client talk to them
 // as to any host, over loopback. The SSH server is a small one built on golang.org/x/crypto/ssh
 // that runs git-upload-pack and git-receive-pack; the HTTP one is git http-backend behind Basic
 // authentication. The user's questions go through PyxForge's askpass server, with this test
@@ -289,8 +289,8 @@ func bareRepo(t *testing.T, root, name string) {
 }
 
 // TestSSHRemote: over SSH, a new server's key fingerprint and a key's passphrase are asked
-// through PyxForge (#67), and a push and a fetch then work; refusing the server, a changed host
-// key and a key the server doesn't accept are told apart (#47).
+// through PyxForge, and a push and a fetch then work; refusing the server, a changed host
+// key and a key the server doesn't accept are told apart.
 func TestSSHRemote(t *testing.T) {
 	isolatedGit(t)
 	clients := sshClients(t)
@@ -409,7 +409,7 @@ func newPublicKey(t *testing.T) ssh.PublicKey {
 }
 
 // TestHTTPRemote: against git http-backend behind Basic authentication, the user name and the
-// password are asked through PyxForge and a push works; a wrong password is ProblemAuth (#47).
+// password are asked through PyxForge and a push works; a wrong password is ProblemAuth.
 func TestHTTPRemote(t *testing.T) {
 	isolatedGit(t)
 	gitExe, err := exec.LookPath("git")

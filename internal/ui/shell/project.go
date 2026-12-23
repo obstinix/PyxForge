@@ -53,7 +53,7 @@ func reservedWindowsName(name string) bool {
 	return false
 }
 
-// createProject makes the project folder from a preset (#72).
+// createProject makes the project folder from a preset.
 func createProject(parent, name string, p templates.Preset) (string, error) {
 	path, err := projectDestination(parent, name)
 	if err != nil {

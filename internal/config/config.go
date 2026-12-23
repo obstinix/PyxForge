@@ -1,6 +1,6 @@
 // Package config reads and validates pyxforge.toml, a project's build profiles, QEMU and GDB
-// settings. The schema and every validation message match the 2.x Rust core (removed in D19,
-// config.rs), whose tests are ported here as golden cases, so existing projects keep working.
+// settings. Files written for PyxForge 2 keep working: the keys and the
+// validation messages are the same.
 package config
 
 import (
@@ -18,8 +18,8 @@ import (
 // FileName is the configuration file at a project's root.
 const FileName = "pyxforge.toml"
 
-// ValidGdbArchitectures are the values gdb.architecture accepts. "arm" is new in 3.0: the 2.x
-// Embedded preset wrote it but validation rejected it (parity matrix row 2).
+// ValidGdbArchitectures are the values gdb.architecture accepts. PyxForge 2 wrote "arm" and
+// then rejected it.
 var ValidGdbArchitectures = []string{"i8086", "i386", "i386:x86-64", "auto", "arm"}
 
 // Config is a parsed and validated pyxforge.toml.
@@ -31,10 +31,10 @@ type Config struct {
 	Notes    Notes // [notes]; its defaults when the file has none
 
 	order    []string // profile names in file order
-	Warnings []string // keys PyxForge does not know; ignored, as 2.x did
+	Warnings []string // keys PyxForge does not know; ignored
 }
 
-// Notes is the [notes] table (Forge Notes, D25).
+// Notes is the [notes] table (Forge Notes).
 type Notes struct {
 	Dir string // the notes folder, relative to the project root; "notes" by default
 }
@@ -70,7 +70,7 @@ type Qemu struct {
 	Kernel     string   `json:"kernel,omitempty"`    // kernel image for -kernel, relative to the project root
 	ExtraArgs  []string `json:"extraArgs,omitempty"`
 	// Snapshots boots the image through a qcow2 overlay so QEMU can save and restore machine
-	// state (3.0; 2.x ignores the key).
+	// state (PyxForge 2 ignores the key).
 	Snapshots bool      `json:"snapshots,omitempty"`
 	Debug     QemuDebug `json:"debug"`
 
@@ -162,16 +162,16 @@ func Load(root string) (*Config, error) {
 	path := filepath.Join(root, FileName)
 	data, err := os.ReadFile(path)
 	if errors.Is(err, os.ErrNotExist) {
-		//lint:ignore ST1005 the message matches the 2.x core word for word (parity)
+		//lint:ignore ST1005 the message starts with the setting's name
 		return nil, fmt.Errorf("No %s found in %s: %w", FileName, root, ErrNotFound)
 	}
 	if err != nil {
-		//lint:ignore ST1005 the message matches the 2.x core word for word (parity)
+		//lint:ignore ST1005 the message starts with the setting's name
 		return nil, fmt.Errorf("Failed to read %s: %w", path, err)
 	}
 	c, err := Parse(string(data))
 	if err != nil {
-		//lint:ignore ST1005 the message matches the 2.x core word for word (parity)
+		//lint:ignore ST1005 the message starts with the setting's name
 		return nil, fmt.Errorf("Failed to parse %s: %w", path, err)
 	}
 	if err := c.Validate(); err != nil {
@@ -264,7 +264,7 @@ func deref(p *string, def string) string {
 	return *p
 }
 
-// Validate checks the rules 2.x enforced, with its messages.
+// Validate checks a configuration.
 func (c *Config) Validate() error {
 	if c.Project.Name == "" {
 		return errors.New("project.name must not be empty")
@@ -278,7 +278,7 @@ func (c *Config) Validate() error {
 	}
 	if q := c.Qemu; q != nil {
 		if !q.hasBootImage && !q.hasKernel {
-			//lint:ignore ST1005 the message matches the 2.x core word for word (parity)
+			//lint:ignore ST1005 the message starts with the setting's name
 			return errors.New("Either qemu.boot_image or qemu.kernel must be specified inside [qemu]")
 		}
 		if q.hasBootImage && q.BootImage == "" {
@@ -323,7 +323,7 @@ func (c *Config) Profile(name string) (*Profile, error) {
 		names = append(names, n)
 	}
 	sort.Strings(names)
-	//lint:ignore ST1005 the message matches the 2.x core word for word (parity)
+	//lint:ignore ST1005 the message starts with the setting's name
 	return nil, fmt.Errorf("Unknown profile '%s'. Available profiles: [%s]", name, strings.Join(names, ", "))
 }
 

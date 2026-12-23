@@ -16,7 +16,7 @@ import (
 	"github.com/obstinix/PyxForge/internal/ui/codeedit"
 )
 
-// newNativeShell is a shell whose editor is PyxForge's own (D16), with a queue for work
+// newNativeShell is a shell whose editor is PyxForge's own, with a queue for work
 // posted to the UI thread.
 func newNativeShell(t *testing.T, files map[string]string) (*Shell, string, queue) {
 	t.Helper()

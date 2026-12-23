@@ -347,7 +347,7 @@ func findSelect(o fyne.CanvasObject) *widget.Select {
 }
 
 // TestNewProjectTemplates: New Project offers the presets, an empty folder first; a project made
-// from the boot-sector preset has the example's files and its own name (#72).
+// from the boot-sector preset has the example's files and its own name.
 func TestNewProjectTemplates(t *testing.T) {
 	a := test.NewTempApp(t)
 	s := NewWithOptions(a, "", Options{Dispatch: func(f func()) { f() }})

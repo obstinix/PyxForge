@@ -9,7 +9,7 @@ import (
 )
 
 // containChildren does nothing on macOS: it has no parent-death signal and no job objects, so
-// a child outlives a PyxForge killed by force (D10 holds on Windows and Linux; #40). PyxForge
+// a child outlives a PyxForge killed by force (on Windows and Linux it does not). PyxForge
 // still ends its children when it closes normally.
 func containChildren() error { return nil }
 

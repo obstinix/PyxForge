@@ -192,8 +192,8 @@ type Shell struct {
 	statusMachine              *statusItem // QEMU's state while it runs
 	statusTheme                *statusAction
 
-	// The editor (D16), started on the first open.
-	nat           *nativeHost // the editor (D16)
+	// The editor, started on the first open.
+	nat           *nativeHost // the editor
 	editorEnabled bool
 	quickItems    []commandpalette.Item // Go to File's last listing, shown while the next is made
 	chordRuns     map[string]func()     // shell commands by shortcut name, for keys the editor hands back
@@ -255,7 +255,7 @@ func (g *workspaceGroup) clear(s *Shell) {
 	g.mu.Unlock()
 }
 
-// Options adjust a shell for tests and review renders.
+// Options adjust a shell for tests and renders.
 type Options struct {
 	window fyne.Window // reuse the native window when changing workspace
 	group  *workspaceGroup
@@ -281,7 +281,7 @@ type Options struct {
 	Dispatch func(func())
 	// State remembers the workspace's layout and open files between sessions; nil keeps none.
 	State *workspace.StateStore
-	// Trust is the folders the user trusts to run their own commands (#31): Build, Run and
+	// Trust is the folders the user trusts to run their own commands: Build, Run and
 	// Debug in QEMU, Run and Debug Current File and a repository's own hooks folder ask first
 	// in any other. Nil trusts every folder, as tests that are not about trust need.
 	Trust *workspace.TrustStore
@@ -293,7 +293,7 @@ type Options struct {
 
 // New builds the window for the workspace at root; the caller shows it. It checks the
 // toolchain in the background and reports what it finds in the status bar and the Log, and
-// opens files in PyxForge's own editor (D16).
+// opens files in PyxForge's own editor.
 func New(a fyne.App, root string) *Shell {
 	exe, _ := os.Executable()
 	o := Options{Askpass: exe, Probe: toolchain.DetectCached, Recheck: toolchain.DetectFresh, Editor: true, WatchFiles: true, Autosave: 5 * time.Second,
@@ -363,7 +363,7 @@ func NewWithOptions(a fyne.App, root string, opts Options) *Shell {
 	s.win.SetTitle(workspaceTitle(s.root))
 	shells.Store(s.win, s) // its dialogs' buttons answer Esc through this Shell (escdialog.go)
 	s.content = s.build()
-	// The frame is flat: one opaque base surface under every pane (D18).
+	// The frame is flat: one opaque base surface under every pane.
 	s.dragLayer = container.NewWithoutLayout()
 	s.backdrop = newBackdrop(s)
 	s.win.SetContent(container.NewStack(s.backdrop, container.New(&topFill{}, s.buildMenuBar(), s.content), s.dragLayer))

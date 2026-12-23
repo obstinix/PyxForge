@@ -9,8 +9,7 @@ import (
 	"testing"
 )
 
-// The first sixteen tests are the golden cases: each ports one test from the 2.x core
-// (the 2.x core's config.rs, `mod tests`; removed in D19), with the same input and the same assertions.
+// The first sixteen tests are PyxForge 2's, with the same input and the same assertions.
 
 func mustParse(t *testing.T, s string) *Config {
 	t.Helper()
@@ -297,9 +296,9 @@ architecture = "arm32"
 	wantErr(t, c.Validate(), "profile 'kernel' gdb.architecture 'arm32' is invalid")
 }
 
-// Beyond 2.x.
+// New in PyxForge 3.
 
-// TestArmArchitecture is parity row 2: the 2.x Embedded preset wrote architecture = "arm",
+// TestArmArchitecture is accepted: the PyxForge 2 Embedded preset wrote architecture = "arm",
 // which validation rejected, so every command failed for those projects.
 func TestArmArchitecture(t *testing.T) {
 	c := mustParse(t, `

@@ -156,7 +156,7 @@ func Start(ctx context.Context, root string, argv []string, onDiag func(c *Clien
 	root = Canonical(root)
 	cmd := exec.Command(argv[0], argv[1:]...)
 	cmd.Dir = root
-	proc.Bind(cmd) // ends with PyxForge (D10)
+	proc.Bind(cmd) // ends with PyxForge
 	proc.NoWindow(cmd)
 	in, err := cmd.StdinPipe()
 	if err != nil {

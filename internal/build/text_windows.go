@@ -17,7 +17,7 @@ const cpOEM = 1
 // in their console's code page, and build tools run in a console of their own
 // (proc.NoWindow), which starts with the system's OEM code page. Microsoft's cl, link and ml
 // do this: a folder named "src dir ü" comes back as "src dir \x81" under code page 437, a path
-// that doesn't exist (#71). A line that is already UTF-8 (GCC, Clang, rustc, NASM, or any tool
+// that doesn't exist. A line that is already UTF-8 (GCC, Clang, rustc, NASM, or any tool
 // where the OEM code page is UTF-8) is left as it is.
 func toolText(line string) string {
 	if line == "" || utf8.ValidString(line) {

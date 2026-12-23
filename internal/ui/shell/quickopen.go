@@ -63,5 +63,5 @@ func (s *Shell) fileItems(files []string, truncated bool) ([]commandpalette.Item
 	return items, prompt
 }
 
-// Palette exposes the command palette, for tests and review renders.
+// Palette exposes the command palette, for tests and renders.
 func (s *Shell) Palette() *commandpalette.Palette { return s.palette }

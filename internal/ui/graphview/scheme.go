@@ -1,4 +1,4 @@
-// Package graphview draws the project graph (D23, internal/graph) in one canvas.Raster with
+// Package graphview draws the project graph (internal/graph) in one canvas.Raster with
 // rasterx: no canvas object per node. Labels are the only text objects, and only for nodes
 // large enough on screen, the hovered one and its neighbours.
 package graphview

@@ -80,7 +80,7 @@ func loadListing(l asmListing, c *config.Config) (*listing.Map, uint64, bool) {
 }
 
 // listingAddr is where a line of a NASM source of the project runs, from its build listing, for
-// a flat binary GDB has no lines for (#61).
+// a flat binary GDB has no lines for.
 func (m *machine) listingAddr(file string, line int) (uint64, bool) {
 	c, err := config.Load(m.s.root)
 	if err != nil {

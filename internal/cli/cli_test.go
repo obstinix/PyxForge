@@ -163,7 +163,7 @@ boot_image = "build/boot.bin"
 		t.Errorf("info --json: %v %+v", err, got)
 	}
 
-	// An invalid pyxforge.toml is reported with the 2.x message and exit status 1.
+	// An invalid pyxforge.toml is reported, with exit status 1.
 	write(filepath.Join(repo, "pyxforge.toml"), "[project]\nname = \"pyxos\"\n[profiles.kernel]\ntool = \"make\"\ndepends_on = [\"boot\"]\n")
 	r = do(t, repo, nil, "info")
 	if r.res.Exit != ExitFailure || !strings.Contains(r.stderr, "depends on 'boot', which does not exist") {

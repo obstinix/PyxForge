@@ -174,14 +174,14 @@ func TestEditorEmptyStateFitsANarrowEditor(t *testing.T) {
 	if size.Height <= s.emptyNote.MinSize().Height/2 || s.editorEmpty.MinSize().Width > minEditorW {
 		t.Errorf("the empty state needs %.0f wide; the note is %.0f high", s.editorEmpty.MinSize().Width, size.Height)
 	}
-	// The note's text starts at the title's left edge (#51): a label insets its text by Space2.
+	// The note's text starts at the title's left edge: a label insets its text by Space2.
 	if title := d.AbsolutePositionForObject(s.emptyTitle).X; title != at.X+theme.Space2 {
 		t.Errorf("the title starts at %.1f and the note's text at %.1f", title, at.X+theme.Space2)
 	}
 }
 
 // TestTerminalUsesTheChosenShell: a new session runs the shell chosen in Settings > Terminal >
-// Shell (D24), and with no choice the preferred one found on this machine.
+// Shell, and with no choice the preferred one found on this machine.
 func TestTerminalUsesTheChosenShell(t *testing.T) {
 	s, _, q := newEditorShell(t)
 	shells := pty.Shells()

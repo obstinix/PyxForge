@@ -7,7 +7,7 @@ import (
 	"testing"
 )
 
-// Fuzz targets for the binary inspector, which reads whatever file the user opens (#43). The
+// Fuzz targets for the binary inspector, which reads whatever file the user opens. The
 // seeds run with the ordinary tests; `go test -fuzz` explores from them (the Fuzz workflow
 // does so every night).
 

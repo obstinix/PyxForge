@@ -100,7 +100,7 @@ func (r *renderer) Refresh() {
 	t := theme.Current()
 	e.highlight()
 	size := e.Size()
-	r.bg.FillColor = theme.Plate(t.Surface.Base) // the text's near-solid plate under glass (D26)
+	r.bg.FillColor = theme.Plate(t.Surface.Base) // the text's near-solid plate under glass
 	r.bg.Resize(size)
 	objs := []fyne.CanvasObject{r.bg}
 	gw := e.gutterWidth()
@@ -274,7 +274,7 @@ func (r *renderer) popups(t theme.Tokens, x, y float32, size fyne.Size) []fyne.C
 		}
 		left := min(max(x, e.gutterWidth()), max(size.Width-w, 0))
 		if theme.GlassOn() {
-			// Liquid Glass (D21): a blurred, tinted frame around an opaque plate the list sits on.
+			// Liquid Glass: a blurred, tinted frame around an opaque plate the list sits on.
 			const frame = 3
 			blur := canvas.NewBlur(theme.GlassRadius())
 			blur.CornerRadius = theme.RadiusControl + frame

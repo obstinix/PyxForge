@@ -351,7 +351,7 @@ func TestViewsFollowTheProcessorMode(t *testing.T) {
 
 // TestBreakpointInABootSector: an editor breakpoint on a line of a flat boot sector is set at
 // its address from the NASM listing the build profile writes, QEMU stops there on Continue,
-// and the stop maps back to that line (#61).
+// and the stop maps back to that line.
 func TestBreakpointInABootSector(t *testing.T) {
 	for _, tool := range []string{"qemu-system-x86_64", "gdb", "nasm"} {
 		if _, err := toolchain.LookPath(tool); err != nil {
@@ -443,7 +443,7 @@ func TestBreakpointInABootSector(t *testing.T) {
 	q.pumpUntil(t, "the second stop at the lodsb", func() bool {
 		return m.dbg != nil && m.paused && m.pc == 0x7c10 && !s.mviews.busy && hits() == 2
 	})
-	// Cleared while paused, it is deleted in GDB (#48): Continue then runs on to the hlt.
+	// Cleared while paused, it is deleted in GDB: Continue then runs on to the hlt.
 	s.setBreakpoints(nil)
 	q.pumpUntil(t, "the breakpoint deleted", func() bool { return len(m.bpNums) == 0 })
 	m.runGDB("info breakpoints")
@@ -502,7 +502,7 @@ func elfLinker() []string {
 
 // TestBreakpointInAnELFKernel: in a kernel with DWARF line information, an editor breakpoint is
 // set by file and line in GDB, QEMU stops there, the stop names that source line, and clearing
-// the breakpoint while paused deletes it (#48, #58).
+// the breakpoint while paused deletes it.
 func TestBreakpointInAnELFKernel(t *testing.T) {
 	for _, tool := range []string{"qemu-system-x86_64", "gdb", "nasm"} {
 		if _, err := toolchain.LookPath(tool); err != nil {

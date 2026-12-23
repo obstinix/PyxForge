@@ -48,7 +48,7 @@ func setConfig(t *testing.T, r *Repo, file, key, value string) {
 	gitIn(t, r, "config", "--file", file, key, value)
 }
 
-// TestRepeatedUserFiltersAreNotRefused: decision D14 refuses staging and committing when the
+// TestRepeatedUserFiltersAreNotRefused: PyxForge refuses staging and committing when the
 // repository's own configuration names a program Git would run. A repository setting that
 // repeats, key and value, one from the user's global or system configuration names a program
 // the user already runs everywhere (`git lfs install --local` writes exactly that), so it must

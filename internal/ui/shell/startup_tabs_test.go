@@ -12,7 +12,7 @@ import (
 )
 
 // TestStartupOpensOnlyTheSavedFiles: a restart reopens the files the last session had open
-// and no others (#74, where 20 to 25 tabs appeared at start-up). A session that had 25 files
+// and no others (where 20 to 25 tabs appeared at start-up). A session that had 25 files
 // open and closed 24 reopens the one left; a state without files opens none; a file opened at
 // start-up adds only itself.
 func TestStartupOpensOnlyTheSavedFiles(t *testing.T) {

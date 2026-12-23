@@ -148,7 +148,7 @@ func run(version, out, iscc, gitZip string, installer bool) (err error) {
 			return err
 		}
 	}
-	// The documents Help opens offline (D22), in a docs folder beside the program.
+	// The documents Help opens offline, in a docs folder beside the program.
 	if err := os.MkdirAll(filepath.Join(stage, "docs"), 0o755); err != nil {
 		return err
 	}

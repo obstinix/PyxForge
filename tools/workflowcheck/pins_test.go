@@ -36,7 +36,7 @@ func workflowFiles(t *testing.T) []string {
 }
 
 // TestActionsArePinnedByCommit checks that every action a workflow uses is pinned to a full
-// commit SHA with its version in a comment (#32). A tag or a branch can be moved to other code
+// commit SHA with its version in a comment. A tag or a branch can be moved to other code
 // by whoever controls the action's repository; a commit can't.
 func TestActionsArePinnedByCommit(t *testing.T) {
 	uses := 0

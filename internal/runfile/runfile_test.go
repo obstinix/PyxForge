@@ -42,7 +42,7 @@ func write(t *testing.T, path, body string) string {
 
 // TestSameNameInTwoFolders: a/main.c and b/main.c build different programs, each still named
 // main, with debugger scripts of their own; the same folder spelled in another case on Windows
-// builds the same one (#22).
+// builds the same one.
 func TestSameNameInTwoFolders(t *testing.T) {
 	root, out := t.TempDir(), t.TempDir()
 	a := write(t, filepath.Join(root, "a", "main.c"), "")
@@ -169,7 +169,7 @@ func TestRunsForReal(t *testing.T) {
 		{"Rust", "hello.rs", "fn main() { println!(\"hello from Rust\"); }\n"},
 		{"Java", "Hello.java", "class Hello { public static void main(String[] a) { System.out.println(\"hello from Java\"); } }\n"},
 		{"Shell script", "hello.sh", "echo 'hello from Shell script'\n"},
-		// Interpreters CI's runners carry some of (#46); each is skipped where it is missing.
+		// Interpreters CI's runners carry some of; each is skipped where it is missing.
 		{"TypeScript", "hello.ts", "const who: string = 'TypeScript';\nconsole.log(`hello from ${who}`);\n"},
 		{"PowerShell", "hello.ps1", "Write-Output 'hello from PowerShell'\n"},
 		{"Lua", "hello.lua", "print('hello from Lua')\n"},
@@ -299,7 +299,7 @@ func TestDebugPlans(t *testing.T) {
 		t.Errorf("Python with breakpoints: %q, %v", p.Run.Args, err)
 	}
 	// node inspect gets its breakpoints typed at its prompt once it has paused at the start,
-	// then continues (#63).
+	// then continues.
 	if p, err := ForDebug(js, out, all, breaks); err != nil || p.TypeAt != "debug>" || p.TypeAfter != "Break on start" || !slices.Equal(p.Type, []string{"sb(1)", "cont"}) {
 		t.Errorf("JavaScript with breakpoints: %+v, %v", p, err)
 	}
@@ -324,16 +324,16 @@ func TestDebugsForReal(t *testing.T) {
 		{"C at a breakpoint", "hello.c", "#include <stdio.h>\nint main(void) {\n  int answer = 6 * 7;\n  printf(\"%d\\n\", answer);\n  return 0;\n}\n",
 			"print answer\ncontinue\n", []string{"hello.c:4", "$1 = 42"}, 4},
 		{"Python at a breakpoint", "hello.py", "answer = 6 * 7\nprint(answer)\n", "p answer + 1\ncontinue\n", []string{"hello.py(2)", "43"}, 2},
-		// Rust under GDB (#64): at the crate's main, or at the editor's breakpoint.
+		// Rust under GDB: at the crate's main, or at the editor's breakpoint.
 		{"Rust", "hello.rs", rustHello, "next\nprint answer\ncontinue\n", []string{"Breakpoint 1, hello::main", "$1 = 42"}, 0},
 		{"Rust at a breakpoint", "hello.rs", rustHello, "print answer\ncontinue\n", []string{"hello.rs:3", "$1 = 42"}, 3},
-		// node inspect runs to the editor's breakpoint, typed at its prompt (#63).
+		// node inspect runs to the editor's breakpoint, typed at its prompt.
 		{"JavaScript at a breakpoint", "hello.js", "const answer = 6 * 7;\nconsole.log(answer);\n", "exec answer + 1\ncont\n.exit\n", []string{"break in hello.js:2", "43"}, 2},
-		// Delve (#45): from main.main, stepping to a local; or to the editor's breakpoint, which
+		// Delve: from main.main, stepping to a local; or to the editor's breakpoint, which
 		// its --init script sets.
 		{"Go", "hello.go", goHello, "break main.main\ncontinue\nnext\nnext\nprint answer\ncontinue\n", []string{"main.main", "42"}, 0},
 		{"Go at a breakpoint", "hello.go", goHello, "print answer\ncontinue\n", []string{"hello.go:7", "42"}, 7},
-		// jdb stops at main, or at the editor's breakpoint (#65), and shows a local.
+		// jdb stops at main, or at the editor's breakpoint, and shows a local.
 		{"Java", "Hello.java", javaHello, "next\nprint answer\ncont\n", []string{"Breakpoint hit", "answer = 42"}, 0},
 		{"Java at a breakpoint", "Hello.java", javaHello, "print answer\ncont\n", []string{"line=4", "answer = 42"}, 4},
 	} {
@@ -453,7 +453,7 @@ const javaHello = `public class Hello {
 
 // TestJavaDebugPlan: Java is compiled with debug information into the build folder and started
 // under jdb, whose jdb.ini there holds the editor's breakpoints by class and line, in the
-// package the file declares (#65).
+// package the file declares.
 func TestJavaDebugPlan(t *testing.T) {
 	root, out := t.TempDir(), t.TempDir()
 	all := installed("java", "javac", "jdb")
@@ -552,7 +552,7 @@ const rustHello = "fn main() {\n    let answer = 6 * 7;\n    println!(\"{}\", an
 // TestRustDebugPlan: Rust is built without optimisation, with debug information, and run under
 // GDB at the crate's main or the editor's breakpoints; a crate is built by cargo and debugged
 // where cargo puts it. On Windows with the MSVC toolchain it builds for the GNU target when that
-// is installed, and says how to install it when not (#64).
+// is installed, and says how to install it when not.
 func TestRustDebugPlan(t *testing.T) {
 	root, out := t.TempDir(), t.TempDir()
 	all := installed("rustc", "cargo", "gdb")

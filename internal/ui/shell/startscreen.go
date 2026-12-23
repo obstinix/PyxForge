@@ -211,8 +211,8 @@ func (s *Shell) LogStartup(took, minimum time.Duration) {
 	s.logf("Started in %d ms (the start-up screen shows for at least %d ms)", took.Milliseconds(), minimum.Milliseconds())
 }
 
-// App is the app the shell runs in, for review renders.
+// App is the app the shell runs in, for tools/snapshot.
 func (s *Shell) App() fyne.App { return s.app }
 
-// ModalOpen reports whether a dialog is showing, for review renders.
+// ModalOpen reports whether a dialog is showing, for tools/snapshot.
 func (s *Shell) ModalOpen() bool { return len(s.modals) > 0 }

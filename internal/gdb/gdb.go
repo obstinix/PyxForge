@@ -114,7 +114,7 @@ func Connect(p Process, o Options) (*Session, error) {
 		}
 	}
 	// Asynchronous execution, set before any target: GDB then keeps reading commands while the
-	// target runs, so Interrupt (Pause, and the pause for a breakpoint change, #20) reaches it.
+	// target runs, so Interrupt (Pause, and the pause for a breakpoint change) reaches it.
 	// Synchronously, GDB read nothing until the target stopped by itself, and -exec-interrupt
 	// timed out. GDB before 7.8 names the setting target-async.
 	if _, err := s.Run(ctx, "-gdb-set mi-async on"); err != nil {
@@ -497,7 +497,7 @@ func (s *Session) Break(ctx context.Context, location string) (Breakpoint, error
 
 func (s *Session) insert(ctx context.Context, options, location string) (Breakpoint, error) {
 	arg := location
-	if !strings.HasPrefix(arg, `"`) { // one argument to MI, so a path may hold spaces (#24)
+	if !strings.HasPrefix(arg, `"`) { // one argument to MI, so a path may hold spaces
 		arg = miQuote(arg)
 	}
 	rec, err := s.Run(ctx, "-break-insert "+options+arg)

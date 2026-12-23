@@ -13,7 +13,7 @@ import (
 )
 
 // TestGitWorktrees: a worktree is created on a new branch from the Git tab, listed in the
-// palette beside this window's, and removed after asking (#68).
+// palette beside this window's, and removed after asking.
 func TestGitWorktrees(t *testing.T) {
 	a := test.NewTempApp(t)
 	root := filepath.Join(t.TempDir(), "kernel")

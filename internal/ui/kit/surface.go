@@ -17,7 +17,7 @@ type Surface struct {
 	Content fyne.CanvasObject
 	// Pane marks a pane of the workbench (ribbon, sidebars, dock, header, status bar, editor
 	// area). With the Glass material it is the backdrop seen through a tint of its colour, with a
-	// 1 px highlight on its top and left edges and a shade on its bottom and right (D26).
+	// 1 px highlight on its top and left edges and a shade on its bottom and right.
 	Pane bool
 	// ClearOnGlass leaves the surface unpainted when the Liquid Glass material is chosen, for
 	// a region of a glass surface that shows the glass (the Settings page list).

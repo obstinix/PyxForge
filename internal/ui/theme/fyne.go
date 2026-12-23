@@ -51,7 +51,7 @@ func (f *Fyne) Color(n fyne.ThemeColorName, v fyne.ThemeVariant) color.Color {
 	case fynetheme.ColorNameDisabledButton, fynetheme.ColorNameInputBackground:
 		return t.Surface.Sunken
 	case fynetheme.ColorNameMenuBackground, fynetheme.ColorNameOverlayBackground:
-		// Fyne's dialogs and menus float: the opaque overlay surface (D18).
+		// Fyne's dialogs and menus float: the opaque overlay surface.
 		return t.Surface.Overlay
 	case fynetheme.ColorNameForeground:
 		return t.Text.Primary
@@ -171,7 +171,7 @@ func (f *Fyne) Size(n fyne.ThemeSizeName) float32 {
 	case fynetheme.SizeNameDialogRadius, fynetheme.SizeNamePopupRadius, fynetheme.SizeNameMenuRadius:
 		return RadiusOverlay
 	case fynetheme.SizeNameModalBlurRadius:
-		return 0 // nothing behind a modal is blurred (D18)
+		return 0 // nothing behind a modal is blurred
 	}
 	return fynetheme.DefaultTheme().Size(n)
 }

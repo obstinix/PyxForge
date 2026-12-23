@@ -1,5 +1,5 @@
 // Package askpass lets programs PyxForge starts ask the user a question through PyxForge's
-// window (#67). Git and ssh ask for a password, a key's passphrase or whether to trust a new
+// window. Git and ssh ask for a password, a key's passphrase or whether to trust a new
 // server through an "askpass" program named in GIT_ASKPASS and SSH_ASKPASS, which they run with
 // the question as its argument and whose output is the answer. PyxForge's own executable is that
 // program: started with PYXFORGE_ASKPASS set, it passes the question to the running PyxForge

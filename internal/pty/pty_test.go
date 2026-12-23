@@ -133,7 +133,7 @@ func TestTypingIntoAShell(t *testing.T) {
 	}
 }
 
-// TestResizeRightAfterExit is #80's window: a resize just as a program ends, then close. Only
+// TestResizeRightAfterExit resizes just as a program ends, then close. Only
 // a crash of PyxForge fails it.
 func TestResizeRightAfterExit(t *testing.T) {
 	for round := range 6 {

@@ -221,7 +221,7 @@ func TestProblemOf(t *testing.T) {
 // TestRepositoryNetworkProgramsAreRefused: a repository's own configuration can name programs
 // Git runs to reach a remote; for a remote on this machine, remote.<name>.uploadpack runs at
 // once. Fetch, pull and push refuse them, as staging refuses the repository's filters
-// (decision D14); the same setting from the user's own configuration, or an empty value, is
+// ; the same setting from the user's own configuration, or an empty value, is
 // not refused.
 func TestRepositoryNetworkProgramsAreRefused(t *testing.T) {
 	self, err := os.Executable()
@@ -428,7 +428,7 @@ func TestGitLFSRoundTrip(t *testing.T) {
 }
 
 // TestAskpassLiftsBatchMode: ssh runs in batch mode (failing where it would ask) unless an
-// askpass helper is in the repository's environment, which can ask the user instead (#67).
+// askpass helper is in the repository's environment, which can ask the user instead.
 func TestAskpassLiftsBatchMode(t *testing.T) {
 	isolateConfig(t)
 	t.Setenv("GIT_SSH_COMMAND", "")

@@ -1,5 +1,5 @@
 // Package pty runs a program on a pseudo-terminal: ConPTY on Windows, a Unix pty elsewhere
-// (D17). The program's output, escape sequences included, is read from the PTY; what is
+// . The program's output, escape sequences included, is read from the PTY; what is
 // written to it is the program's keyboard input. Decoding the output is internal/vt's work.
 package pty
 

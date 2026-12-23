@@ -8,7 +8,7 @@ import (
 	"testing"
 )
 
-// TestParseRealMSVCOutput reads output that Microsoft's own tools printed (#71): cl 19.44,
+// TestParseRealMSVCOutput reads output that Microsoft's own tools printed: cl 19.44,
 // link 14.44, ml64 and ml 14.44 (Visual Studio Build Tools 2022), captured byte for byte from
 // failing builds in testdata/msvc (CRLF, UTF-8 file names). The sources were in
 // "P:\src dir ü", a substituted drive, so no machine's own folder is in them. Besides the

@@ -6,7 +6,7 @@ import (
 	"sync/atomic"
 )
 
-// Material is what floating surfaces are made of (decision D21): Flat, the opaque Overlay
+// Material is what floating surfaces are made of: Flat, the opaque Overlay
 // surface (the default), or Liquid Glass, a blurred, tinted backdrop. It is chosen in Settings
 // › Appearance and applies only to things that float over the workspace.
 type Material int
@@ -48,7 +48,7 @@ func GlassOn() bool { return CurrentMaterial() == Glass }
 // GlassRadius is the glass's blur radius.
 func GlassRadius() float32 { return math.Float32frombits(blurRadius.Load()) }
 
-// Docked glass (D26): with the Glass material, the panes of the workbench (ribbon,
+// Docked glass: with the Glass material, the panes of the workbench (ribbon,
 // sidebars, dock, header, status bar, tab rows) are the backdrop seen through a tint of their
 // own surface colour, with a 1 px highlight above and to the left and a shade below and to the
 // right; text-dense areas (the editor's text, the terminal) sit on a near-solid plate.

@@ -147,7 +147,7 @@ func buildCommands(cfg *config.Config, names []string) [][]string {
 
 // runConfig builds names of cfg (its targets when none) with root as the project root: the
 // project's own profiles, or the compile step of Run Current File. A quiet build reports
-// failure as any other, but not success: the program starting shows that (#27).
+// failure as any other, but not success: the program starting shows that.
 func (b *buildPanel) runConfig(cfg *config.Config, names []string, root string, quiet bool) {
 	order, err := build.Order(cfg, orAll(cfg, names)...)
 	if err != nil {
@@ -313,7 +313,7 @@ func (s *Shell) pushBuildDiagnostics() {
 	}
 }
 
-// Idle reports whether background work has settled, for review renders: no build or Git
+// Idle reports whether background work has settled, for tools/snapshot: no build or Git
 // refresh running, and a debug session, if any, paused with its views read.
 func (s *Shell) Idle() bool {
 	m := s.mach

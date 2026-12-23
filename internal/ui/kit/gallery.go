@@ -9,7 +9,7 @@ import (
 )
 
 // NewGallery lays out every component of this kit in every state it can be in (normal, hover,
-// keyboard focus, pressed, disabled, on and off), for the design review render
+// keyboard focus, pressed, disabled, on and off), for the gallery render
 // (tools/snapshot, scenario kit-gallery). States are set directly rather than by pointer, so
 // one still image shows them all.
 func NewGallery() fyne.CanvasObject {

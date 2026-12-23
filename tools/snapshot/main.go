@@ -134,7 +134,7 @@ func main() {
 		}
 	}
 	scenarios = append(scenarios,
-		// Keyboard focus and the active region (decisions A1 and R1).
+		// Keyboard focus and the active region.
 		scenario{"focus-explorer-ink-paper-crimson-1440", sel(ip, theme.Crimson), wide,
 			run("view.focusExplorer")},
 		scenario{"focus-panel-log-monochrome-amber-1440", sel(theme.Monochrome, theme.Amber), wide,
@@ -269,7 +269,7 @@ func main() {
 			}})
 	}
 
-	// Settings as a modal (D22): General, Appearance, a search across pages and Hotkeys, over a
+	// Settings as a modal: General, Appearance, a search across pages and Hotkeys, over a
 	// file, in every theme and accent.
 	for _, p := range theme.Palettes {
 		for _, a := range theme.HouseAccents {
@@ -290,7 +290,7 @@ func main() {
 		}
 	}
 
-	// Liquid Glass (D21): the palette and Settings over a busy editor, in every theme and
+	// Liquid Glass: the palette and Settings over a busy editor, in every theme and
 	// accent, so the blur, the tint, the rim and the plates can be judged.
 	for _, p := range theme.Palettes {
 		for _, a := range theme.HouseAccents {
@@ -737,7 +737,7 @@ func render(path, root string, sc scenario, scale float32) error {
 	// No toolchain probe, so renders stay deterministic. Background work (a build, QEMU, GDB)
 	// posts UI updates to uiQueue, which waitIdle drains on this goroutine: Fyne's test driver
 	// would otherwise run them on the posting goroutines, at the same time as each other.
-	opts := shell.Options{Editor: true, Dispatch: func(f func()) { uiQueue <- f }} // files open in the editor (D16)
+	opts := shell.Options{Editor: true, Dispatch: func(f func()) { uiQueue <- f }} // files open in the editor
 	s := shell.NewWithOptions(a, root, opts)
 	defer s.StopAll()
 	s.SetSelection(sc.sel)
@@ -749,7 +749,7 @@ func render(path, root string, sc scenario, scale float32) error {
 		sc.setup(s, root)
 	}
 	drain() // what the app would run on the next pass of its loop: a relayout, a refresh
-	// The glass's backdrop is drawn 150 ms after the window settles, on a worker (D26).
+	// The glass's backdrop is drawn 150 ms after the window settles, on a worker.
 	until(s.BackdropDrawn)
 	drain()
 	img := s.Window().Canvas().Capture()

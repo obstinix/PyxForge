@@ -258,7 +258,7 @@ func bootSector(file, dir, image string, first func(string, string, ...string) (
 }
 
 // outFor is the folder under out for what is made from file: one per source folder, so
-// a/main.c and b/main.c do not build the same program, or share its debugger scripts (#22).
+// a/main.c and b/main.c do not build the same program, or share its debugger scripts.
 func outFor(out, file string) string {
 	dir := filepath.Clean(filepath.Dir(file))
 	if runtime.GOOS == "windows" {

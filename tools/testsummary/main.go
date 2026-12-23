@@ -5,7 +5,7 @@
 // GitHub Actions the skips also become a notice annotation. It exits 1 when anything failed,
 // and, with -fail-skips, when a test skipped for a reason the pattern matches: a job that installs
 // a tool lists the tool's "not installed" reasons, so a test skipped for want of it fails the job
-// instead of passing as "ok" (#38).
+// instead of passing as "ok".
 //
 //	go test -json ./... | go run ./tools/testsummary [-fail-skips 'qemu-system-x86_64 is not installed|...']
 package main

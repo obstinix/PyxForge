@@ -17,7 +17,7 @@ import (
 	"github.com/obstinix/PyxForge/internal/ui/notifications"
 )
 
-// The native editor (decision D16): each tab holds one codeedit.Editor over its own document, and
+// The native editor: each tab holds one codeedit.Editor over its own document, and
 // a language server per language and project root is started the first time a file of that
 // language opens. The shell's entry points (open, save, find, go to line, Problems, breakpoints,
 // Run Current File, quit) reach it through activeDoc.

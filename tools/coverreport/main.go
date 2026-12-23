@@ -1,6 +1,6 @@
 // Command coverreport summarises a Go cover profile per package, as a Markdown table sorted
 // from the least to the most covered package, after the total. CI appends it to the job
-// summary so untested packages are visible in every run (#44).
+// summary so untested packages are visible in every run.
 //
 //	go test -coverprofile=coverage.out -coverpkg=./... ./...
 //	go run ./tools/coverreport -module github.com/obstinix/PyxForge coverage.out

@@ -1,4 +1,4 @@
-// Package mdview is the Markdown preview (Forge Notes, D25): a note or any Markdown file
+// Package mdview is the Markdown preview (Forge Notes): a note or any Markdown file
 // rendered in a widget.RichText. Headings, paragraphs with bold, italic and inline code,
 // lists, task checkboxes, quotes, rules, code blocks coloured as the editor colours code, and
 // links: [text](target) and [[wikilinks]] are clickable and go to OnLink. Images show their

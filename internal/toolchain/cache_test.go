@@ -10,7 +10,7 @@ import (
 )
 
 // TestVersionCache: a second detection runs no version query while the executable is unchanged
-// (#53); a changed executable, Refresh, and a failed query each ask again; the cache survives
+// ; a changed executable, Refresh, and a failed query each ask again; the cache survives
 // in its file.
 func TestVersionCache(t *testing.T) {
 	dir := t.TempDir()

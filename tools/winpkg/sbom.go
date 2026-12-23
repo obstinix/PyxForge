@@ -13,7 +13,7 @@ import (
 	"time"
 )
 
-// An SPDX 2.3 software bill of materials for the Windows release (#34): what the installer and
+// An SPDX 2.3 software bill of materials for the Windows release: what the installer and
 // the portable archive contain (PyxForge and the bundled Git) and what built them (Go,
 // the C compiler cgo used, go-winres, Inno Setup). PyxForge's Go modules come from the build
 // information Go records in PyxForge.exe, so the list is what was linked, not what go.mod

@@ -451,7 +451,7 @@ func (g *gitPanel) doCommit() {
 }
 
 // setCommitEnabled enables or disables Commit; kit.Button draws its icon in its label's colour,
-// so the icon follows (#50).
+// so the icon follows.
 func (g *gitPanel) setCommitEnabled(on bool) {
 	if on {
 		g.commit.Enable()
@@ -471,14 +471,14 @@ func firstLine(s string) string {
 // diff shows a changed file beside the text it is compared with (diffview.go).
 func (g *gitPanel) diff(f git.File) { g.openDiff(f) }
 
-// hooksTrust is a repository's AllowHooksPath (#30): its own core.hooksPath runs from PyxForge
+// hooksTrust is a repository's AllowHooksPath: its own core.hooksPath runs from PyxForge
 // only in a trusted workspace.
 func (g *gitPanel) hooksTrust(root string) func() bool {
 	return func() bool { return g.s.trusted(root) }
 }
 
 // askHooks offers to trust the workspace when err is Git refusing to run the repository's own
-// hooks folder (#30), listing the hooks; retry runs the operation again once trusted. It reports
+// hooks folder, listing the hooks; retry runs the operation again once trusted. It reports
 // whether err was that.
 func (g *gitPanel) askHooks(err error, action string, retry func()) bool {
 	var hp *git.HooksPathError

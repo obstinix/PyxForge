@@ -1,4 +1,4 @@
-# PyxForge shell integration for PowerShell 7 and Windows PowerShell (D24), loaded with
+# PyxForge shell integration for PowerShell 7 and Windows PowerShell, loaded with
 # -NoExit -Command after your profile. It marks prompts and commands (OSC 133) and the folder
 # (OSC 7) so the Terminal panel can show command blocks. Your files are not changed.
 $global:__PyxLastHistoryId = -1

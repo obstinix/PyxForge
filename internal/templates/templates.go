@@ -1,4 +1,4 @@
-// Package templates makes new projects from presets (#72): an empty folder, the boot-sector
+// Package templates makes new projects from presets: an empty folder, the boot-sector
 // example, or a C program, each with a pyxforge.toml that builds as it is.
 package templates
 

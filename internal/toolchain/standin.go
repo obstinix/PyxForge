@@ -6,7 +6,7 @@ import (
 	"unicode/utf16"
 )
 
-// Microsoft Store stand-ins (#25). Windows keeps App Execution Aliases in
+// Microsoft Store stand-ins. Windows keeps App Execution Aliases in
 // %LOCALAPPDATA%\Microsoft\WindowsApps. Most start an app installed from the Store (Python
 // from the Store has real python.exe and python3.exe aliases there), but App Installer adds
 // python.exe and python3.exe aliases that only offer to install Python: given a script, they

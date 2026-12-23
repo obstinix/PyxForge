@@ -16,7 +16,7 @@ import (
 	"github.com/obstinix/PyxForge/internal/proc"
 )
 
-// Shell is a shell profile the Terminal panel can start (decision D24; WSL distributions and
+// Shell is a shell profile the Terminal panel can start (WSL distributions and
 // per-profile environments).
 type Shell struct {
 	Name string   // as Settings > Terminal > Shell lists it
@@ -41,7 +41,7 @@ func (s Shell) ID() string {
 var colourEnv = []string{"TERM=xterm-256color", "COLORTERM=truecolor"}
 
 // Kind is the shell's family: "pwsh", "powershell", "cmd", "bash", "zsh", "fish", "sh" or the
-// program's base name. Command blocks (D24) support the first five but cmd.
+// program's base name. Command blocks support the first five but cmd.
 func (s Shell) Kind() string {
 	if len(s.Argv) == 0 {
 		return ""

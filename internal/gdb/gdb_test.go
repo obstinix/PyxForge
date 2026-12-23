@@ -34,7 +34,7 @@ func TestParseRecord(t *testing.T) {
 	if st := StopOf(r); st.Reason != "breakpoint-hit" || st.Addr != 0x7c00 || st.File != "" || st.Line != 0 {
 		t.Errorf("StopOf = %+v", st)
 	}
-	// With debug information the frame names its source file and line (#58).
+	// With debug information the frame names its source file and line.
 	r, _ = ParseRecord(`*stopped,reason="end-stepping-range",frame={addr="0x0000000000401136",func="main",args=[],file="hello.c",fullname="/src/hello.c",line="4",arch="i386:x86-64"},thread-id="1"`)
 	if st := StopOf(r); st.File != "/src/hello.c" || st.Line != 4 || st.Func != "main" {
 		t.Errorf("StopOf with a source line = %+v", st)
@@ -189,7 +189,7 @@ func TestDebugBootSectorInQEMU(t *testing.T) {
 
 // TestBreakAtALine: BreakAt sets a breakpoint at a file's line, named by its file name or by a
 // path with spaces in it, in a program built with debug information; running to it stops with
-// that file and line in the *stopped record, which the editor marks (#58).
+// that file and line in the *stopped record, which the editor marks.
 func TestBreakAtALine(t *testing.T) {
 	for _, tool := range []string{"gcc", "gdb"} {
 		if _, err := toolchain.LookPath(tool); err != nil {

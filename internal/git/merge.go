@@ -111,7 +111,7 @@ func HasConflictMarkers(path string) (bool, error) {
 }
 
 // Combine brings the upstream's new commits into the current branch when both have moved on
-// (#66): by a merge commit, or by replaying the branch's own commits on top of the upstream
+// : by a merge commit, or by replaying the branch's own commits on top of the upstream
 // (rebase). A conflict leaves the operation in progress for the user to resolve, and reports
 // conflicted; any other failure leaves nothing in progress.
 func (r *Repo) Combine(ctx context.Context, rebase bool) (conflicted bool, err error) {

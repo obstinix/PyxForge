@@ -1,62 +1,60 @@
 package theme
 
-// SmokedKraft is the primary dark theme. SK:n cites line n of the Smoked Kraft DESIGN.md;
-// "rule" values follow the shared alpha ladder documented in DESIGN_SYSTEM.md.
+// SmokedKraft is the default dark theme: warm charcoal and chalk.
 var SmokedKraft = Palette{
 	ID:       "smoked-kraft",
 	Name:     "Smoked Kraft",
 	Polarity: Dark,
 	Family:   "PyxForge",
 	Surface: Surfaces{
-		// Warmed toward kraft from SK:173/9/174/217 (#1a1918, #201f1e, #141312, #1c1b1a): at
-		// shell scale the reference greys read as Monochrome.
-		Base:    hex("#1c1916"), // derived from SK:173 canvas
-		Raised:  hex("#26211b"), // derived from SK:9: kraft chrome for rail and tab bars
-		Sunken:  hex("#14120f"), // derived from SK:174 sub-surface
-		Overlay: hex("#221e1a"), // derived from SK:217 L2 plate
+		// Warm enough that a whole window of them does not read as Monochrome.
+		Base:    hex("#1c1916"),
+		Raised:  hex("#26211b"), // kraft chrome for rail and tab bars
+		Sunken:  hex("#14120f"),
+		Overlay: hex("#221e1a"),
 	},
 	Text: Text{
-		Primary:   hex("#e8e6e1"), // SK:180 chalk
-		Secondary: hex("#b5b0a8"), // SK:181 graphite
-		Tertiary:  hex("#969088"), // SK:16 outline
-		Disabled:  hex("#54514c"), // SK:239 placeholder
+		Primary:   hex("#e8e6e1"), // chalk
+		Secondary: hex("#b5b0a8"), // graphite
+		Tertiary:  hex("#969088"),
+		Disabled:  hex("#54514c"),
 	},
 	Border: Borders{
-		Hairline: rgba(232, 230, 225, 0.09), // the shared ladder
-		Strong:   rgba(232, 230, 225, 0.20), // the shared ladder
+		Hairline: rgba(232, 230, 225, 0.09),
+		Strong:   rgba(232, 230, 225, 0.20),
 	},
 	State: States{
-		Hover:    rgba(232, 230, 225, 0.05), // the shared ladder
-		Pressed:  rgba(232, 230, 225, 0.12), // the shared ladder
-		Selected: rgba(232, 230, 225, 0.09), // the shared ladder
-		Focus:    rgba(232, 230, 225, 0.16), // the shared ladder
+		Hover:    rgba(232, 230, 225, 0.05),
+		Pressed:  rgba(232, 230, 225, 0.12),
+		Selected: rgba(232, 230, 225, 0.09),
+		Focus:    rgba(232, 230, 225, 0.16),
 	},
 	Float: Float{
-		Rim:           rgba(232, 230, 225, 0.18),    // the shared ladder
-		Scrim:         rgba(0, 0, 0, 0.45),          // the shared ladder
-		Shadow:        rgba(0, 0, 0, 0.55),          // the shared ladder
-		ShadowBlur:    36,                           // SK:217
-		ShadowOffsetY: 16,                           // SK:217
+		Rim:           rgba(232, 230, 225, 0.18),
+		Scrim:         rgba(0, 0, 0, 0.45),
+		Shadow:        rgba(0, 0, 0, 0.55),
+		ShadowBlur:    36,
+		ShadowOffsetY: 16,
 		GlassTint:     rgba(0x22, 0x1e, 0x1a, 0.62), // D21: Overlay (#221e1a) at 62 %
 	},
 	Status: Status{
-		Success:  hex("#8a9a7b"), // SK:187 lichen sage
-		Warning:  hex("#d19a66"), // SK:185 amber filament
-		Error:    hex("#d4685a"), // SK:186 clay #c75a4a, lightened to 4.5:1 on Base
+		Success:  hex("#8a9a7b"), // lichen sage
+		Warning:  hex("#d19a66"), // amber filament
+		Error:    hex("#d4685a"), // clay #c75a4a, lightened to 4.5:1 on Base
 		Info:     hex("#b5b0a8"), // rule: Info = Text.Secondary
-		OnStatus: hex("#141312"), // SK:174
+		OnStatus: hex("#141312"),
 	},
 	Syntax: Syntax{
-		Comment:   hex("#969088"), // SK:16
-		Keyword:   hex("#e8e6e1"), // SK:180, bold in the editor
-		Type:      hex("#cbc6bd"), // SK:24 secondary
-		Function:  hex("#e4e2dd"), // SK:36 primary-fixed
-		Variable:  hex("#ccc5bd"), // SK:13 on-surface-variant
-		Constant:  hex("#ffdcbf"), // SK:44 tertiary-fixed
-		String:    hex("#8a9a7b"), // SK:187 lichen sage
-		Number:    hex("#f6bb84"), // SK:28 tertiary
-		Operator:  hex("#b5b0a8"), // SK:181
-		Attribute: hex("#c0bbb3"), // SK:27 on-secondary-container
+		Comment:   hex("#969088"),
+		Keyword:   hex("#e8e6e1"), // bold in the editor
+		Type:      hex("#cbc6bd"),
+		Function:  hex("#e4e2dd"),
+		Variable:  hex("#ccc5bd"),
+		Constant:  hex("#ffdcbf"),
+		String:    hex("#8a9a7b"), // lichen sage
+		Number:    hex("#f6bb84"),
+		Operator:  hex("#b5b0a8"),
+		Attribute: hex("#c0bbb3"),
 		Error:     hex("#d4685a"), // = Status.Error
 	},
 }

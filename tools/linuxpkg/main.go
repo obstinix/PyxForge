@@ -82,7 +82,7 @@ func run(version, binary, out string, appimage bool) error {
 			docs["palette-"+n+"-LICENSE"] = filepath.Join("third_party", n, "LICENSE")
 		}
 	}
-	for _, d := range shipdocs.List { // the documents Help opens offline (D22)
+	for _, d := range shipdocs.List { // the documents Help opens offline
 		docs[d.Name] = filepath.FromSlash(d.Repo)
 	}
 	docBytes := map[string][]byte{}

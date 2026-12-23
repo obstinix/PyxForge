@@ -9,7 +9,7 @@ import (
 	"github.com/obstinix/PyxForge/internal/askpass"
 )
 
-// askUser puts a question from Git or ssh to the user and waits for the answer (#67). It runs
+// askUser puts a question from Git or ssh to the user and waits for the answer. It runs
 // off the UI thread, in the askpass server; the dialog runs on it.
 func (s *Shell) askUser(q askpass.Question) (string, bool) {
 	type reply struct {

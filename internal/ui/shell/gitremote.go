@@ -65,7 +65,7 @@ func (g *gitPanel) netOp(doing string, run func(ctx context.Context, r *git.Repo
 	g.netBusy, g.netStop = doing+"…", cancel
 	g.showRemoteState()
 	// Git and ssh ask for a password, a key's passphrase or a new server's trust through
-	// PyxForge's window (#67), while this operation runs.
+	// PyxForge's window, while this operation runs.
 	var asker *askpass.Server
 	if g.s.askpassExe != "" {
 		if a, err := askpass.Start(g.s.askUser); err == nil {
@@ -386,7 +386,7 @@ func (g *gitPanel) abortOperation() {
 }
 
 // offerCombine asks how to combine a branch and an upstream that both have new commits, when a
-// pull cannot fast-forward (#66).
+// pull cannot fast-forward.
 func (g *gitPanel) offerCombine() {
 	g.s.choose("Combine the branch with its upstream?",
 		"This branch and its upstream both have new commits, so Pull cannot just move the branch forward. "+

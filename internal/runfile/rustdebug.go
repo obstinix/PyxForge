@@ -13,7 +13,7 @@ import (
 )
 
 // gnuWindows is the Rust target whose debug information GDB reads on Windows (DWARF); the MSVC
-// one writes PDB files, which it does not (#64).
+// one writes PDB files, which it does not.
 const gnuWindows = "x86_64-pc-windows-gnu"
 
 // rustInfo reports the host rustc builds for and whether the GNU Windows target's standard

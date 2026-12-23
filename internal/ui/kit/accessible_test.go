@@ -10,7 +10,7 @@ import (
 )
 
 // TestAccessibleNames: PyxForge's own controls give a screen reader the name a sighted user
-// reads from them, and their kind (#49).
+// reads from them, and their kind.
 func TestAccessibleNames(t *testing.T) {
 	test.NewTempApp(t)
 	b := NewIconButton(icons.Terminal, "New Terminal (Ctrl+Shift+`)", func() {})

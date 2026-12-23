@@ -154,7 +154,7 @@ func (st StateStore) Forget(root string) error {
 	return err
 }
 
-// Prune removes the saved state of every workspace whose folder no longer exists (#54), and the
+// Prune removes the saved state of every workspace whose folder no longer exists, and the
 // .shada editor history PyxForge 2 kept beside it. It returns the files it removed.
 func (st StateStore) Prune() ([]string, error) {
 	entries, err := os.ReadDir(st.Dir)

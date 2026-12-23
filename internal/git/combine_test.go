@@ -39,7 +39,7 @@ func diverged(t *testing.T, remote, theirs, local, ours string) *Repo {
 }
 
 // TestCombineByMerge: diverged branches without conflicts merge in one step, with Git's own
-// message and no editor (#66).
+// message and no editor.
 func TestCombineByMerge(t *testing.T) {
 	ctx := context.Background()
 	b := diverged(t, "a.txt", "from the remote\n", "b.txt", "from here\n")
@@ -60,7 +60,7 @@ func TestCombineByMerge(t *testing.T) {
 
 // TestCombineByRebaseWithAConflict: a rebase that meets a conflict stops in progress; once the
 // file is resolved and staged, Continue finishes it, and the branch's commit sits on top of the
-// upstream's (#66).
+// upstream's.
 func TestCombineByRebaseWithAConflict(t *testing.T) {
 	ctx := context.Background()
 	b := diverged(t, "boot.asm", "org 0x7c00\nbits 16\n", "boot.asm", "org 0x7c00\nbits 32\n")

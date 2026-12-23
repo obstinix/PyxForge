@@ -64,7 +64,7 @@ func TestSummarize(t *testing.T) {
 }
 
 // TestRequiredSkips: with -fail-skips, a skip whose reason names a tool the job installs is
-// reported, so the job fails; other skips are not (#38).
+// reported, so the job fails; other skips are not.
 func TestRequiredSkips(t *testing.T) {
 	r, err := summarize(strings.NewReader(stream), &bytes.Buffer{})
 	if err != nil {

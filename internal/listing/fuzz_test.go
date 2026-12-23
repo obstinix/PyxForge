@@ -7,7 +7,7 @@ import (
 	"testing"
 )
 
-// FuzzParseNASM reads arbitrary NASM listings: they come from the user's own build (#43).
+// FuzzParseNASM reads arbitrary NASM listings: they come from the user's own build.
 func FuzzParseNASM(f *testing.F) {
 	for _, name := range []string{"boot.lst", "include.lst"} {
 		data, err := os.ReadFile(filepath.Join("testdata", name))

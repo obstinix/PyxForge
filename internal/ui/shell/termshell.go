@@ -6,7 +6,7 @@ import (
 	"github.com/obstinix/PyxForge/internal/pty"
 )
 
-// prefTerminalShell is the program new terminal sessions run (Settings > Terminal > Shell, D24):
+// prefTerminalShell is the program new terminal sessions run (Settings > Terminal > Shell):
 // its path, or "" for the preferred shell found on this machine.
 const prefTerminalShell = "terminal.shell"
 

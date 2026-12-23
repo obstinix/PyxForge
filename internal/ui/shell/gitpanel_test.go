@@ -73,7 +73,7 @@ func TestGitPanel(t *testing.T) {
 	if g.commit.Disabled() || g.commit.Text != "Commit 1 file" {
 		t.Errorf("commit button %q, disabled %v", g.commit.Text, g.commit.Disabled())
 	}
-	// Its icon follows its state (#50): kit.Button draws it in the label's colour
+	// Its icon follows its state: kit.Button draws it in the label's colour
 	// (TestButtonIconFollowsItsLabel).
 	if g.commit.Icon != icons.GitCommit || g.commit.Variant != kit.ButtonCTA {
 		t.Errorf("commit button icon %q, variant %v", g.commit.Icon, g.commit.Variant)

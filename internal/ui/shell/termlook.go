@@ -235,7 +235,7 @@ func (s *Shell) writePromptPreset(path string) error {
 // applyTermCard sets the terminal in the dock flush, as other panels are, or, in floating-card
 // mode (off by default), as a card with 12 px corners on a glass a little
 // thinner than the panels', clear of the dock's edges by a margin and with no border. The text
-// grid keeps its near-solid plate either way (D26).
+// grid keeps its near-solid plate either way.
 func (s *Shell) applyTermCard() {
 	t := s.term
 	if t == nil || t.tab == nil {

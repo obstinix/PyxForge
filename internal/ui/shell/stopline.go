@@ -4,7 +4,7 @@ import (
 	"os"
 )
 
-// showStopLine opens the file a debugger stopped in and marks the line (#58); without a file
+// showStopLine opens the file a debugger stopped in and marks the line; without a file
 // and line (code with no debug information, such as a boot sector) it clears the mark. The
 // mark is set after the file has opened: both go through the editor's ordered queue.
 func (s *Shell) showStopLine(file string, line int) {

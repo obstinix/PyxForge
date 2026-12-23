@@ -7,7 +7,7 @@ import (
 	"github.com/obstinix/PyxForge/internal/vt"
 )
 
-// Block is one command a shell with PyxForge's integration ran (D24): from its prompt to the
+// Block is one command a shell with PyxForge's integration ran: from its prompt to the
 // end of its output, as the shell marked them (OSC 133).
 type Block struct {
 	Command    string    // what was typed, as the screen shows it

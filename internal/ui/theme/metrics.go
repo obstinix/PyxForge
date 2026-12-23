@@ -15,13 +15,13 @@ const (
 // Layout sizes.
 const (
 	RailWidth        float32 = 48
-	ExplorerWidth    float32 = 256 // rendered width of every concept's sidebar
+	ExplorerWidth    float32 = 256
 	InspectorWidth   float32 = 296 // Verdigris inspector at 1440 px, rounded to the grid
 	DockHeight       float32 = 220
 	TabBarHeight     float32 = 32
 	StatusBarHeight  float32 = 24
-	RowHeight        float32 = 24 // SK:251 tree rows
-	PaletteRowHeight float32 = 36 // SK:240
+	RowHeight        float32 = 24 // tree rows
+	PaletteRowHeight float32 = 36
 	PaletteWidth     float32 = 640
 	IconSize         float32 = 16
 	IconSizeLarge    float32 = 20 // rail icons
@@ -39,16 +39,16 @@ const (
 // Type scale: 11 / 12 / 13 / 15 / 20 / 28, in weights 400,
 // 500 and 600 only. Inter sets the interface, Geist SemiBold the display titles, JetBrains Mono
 // the code.
-//
-//	TextMicro    11  counts and badges only, never a sentence
-//	TextCaption  12  section labels, key hints (Inter Medium)
-//	TextSmall    12  secondary lines in lists and panels
-//	TextBody     13  the interface: menus, trees, buttons, dialogs, panel titles
-//	TextLarge    15  dialog titles and emphasised lines
-//	TextHeading  20  page titles: Settings pages, the empty editor (Geist SemiBold)
-//	TextDisplay  28  the Welcome page's name
-//	TextCode     14  the editor by default (JetBrains Mono, line height 1.5)
-//	TextTerminal 13.5 the terminal by default
+
+// TextMicro    11  counts and badges only, never a sentence
+// TextCaption  12  section labels, key hints (Inter Medium)
+// TextSmall    12  secondary lines in lists and panels
+// TextBody     13  the interface: menus, trees, buttons, dialogs, panel titles
+// TextLarge    15  dialog titles and emphasised lines
+// TextHeading  20  page titles: Settings pages, the empty editor (Geist SemiBold)
+// TextDisplay  28  the Welcome page's name
+// TextCode     14  the editor by default (JetBrains Mono, line height 1.5)
+// TextTerminal 13.5 the terminal by default
 const (
 	TextMicro    float32 = 11
 	TextCaption  float32 = 12

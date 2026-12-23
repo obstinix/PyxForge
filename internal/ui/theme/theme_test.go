@@ -25,7 +25,7 @@ func everyCombination() []Tokens {
 }
 
 func TestRegistryIsConsistent(t *testing.T) {
-	// D18 left four house themes with both accents; D26 adds three contrast themes and 17
+	// Four house themes with both accents, three contrast themes and 17
 	// community themes, each of those with its own accent.
 	if len(House) != 4 || len(Accents) != 9 || len(Palettes) != 24 {
 		t.Fatalf("have %d house themes, %d accents, %d themes in all", len(House), len(Accents), len(Palettes))
@@ -48,7 +48,7 @@ func TestRegistryIsConsistent(t *testing.T) {
 }
 
 func TestSystemModeFollowsAppearance(t *testing.T) {
-	// Q5: OS dark → Smoked Kraft, OS light → Ink & Paper.
+	// OS dark → Smoked Kraft, OS light → Ink & Paper.
 	sys := Selection{PaletteID: SystemID, AccentID: Amber.ID}
 	if got := sys.Tokens(fynetheme.VariantDark); got.ID != SmokedKraft.ID || got.AccentID != Amber.ID {
 		t.Errorf("system/dark resolved to %s/%s", got.ID, got.AccentID)
@@ -163,8 +163,8 @@ func TestContrastReport(t *testing.T) {
 	}
 }
 
-// TestFlatOverlays (D18): Fyne's own overlays (menus, dialogs) are opaque and nothing behind a
-// modal is blurred, in every palette. Liquid Glass (D21) is PyxForge's own, opt-in, in kit.Float.
+// TestFlatOverlays: Fyne's own overlays (menus, dialogs) are opaque and nothing behind a
+// modal is blurred, in every palette. Liquid Glass is PyxForge's own, opt-in, in kit.Float.
 func TestFlatOverlays(t *testing.T) {
 	for _, p := range Palettes {
 		f := NewFyne(Selection{PaletteID: p.ID, AccentID: Crimson.ID})

@@ -326,7 +326,7 @@ func (c *Controls) SectionOpen(name string) bool {
 	return s != nil && s.open
 }
 
-// OpenSection opens a section (review renders).
+// OpenSection opens a section (renders).
 func (c *Controls) OpenSection(name string) {
 	if s := c.sections[name]; s != nil && !s.open {
 		s.head.OnTapped()

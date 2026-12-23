@@ -1,4 +1,4 @@
-// Package shipdocs lists the documents PyxForge ships with the program (decision D22), so Help
+// Package shipdocs lists the documents PyxForge ships with the program, so Help
 // can open them offline. The Windows packages put them in a docs folder beside the program; the
 // Linux package in /usr/share/pyxforge/docs, the Linux archive beside the program. tools/winpkg, tools/linuxpkg and the shell all read
 // this list.

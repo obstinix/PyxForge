@@ -294,7 +294,7 @@ func TestLayoutSeparatesAndPins(t *testing.T) {
 }
 
 // TestBudgets: a layout tick at 2,000 nodes and 6,000 edges under 8 ms, and the graph of this
-// repository built in under a second (D23). Timing tests mean little under the race detector
+// repository built in under a second. Timing tests mean little under the race detector
 // or on a loaded machine, so they take the best of several runs and skip under -race.
 func TestBudgets(t *testing.T) {
 	if raceEnabled {

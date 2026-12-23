@@ -10,7 +10,7 @@ import (
 
 // TestWorktrees: a worktree is added on a new branch and on an existing one, listed with its
 // branch, refused while it has uncommitted changes, removed when clean, and a folder deleted by
-// hand is pruned (#68).
+// hand is pruned.
 func TestWorktrees(t *testing.T) {
 	isolateConfig(t)
 	ctx := context.Background()

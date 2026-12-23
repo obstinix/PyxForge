@@ -1,6 +1,6 @@
 // Package term is a terminal session: a program on a pseudo-terminal (internal/pty) whose
 // output an emulated screen (internal/vt) reads. The Terminal panel draws Session.Screen and
-// writes keys to the session (D17). Nothing here draws or depends on Fyne.
+// writes keys to the session. Nothing here draws or depends on Fyne.
 package term
 
 import (

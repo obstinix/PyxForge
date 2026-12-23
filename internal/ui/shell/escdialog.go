@@ -8,7 +8,7 @@ import (
 	"fyne.io/fyne/v2/widget"
 )
 
-// Dialogs whose buttons answer Esc (#29). Esc closes the dialog in front, as Cancel would
+// Dialogs whose buttons answer Esc. Esc closes the dialog in front, as Cancel would
 // (modal.go), but a focused control gets every key first, and Fyne's dialog buttons ignore Esc:
 // after Tab moved focus onto one, Esc did nothing. PyxForge's dialogs therefore use
 // dialogButtons, through these replacements for Fyne's NewConfirm, NewCustomConfirm, NewForm and

@@ -9,7 +9,7 @@ import (
 
 // TestRealAppExecLinks reads this machine's App Execution Aliases, when it has any: App
 // Installer's Python redirector is a stand-in, anything else is not, and a plain executable is
-// no alias at all (#25).
+// no alias at all.
 func TestRealAppExecLinks(t *testing.T) {
 	if self, err := os.Executable(); err != nil || storeStub(self) {
 		t.Fatalf("this test program counted as a stand-in (%v)", err)

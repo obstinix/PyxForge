@@ -61,7 +61,7 @@ func TestCommandsAreReachable(t *testing.T) {
 	s.Palette().Hide()
 }
 
-// TestKeyboardPolicy enforces K2 (KEYMAP.md): PyxForge binds Ctrl+Shift chords, the conventional
+// TestKeyboardPolicy: PyxForge binds Ctrl+Shift chords, the conventional
 // editor keys and Ctrl(+Shift)+Tab, each once and never with Alt (AltGr arrives as Ctrl+Alt); the
 // editor hands those keys to PyxForge; the terminal leaves every plain-Ctrl key to the shell
 // program.
@@ -192,7 +192,7 @@ func TestEditorTabs(t *testing.T) {
 	if len(s.editors.Items) != 1 || !s.editorPane.Visible() {
 		t.Fatalf("%d tabs after opening one file twice", len(s.editors.Items))
 	}
-	// Settings is a modal over the workspace (D22), not a tab.
+	// Settings is a modal over the workspace, not a tab.
 	s.OpenSettings()
 	if len(s.editors.Items) != 1 || s.settingsUI == nil {
 		t.Error("Settings opened as a tab, or not at all")
@@ -230,7 +230,7 @@ func TestSelectionPersists(t *testing.T) {
 	}
 }
 
-// TestAccentFollowsTheActiveRegion enforces A1: exactly one tab bar, the active region's, is
+// TestAccentFollowsTheActiveRegion: exactly one tab bar, the active region's, is
 // drawn in the accent, and keyboard commands move it.
 func TestAccentFollowsTheActiveRegion(t *testing.T) {
 	s, root := newTestShell(t)
@@ -420,7 +420,7 @@ func TestKeymapDocumentsEveryChord(t *testing.T) {
 	}
 }
 
-// TestEveryCommandIsReachableFromTheKeyboard: every command can be run without the mouse (#49).
+// TestEveryCommandIsReachableFromTheKeyboard: every command can be run without the mouse.
 // The palette opens with its own chord, Ctrl+Shift+P, and typing a command's title finds that
 // command among the results, where Enter (after the arrow keys, if it isn't first) runs it.
 func TestEveryCommandIsReachableFromTheKeyboard(t *testing.T) {

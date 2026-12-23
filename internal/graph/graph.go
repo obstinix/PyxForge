@@ -1,8 +1,8 @@
-// Package graph is the project graph (D23): the project's files and notes as nodes, and the
+// Package graph is the project graph: the project's files and notes as nodes, and the
 // links between them that their sources state (includes, imports, Markdown links), with
 // metrics (degree, PageRank, components, clusters) and a deterministic force layout. It is
 // pure Go: internal/ui/graphview draws it. Every parser reads text; none runs project code
-// (D14). Parsing is static and best effort: what a parser cannot resolve is listed in
+// . Parsing is static and best effort: what a parser cannot resolve is listed in
 // Unresolved, never guessed.
 package graph
 
@@ -22,7 +22,7 @@ type Kind int
 
 const (
 	File   Kind = iota
-	Note        // a Markdown file: Forge Notes (D25) are these
+	Note        // a Markdown file: Forge Notes are these
 	Symbol      // a definition in a code file (Options.Symbols; off by default)
 	Folder      // a folder's files collapsed into one node (Collapse)
 )

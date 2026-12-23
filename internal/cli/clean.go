@@ -13,7 +13,7 @@ import (
 )
 
 // runClean removes what PyxForge keeps that can be made again or no longer belongs to
-// anything (#54): programs Run Current File compiled, the saved layout and editor history of
+// anything: programs Run Current File compiled, the saved layout and editor history of
 // workspaces whose folders are gone, and other versions' editor configurations. Workspaces
 // that exist, settings and installed toolchains are left alone.
 func runClean(env Env, args []string) Result {
@@ -58,7 +58,7 @@ func runClean(env Env, args []string) Result {
 	}
 
 	// Neovim's configuration as PyxForge 3.0 release candidates unpacked it; the editor no
-	// longer uses Neovim (D16).
+	// longer uses Neovim.
 	if cache, err := os.UserCacheDir(); err == nil {
 		old := filepath.Join(cache, "PyxForge", "nvim-runtime")
 		if size := diskSize(old); size > 0 {

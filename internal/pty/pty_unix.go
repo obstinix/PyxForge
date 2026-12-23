@@ -17,7 +17,7 @@ import (
 )
 
 // PTY is a program running on a Unix pseudo-terminal, in a session of its own, ended with
-// PyxForge (proc.Bind, D10).
+// PyxForge (proc.Bind).
 type PTY struct {
 	base
 	mu     sync.Mutex

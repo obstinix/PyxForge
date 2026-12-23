@@ -103,7 +103,7 @@ func TestRunCurrentFile(t *testing.T) {
 	if !slices.Contains(texts(tm.body), "hello.c exited.") {
 		t.Errorf("the panel says %q, not that hello.c exited", texts(tm.body))
 	}
-	// Compiling it is part of running it, not a build the user started: no success toast (#27).
+	// Compiling it is part of running it, not a build the user started: no success toast.
 	if slices.ContainsFunc(s.logLines, func(l string) bool { return strings.Contains(l, "Build succeeded") }) {
 		t.Error("running a C file announced \"Build succeeded\"")
 	}
@@ -189,7 +189,7 @@ func TestRunCurrentFile(t *testing.T) {
 }
 
 // TestRunOutDir: one run folder per workspace. Windows ignores case, so a workspace spelled in
-// capitals is the same one there; elsewhere it is another workspace with its own folder (#23).
+// capitals is the same one there; elsewhere it is another workspace with its own folder.
 func TestRunOutDir(t *testing.T) {
 	root := filepath.Join(t.TempDir(), "Kernel")
 	lower := filepath.Join(filepath.Dir(root), "kernel")

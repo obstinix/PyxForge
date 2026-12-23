@@ -37,7 +37,7 @@ func (l Line) String() string {
 	return b.String()
 }
 
-// Dump splits data into hex dump lines starting at base (2.x parity: hex.rs).
+// Dump splits data into hex dump lines starting at base.
 func Dump(data []byte, base uint64) []Line {
 	var out []Line
 	for off := 0; off < len(data); off += 16 {
@@ -61,8 +61,8 @@ func Dump(data []byte, base uint64) []Line {
 // Boot is what decides whether a BIOS boots an image's first sector.
 type Boot struct {
 	Size        int  // the image's size in bytes
-	IsSector    bool // exactly 512 bytes: a lone boot sector (2.x is_boot_sector)
-	Signature   bool // the first sector ends with 0x55 0xAA (2.x has_boot_signature for 512-byte files)
+	IsSector    bool // exactly 512 bytes: a lone boot sector
+	Signature   bool // the first sector ends with 0x55 0xAA
 	Used        int  // bytes of the first sector before the zero padding that precedes the signature
 	Free        int  // bytes left for code and data in the first sector (510 - Used)
 	SignatureAt int  // where the signature belongs: 510
@@ -95,7 +95,7 @@ func ModeOf(arch string) Mode {
 	case "i386:x86-64":
 		return 64
 	}
-	return 16 // i8086, and "auto", which 2.x resolves to i8086
+	return 16 // i8086, and "auto"
 }
 
 // Instruction is one decoded instruction.
