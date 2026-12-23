@@ -356,6 +356,9 @@ func NewWithOptions(a fyne.App, root string, opts Options) *Shell {
 	s.win = opts.window
 	if s.win == nil {
 		s.win = a.NewWindow("PyxForge")
+		// PyxForge ends with this window. Otherwise it ends with the last one, and the start-up
+		// screen's is only hidden (splash.Run), so it would run on unseen.
+		s.win.SetMaster()
 	}
 	s.win.SetTitle(workspaceTitle(s.root))
 	shells.Store(s.win, s) // its dialogs' buttons answer Esc through this Shell (escdialog.go)

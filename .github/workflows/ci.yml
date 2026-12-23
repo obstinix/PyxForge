@@ -223,6 +223,17 @@ jobs:
         shell: bash
         run: .github/scripts/run-annotated.sh "go test (preferences integration)" go test -tags ci -count=1 ./internal/ui/shell -run '^TestWelcomePreferencesAcrossProcesses$'
 
+      # The real program in a real window, on a virtual display with software OpenGL: closing the
+      # window ends it. (The Windows runners have no OpenGL that Fyne can use.)
+      - name: Closing the window ends the program
+        if: runner.os == 'Linux'
+        shell: bash
+        env:
+          PYXFORGE_WINDOW_TESTS: '1'
+        run: |
+          .github/scripts/apt-install.sh --no-install-recommends xvfb xauth dbus libgl1-mesa-dri
+          .github/scripts/run-annotated.sh "go test (window)" xvfb-run -a -s "-screen 0 1440x900x24" dbus-run-session -- go test -count=3 -v ./cmd/pyxforge -run '^TestClosingTheWindowEndsPyxForge$'
+
       # A reproducible release build (tools/release checks two builds match), kept as a
       # workflow artifact for testing; nothing is published.
       - name: Release build
