@@ -1,14 +1,14 @@
 # Bundled Fonts and Icons
 
 Everything here ships inside the PyxForge binary through `go:embed`; nothing is downloaded at
-runtime (Section 11.3, Section 12). Each license text sits next to the files it covers.
+runtime. Each license text sits next to the files it covers.
 Downloaded 2026-10-08; SHA-256 of each bundled file below.
 
 ## Fonts (`internal/ui/theme/fonts/`)
 
 | Family | Files | Role | Source | License |
 |---|---|---|---|---|
-| Inter 4.1 | `Inter-Regular.ttf`, `Inter-Medium.ttf`, `Inter-SemiBold.ttf`, `Inter-Bold.ttf`, `Inter-Italic.ttf` | UI text (Phase 9 default) | `github.com/rsms/inter` release v4.1, `Inter-4.1.zip` (33,707,794 bytes; GitHub publishes no digest; SHA-256 computed on download `9883fdd4a49d4fb66bd8177ba6625ef9a64aa45899767dde3d36aa425756b11e`), files from `extras/ttf/` | SIL OFL 1.1, `Inter-OFL.txt` |
+| Inter 4.1 | `Inter-Regular.ttf`, `Inter-Medium.ttf`, `Inter-SemiBold.ttf`, `Inter-Bold.ttf`, `Inter-Italic.ttf` | UI text (the default) | `github.com/rsms/inter` release v4.1, `Inter-4.1.zip` (33,707,794 bytes; GitHub publishes no digest; SHA-256 computed on download `9883fdd4a49d4fb66bd8177ba6625ef9a64aa45899767dde3d36aa425756b11e`), files from `extras/ttf/` | SIL OFL 1.1, `Inter-OFL.txt` |
 | Geist 1.7.2 | `Geist-Regular.ttf`, `Geist-Medium.ttf`, `Geist-SemiBold.ttf` | display titles (SemiBold); UI text when chosen in Settings | `github.com/vercel/geist-font` release v1.7.2, archive SHA-256 `7fc800d2…b04e2` matched GitHub's published digest | SIL OFL 1.1, `Geist-OFL.txt` |
 | JetBrains Mono 2.304 | `JetBrainsMono-Regular.ttf`, `-Bold.ttf`, `-Italic.ttf` | code, data, terminal; Fyne monospace | `github.com/JetBrains/JetBrainsMono` release v2.304 (the release predates GitHub digests; archive SHA-256 `6f6376c6…7bbf` recorded) | SIL OFL 1.1, `JetBrainsMono-OFL.txt` |
 
@@ -26,36 +26,29 @@ Downloaded 2026-10-08; SHA-256 of each bundled file below.
 | JetBrainsMono-Bold.ttf | `5590990c82e097397517f275f430af4546e1c45cff408bde4255dad142479dcb` |
 | JetBrainsMono-Italic.ttf | `9d0a1f7a708e6af183f1193b7e81d40da294f5c67682c085d8401c60aac8ded4` |
 
-Syne, the display face until Phase 9, is no longer bundled: its file, licence and
-`third_party/syne` were removed when Geist SemiBold took the display titles (owner review F11).
-
 The OFL allows bundling with software of any license, including Apache-2.0, provided the fonts
 are not sold on their own and keep their license and reserved names. Apple's SF fonts are never
-bundled (Section 3.5).
+bundled.
 
 ## Icons (`internal/ui/icons/svg/`)
 
 Lucide 1.53.0 (`github.com/lucide-icons/lucide`, `lucide-icons-1.53.0.zip`, SHA-256
 `9b493937…53d3f` matched GitHub's published digest). ISC License, `internal/ui/icons/LICENSE`.
-Only the 50 icons the app uses are copied: binary, bot, bug, camera, check, chevron-down,
-chevron-right, chevron-up, circle, circle-check, circle-x, command, cpu, ellipsis, file, file-code,
-file-diff, file-text, flag, folder, folder-open, folder-tree, git-branch, git-commit-horizontal,
-git-compare, hammer, hash, info, list, list-tree, memory-stick, minus, palette, panel-bottom,
-panel-left, panel-right, pause, pin, play, plus, refresh-cw, save, search, server, settings, square,
-step-forward, sun-moon, terminal, triangle-alert, x.
+Only the icons the app uses are here. 48 are copied from that archive: binary, bug, camera, check,
+chevron-down, chevron-right, chevron-up, circle, circle-check, circle-x, command, cpu, ellipsis,
+file, file-code, file-text, flag, folder, folder-open, folder-tree, git-branch,
+git-commit-horizontal, git-compare, hammer, hash, info, list, list-tree, memory-stick, minus,
+palette, panel-left, panel-right, pause, pin, play, plus, refresh-cw, save, search, server,
+settings, square, step-forward, sun-moon, terminal, triangle-alert, x.
 
-Three more, pencil and copy (identity prompt Phase 4: Rename and the terminal's block actions)
-and network (Phase 5: the graph view), were
-transcribed from Lucide's published icon source rather than copied from the verified zip; they
-are under the same ISC license and have not been checked against the 1.53.0 digest.
-
-Ten more for the workbench's panels (owner review Phase 8, F7: one icon per ribbon entry) were
-transcribed the same way, under the same terms and with the same caveat: bookmark, book-open,
-circle-dot, eye, git-fork, layers, layout-dashboard, link, map, monitor. Icons 20 px and larger
-(the ribbon's) are drawn with a 1.8-unit stroke, 1.5 px at 20 px; smaller ones keep Lucide's 2.
+16 were transcribed from Lucide's published icon source rather than copied from the verified
+archive; they are under the same ISC license and have not been checked against its digest:
+arrow-down-to-dot, arrow-up-from-dot, bell, book-open, bookmark, circle-dot, copy, eye, git-fork,
+layers, layout-dashboard, link, map, monitor, network, redo-dot. Icons 20 px and larger (the
+ribbon's) are drawn with a 1.8-unit stroke, 1.5 px at 20 px; smaller ones keep Lucide's 2.
 
 All share one drawing style: 24 px grid, 2 px round strokes, `stroke="currentColor"`, no fills.
 PyxForge recolours them itself (`internal/ui/icons`), because Fyne's themed-resource recolouring
 replaces fills and would fill these outlines solid. It also rewrites Lucide's repeated arc
 parameters into explicit arc commands at load time: Fyne's SVG renderer draws implicit arc
-repetition wrongly (17 of the original 41 icons use it; the settings gear rendered as an "8").
+repetition wrongly (the settings gear rendered as an "8").

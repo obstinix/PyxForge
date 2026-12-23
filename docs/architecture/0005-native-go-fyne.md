@@ -2,15 +2,14 @@
 
 - **Status:** Accepted (supersedes ADR 0003)
 - **Date:** 2026-10-09
-- **Decision owner:** obstinix (decision D1, 2026-10-08)
+- **Decision:** D1
 
 ## Context
 
 PyxForge 2.x shipped two frontends over a Rust core: a Tauri 2 desktop shell rendering HTML,
-CSS and TypeScript in a webview, and a VS Code extension (ADR 0003). The 3.0 brief requires a
-native application with no web technology in application code or build configuration, offline
-operation, and real Neovim as the editor. ADR 0003 chose Tauri; it does not meet those
-requirements.
+CSS and TypeScript in a webview, and a VS Code extension (ADR 0003). 3.0 is to be a native
+application that works offline, with no web technology in application code or build
+configuration. ADR 0003 chose Tauri, which does not meet those requirements.
 
 ## Decision
 
@@ -22,8 +21,7 @@ PyxForge 3.0 is one Go program built with Fyne 2.8:
   JavaScript; `tools/forbidcheck` enforces this in CI and in the pre-commit hook.
 - The 2.x Rust core is not linked. Its behaviour is ported to Go package by package, with its
   tests as golden cases (`internal/config` carries the first sixteen).
-- The 2.x Tauri app and VS Code extension stay in `legacy/` until feature parity, then are
-  deleted (decision D8).
+- The 2.x Tauri app and VS Code extension are gone (decision D19).
 
 ## Evidence
 

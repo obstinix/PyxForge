@@ -1,7 +1,7 @@
 # Third-party assets
 
 Every font, icon set and theme palette PyxForge bundles, its licence, and where its full licence
-text is kept (owner review rule 8). Go modules are listed by `go list -m all` and checked by
+text is kept. Go modules are listed by `go list -m all` and checked by
 `tools/depreport`; this file covers what is copied into the repository.
 
 | Asset | Used for | Licence | Licence text | Details |

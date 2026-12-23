@@ -1,9 +1,7 @@
 # Keymap policy
 
-Decision K2 (`ARCHITECTURE_DECISIONS.md`, 2026-10-20) replaced K1 ("Neovim owns every key"): **PyxForge takes
-the keys a conventional editor uses, and the editor gets every other key.** K2 was written when
-the editor was an embedded Neovim; since D16 the editor is PyxForge's own
-(`internal/ui/codeedit`), and the rule is unchanged.
+**PyxForge takes the keys a conventional editor uses, and the editor (`internal/ui/codeedit`) gets
+every other key** (decision K2 in [`ARCHITECTURE_DECISIONS.md`](../ARCHITECTURE_DECISIONS.md)).
 
 ## The rule
 
@@ -15,7 +13,7 @@ the editor was an embedded Neovim; since D16 the editor is PyxForge's own
    Only the keys bound below are taken; an unbound one (Ctrl+B, Ctrl+J…) still reaches the editor.
 3. **Ctrl+Tab** and **Ctrl+Shift+Tab** switch tabs wherever focus is (Ctrl on every platform:
    Cmd+Tab switches applications on macOS). **Ctrl+`** shows and hides the terminal wherever focus
-   is, the terminal included (owner review F13, as in other IDEs; a shell has no use for it).
+   is, the terminal included (as in other IDEs; a shell has no use for it).
 4. PyxForge never binds **Alt** or **Ctrl+Alt**. On Windows, AltGr arrives as Ctrl+Alt, and code
    needs AltGr for `{ } [ ] \ |` on many layouts (Hungarian AltGr+B is `{`).
 5. Every command is in the command palette (Ctrl+Shift+P), so nothing depends on a key.
@@ -24,10 +22,9 @@ the editor was an embedded Neovim; since D16 the editor is PyxForge's own
    are PyxForge's, so a key runs one command once. `TestKeyboardPolicy` and
    `TestEditorShortcutRunsOnce` enforce this; anything that lists the bindings reads the registry.
 
-
 ## Changing keys
 
-Settings › Hotkeys changes a command's key (Phase 13, [D33](../ARCHITECTURE_DECISIONS.md)):
+Settings › Hotkeys changes a command's key ([D33](../ARCHITECTURE_DECISIONS.md)):
 Change takes the next chord pressed, Backspace removes the key, Esc leaves it. A new key keeps
 to the rules above: Ctrl+Shift or Ctrl with a key, never Alt, never a key alone, never Tab,
 Enter, Esc, Backspace or Delete, nor the editor's and terminal's own (Ctrl+C, V, X, A, Z, Y;
@@ -82,11 +79,12 @@ binding the shell registers is missing here.
 
 Ctrl+Shift+PageDown and Ctrl+Shift+PageUp also move to the next and previous tab. New File opens
 an untitled file; saving it asks where. Find and Find and Replace open a bar under the file:
-literal text, Match case and Whole word, Enter for the next match, Esc to close. Next Tab and Previous Tab move through the tabs of the active region (editor
-or bottom dock), or open the right sidebar's sections one after another. Every panel has Show and
+literal text, Match case and Whole word, Enter for the next match, Esc to close. Next Tab and
+Previous Tab move through the tabs of the active region (editor or bottom dock), or open the right
+sidebar's sections one after another. Every panel has Show and
 Move to… commands in the palette (Show Registers, Move Memory to the Right Sidebar), and so do
-the saved layouts (Apply a Layout…, Save Current Layout…, Reset Layout) and every setting. Open Settings opens Settings with focus in its search field (see Settings below). The debugger
-chords follow the F5/F10/F11 convention of other debuggers, with Ctrl+Shift added so the editor
+the saved layouts (Apply a Layout…, Save Current Layout…, Reset Layout) and every setting. Open Settings opens
+Settings with focus in its search field (see Settings below). The debugger chords follow the F5/F10/F11 convention of other debuggers, with Ctrl+Shift added so the editor
 and the terminal keep the plain function keys. They step a program by source line and the machine in
 QEMU by instruction; Step Out is for programs. Git branches and stashes (Switch Branch…, Create Branch…, Stash
 Changes…, Pop Stash…), Switch Terminal…, Add Breakpoint… and the other actions are in the palette.
@@ -134,9 +132,8 @@ The wheel and Shift+PageUp/PageDown scroll the history, typing returns to the en
 a double click selects, and a right click copies the selection or pastes. A program that asks
 for the mouse (htop, vim with `mouse=a`) gets it; Shift with the mouse still selects.
 
-Command blocks (D24). The identity prompt asked for Ctrl+Up and Ctrl+Down to jump between
-prompts; K2 gives the shell every plain-Ctrl key (readline and PSReadLine use Ctrl+arrows), so
-they are Ctrl+Shift+Up and Ctrl+Shift+Down. Ctrl+Shift+F opens Find in Terminal Output over the
+Command blocks (D24). Ctrl+Shift+Up and Ctrl+Shift+Down jump between prompts: K2 gives the shell
+every plain-Ctrl key (readline and PSReadLine use Ctrl+arrows). Ctrl+Shift+F opens Find in Terminal Output over the
 panes: Enter and Shift+Enter step through the matches and Esc closes it. Ctrl+click opens a
 `path:line` link in the editor. Hovering a block shows its actions (Copy Command, Copy Output,
 Rerun, Collapse, Send to Problems); from the keyboard they are palette commands (Copy Terminal
@@ -173,7 +170,7 @@ list, where Up and Down move and Enter chooses a page, and on into the page's co
 Settings whatever has focus, except that in a search field with text it clears the text first; the
 close button and a click outside Settings close it too.
 
-## Controls (kit, identity prompt Phase 1)
+## Controls
 
 Every PyxForge control takes keyboard focus with Tab and Shift+Tab and shows the 2 px focus
 ring while it has it.
@@ -185,5 +182,5 @@ ring while it has it.
 | Dropdown (`kit.Dropdown`) | Space, Enter or Return opens the list; Up and Down change the choice without opening it |
 | Slider (`kit.Slider`) | Left/Down and Right/Up move one step, with Shift ten steps; Home and End go to the ends |
 | Navigation list (`kit.NavList`) | Up and Down move the cursor past section headings; Enter, Return or Space selects |
-| Search field (`kit.SearchField`) | Esc clears the text; Esc on an empty field leaves it (the owner decides what that does) |
+| Search field (`kit.SearchField`) | Esc clears the text; Esc on an empty field leaves it (what holds the field decides what that does) |
 
