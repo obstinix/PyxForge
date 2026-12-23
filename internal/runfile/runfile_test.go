@@ -15,6 +15,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/obstinix/PyxForge/internal/proc"
 	"github.com/obstinix/PyxForge/internal/toolchain"
 )
 
@@ -176,9 +177,10 @@ func TestRunsForReal(t *testing.T) {
 		{"PHP", "hello.php", "<?php echo \"hello from PHP\\n\";\n"},
 		{"Perl", "hello.pl", "print \"hello from Perl\\n\";\n"},
 		{"Batch file", "hello.bat", "@echo hello from Batch file\r\n"}, // Windows only
+		{"Batch file", "a&b.bat", "@echo hello from Batch file\r\n"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			if tc.file == "hello.bat" && runtime.GOOS != "windows" {
+			if tc.name == "Batch file" && runtime.GOOS != "windows" {
 				t.Skip("batch files run on Windows")
 			}
 			dir, out := filepath.Join(t.TempDir(), "R&D"), t.TempDir() // cmd ends a command at &
@@ -225,6 +227,7 @@ func run(t *testing.T, st Step) string {
 	}
 	cmd := exec.Command(path, st.Args...)
 	cmd.Dir = st.Dir
+	proc.NoWindow(cmd) // as the app's builds and terminal start it, a launcher's arguments quoted
 	out, err := cmd.CombinedOutput()
 	if err != nil {
 		t.Fatalf("%s %q: %v\n%s", st.Tool, st.Args, err, out)

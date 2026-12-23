@@ -12,6 +12,7 @@ import (
 	"unicode/utf16"
 	"unsafe"
 
+	"github.com/obstinix/PyxForge/internal/proc"
 	"golang.org/x/sys/windows"
 )
 
@@ -103,7 +104,7 @@ func Start(o Options) (*PTY, error) {
 		si.StdInput, si.StdOutput, si.StdErr = theirs[0], theirs[1], theirs[1]
 	}
 
-	cmdline, err := windows.UTF16PtrFromString(windows.ComposeCommandLine(append([]string{path}, o.Argv[1:]...)))
+	cmdline, err := windows.UTF16PtrFromString(proc.CommandLine(path, o.Argv[1:]))
 	if err != nil {
 		return fail(err)
 	}
