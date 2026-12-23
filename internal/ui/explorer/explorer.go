@@ -16,6 +16,7 @@ import (
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/canvas"
 	"fyne.io/fyne/v2/container"
+	"fyne.io/fyne/v2/driver/desktop"
 	"fyne.io/fyne/v2/widget"
 	"github.com/obstinix/PyxForge/internal/crash"
 	"github.com/obstinix/PyxForge/internal/ui/icons"
@@ -71,11 +72,11 @@ func rowIn(parent, row string) string {
 // Explorer is the file tree. Node IDs are slash-separated paths relative to Root; "" is Root.
 type Explorer struct {
 	Root string
-	// OnOpen is called with an absolute path when a file is opened with a click or Enter: the
+	// OnOpen is called with an absolute path when a file is opened with a double click or Enter: the
 	// editor should take keyboard focus.
 	OnOpen func(path string)
-	// OnPreview is called when a file is opened with Space, which keeps keyboard focus in the
-	// tree for further browsing. Nil means OnOpen.
+	// OnPreview is called when a file is clicked once or opened with Space, which keeps keyboard
+	// focus in the tree for further browsing. Nil means OnOpen.
 	OnPreview func(path string)
 	OnErr     func(err error) // called when a directory cannot be read
 	// OnFilesChanged is called on the UI thread with the files the watcher saw change on disk,
@@ -99,21 +100,24 @@ type Explorer struct {
 	// DefaultShowLimit.
 	ShowLimit int
 
-	tree     *tree
-	children map[string][]string
-	isDir    map[string]bool
-	watch    *watcher
-	active   string          // the row of the file shown in the editor, drawn selected
-	selected string          // the row the pointer last selected, drawn selected too
-	preview  bool            // the row being activated was activated with Space
-	peek     *string         // when set, activating a row stores its id here and does nothing else
-	loading  map[string]bool // folders being listed on a worker
-	stale    map[string]bool // folders whose listing is shown until a new one arrives
-	showAll  map[string]bool // folders listed past ShowLimit
-	gen      int             // counts Reloads: a listing from before one is dropped
-	rows     map[*row]bool   // the row widgets the tree made, for FolderAt
-	target   string          // the folder a drag would drop into, outlined; "" for none
-	dragAt   fyne.Position   // where the dragged row's pointer is
+	tree      *tree
+	children  map[string][]string
+	isDir     map[string]bool
+	watch     *watcher
+	active    string // the row of the file shown in the editor, drawn selected
+	selected  string // the row the pointer last selected, drawn selected too
+	preview   bool   // the row being activated was activated with Space
+	clicked   string // the row last clicked, for a double click
+	clickedAt time.Time
+	pointer   bool            // ByPointer
+	peek      *string         // when set, activating a row stores its id here and does nothing else
+	loading   map[string]bool // folders being listed on a worker
+	stale     map[string]bool // folders whose listing is shown until a new one arrives
+	showAll   map[string]bool // folders listed past ShowLimit
+	gen       int             // counts Reloads: a listing from before one is dropped
+	rows      map[*row]bool   // the row widgets the tree made, for FolderAt
+	target    string          // the folder a drag would drop into, outlined; "" for none
+	dragAt    fyne.Position   // where the dragged row's pointer is
 }
 
 // New returns an explorer rooted at root.
@@ -160,14 +164,27 @@ func (e *Explorer) activate(id widget.TreeNodeID) {
 	}
 }
 
-// click is a single click on a row: the tree takes keyboard focus, the row is selected, and a
-// folder opens or closes.
+// click is a click on a row: the tree takes keyboard focus and the row is selected. A folder opens
+// or closes; a file shows, keyboard focus staying in the tree, and a second click soon after
+// opens it for editing. The first click acts at once: Fyne's own double click would hold every
+// click back for half a second to see whether another follows.
 func (e *Explorer) click(id widget.TreeNodeID, dir bool) {
 	if e.syntheticRow(id) {
 		return
 	}
+	again := id == e.clicked && now().Sub(e.clickedAt) < fyne.CurrentApp().Driver().DoubleTapDelay()
+	e.clicked, e.clickedAt = id, now()
+	if again {
+		e.clicked = "" // a third click is a first one again
+		if !dir {      // a folder has already opened or closed
+			e.activate(id)
+		}
+		return
+	}
 	if c := fyne.CurrentApp().Driver().CanvasForObject(e.tree); c != nil {
+		e.pointer = true
 		c.Focus(e.tree)
+		e.tree.onFocus(true) // also when it had focus already, from the keyboard
 	}
 	e.selected = id
 	// The keyboard goes on from the row clicked: Fyne moves its own highlight only when a row is
@@ -178,8 +195,27 @@ func (e *Explorer) click(id widget.TreeNodeID, dir bool) {
 	e.peek = nil
 	if dir {
 		e.tree.ToggleBranch(id)
+	} else {
+		e.preview = true
+		e.activate(id)
+		e.preview = false
 	}
 	e.tree.Refresh()
+}
+
+// now is the time; tests replace it.
+var now = time.Now
+
+// ByPointer reports whether the tree has keyboard focus from a click, no key pressed since: a focus
+// ring then says nothing the row clicked does not.
+func (e *Explorer) ByPointer() bool { return e.pointer }
+
+// keyboard notes that a key was pressed in the tree.
+func (e *Explorer) keyboard() {
+	if e.pointer {
+		e.pointer = false
+		e.tree.onFocus(true)
+	}
 }
 
 // syntheticRow handles a click on a row that is not a file: "Show all" lists the rest of its
@@ -255,6 +291,7 @@ type tree struct {
 }
 
 func (t *tree) TypedKey(ev *fyne.KeyEvent) {
+	t.e.keyboard()
 	switch ev.Name {
 	case fyne.KeyReturn, fyne.KeyEnter:
 		t.Tree.TypedKey(&fyne.KeyEvent{Name: fyne.KeySpace}) // Fyne's tree activates on Space
@@ -321,6 +358,7 @@ func (t *tree) FocusGained() {
 
 func (t *tree) FocusLost() {
 	t.Tree.FocusLost()
+	t.e.pointer = false
 	t.onFocus(false)
 }
 
@@ -519,41 +557,50 @@ func (e *Explorer) create(bool) fyne.CanvasObject {
 // row is one line of the tree. It takes the primary click itself: Fyne's GL driver gives a
 // click to the topmost object that takes any mouse event (this row, for its context menu), and
 // drops it unless that object is Tappable, so a row that only took secondary clicks swallowed
-// every left click. One click selects (and opens or closes a folder); a
-// double click opens a file.
+// every left click.
 type row struct {
 	widget.BaseWidget
-	e   *Explorer
-	box *fyne.Container
-	id  widget.TreeNodeID
-	dir bool
+	press kit.Press
+	e     *Explorer
+	box   *fyne.Container
+	id    widget.TreeNodeID
+	dir   bool
+}
+
+// RowOf is the row on view of an entry, by its slash-separated path, or nil; for tests.
+func (e *Explorer) RowOf(id string) fyne.CanvasObject {
+	for r := range e.rows {
+		if r.id == id && r.Visible() && r.Size().Height > 0 {
+			return r
+		}
+	}
+	return nil
 }
 
 func (r *row) CreateRenderer() fyne.WidgetRenderer { return widget.NewSimpleRenderer(r.box) }
 
-// Tapped selects the row: a folder opens or closes, a file is marked selected.
+// Tapped is a click (Explorer.click).
 func (r *row) Tapped(*fyne.PointEvent) { r.e.click(r.id, r.dir) }
 
-// DoubleTapped opens a file (a folder opens or closes, as a single click does).
-func (r *row) DoubleTapped(*fyne.PointEvent) {
-	if r.dir {
-		r.e.click(r.id, true)
-		return
-	}
-	r.e.activate(r.id)
-}
+// MouseDown and MouseUp implement desktop.Mouseable, for the press.
+func (r *row) MouseDown(e *desktop.MouseEvent) { r.press.Down(e) }
+func (r *row) MouseUp(*desktop.MouseEvent)     {}
 
 // Dragged drags the row: the shell draws it under the pointer and says where it would go.
 func (r *row) Dragged(ev *fyne.DragEvent) {
-	if synthetic(r.id) || r.id == "" || r.e.OnDrag == nil {
+	if !r.press.Drag(ev) || synthetic(r.id) || r.id == "" || r.e.OnDrag == nil {
 		return
 	}
 	r.e.dragAt = ev.AbsolutePosition
 	r.e.OnDrag(r.e.abs(r.id), r.dir, ev.AbsolutePosition)
 }
 
-// DragEnd drops the row where the pointer is.
+// DragEnd drops the row where the pointer is, or clicks it when it was no drag.
 func (r *row) DragEnd() {
+	if at, click := r.press.End(); click {
+		r.Tapped(&fyne.PointEvent{Position: at})
+		return
+	}
 	if synthetic(r.id) || r.id == "" || r.e.OnDragEnd == nil {
 		return
 	}

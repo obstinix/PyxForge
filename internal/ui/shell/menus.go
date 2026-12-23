@@ -230,10 +230,14 @@ func (s *Shell) available(id string) bool {
 }
 
 // editTarget is what the Edit menu's clipboard and undo items act on: the editor, or a text
-// field, when it has keyboard focus; nil otherwise.
+// field, when it has keyboard focus; nil otherwise. The click that opens the menu takes that
+// focus, so with none it is the editor in view.
 func (s *Shell) editTarget() fyne.Focusable {
 	f := s.win.Canvas().Focused()
 	if f == nil {
+		if d := s.activeDoc(); d != nil && s.active == regionEditor && len(s.modals) == 0 {
+			return d.ed
+		}
 		return nil
 	}
 	if _, ok := f.(fyne.Shortcutable); ok && f != fyne.Focusable(s.term.view) { // the terminal is no text field

@@ -45,6 +45,7 @@ func regionColor(r inspect.Region, ok bool) color.NRGBA {
 // Tapping a cell reports its offset.
 type sectorGrid struct {
 	widget.BaseWidget
+	kit.Clicks
 	m     inspect.SectorMap
 	onTap func(offset int)
 }
@@ -70,6 +71,9 @@ func (g *sectorGrid) Tapped(e *fyne.PointEvent) {
 		g.onTap(off)
 	}
 }
+
+// DragEnd is a click whose pointer moved (kit.Clicks).
+func (g *sectorGrid) DragEnd() { g.Click(g, g.Tapped) }
 
 func (g *sectorGrid) CreateRenderer() fyne.WidgetRenderer {
 	r := &sectorGridRenderer{g: g}

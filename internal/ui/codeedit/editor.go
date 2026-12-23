@@ -718,6 +718,13 @@ func (e *Editor) gutterWidth() float32 {
 	return float32(max(digits, 3)+3) * e.cellW
 }
 
+// PointOf is where a position on view is drawn in the widget: the left edge of its column, half way
+// down its row; for tests.
+func (e *Editor) PointOf(p Pos) fyne.Position {
+	row := max(slices.Index(e.VisibleLines(e.top, max(e.rows, 1)), p.Line), 0)
+	return fyne.NewPos(e.gutterWidth()+float32(p.Col-e.left)*e.cellW, (float32(row)+0.5)*e.cellH)
+}
+
 // posAt is the document position under a point in the widget.
 func (e *Editor) posAt(p fyne.Position) (Pos, bool) {
 	gw := e.gutterWidth()
@@ -737,11 +744,7 @@ func (e *Editor) posAt(p fyne.Position) (Pos, bool) {
 
 // MouseDown implements desktop.Mouseable.
 func (e *Editor) MouseDown(ev *desktop.MouseEvent) {
-	if c := fyne.CurrentApp(); c != nil {
-		if w := c.Driver().CanvasForObject(e); w != nil {
-			w.Focus(e)
-		}
-	}
+	e.takeFocus()
 	if ev.Button != desktop.MouseButtonPrimary {
 		return
 	}
@@ -840,10 +843,21 @@ func (e *Editor) Dragged(ev *fyne.DragEvent) {
 	e.changed(false)
 }
 
-// DragEnd implements fyne.Draggable.
+// DragEnd ends a selection made with the pointer. Fyne takes the keyboard from the editor when the
+// pointer is let go outside it, over the tabs or a panel, which left a selection that Backspace,
+// Delete and typing did nothing to: the editor takes it back.
 func (e *Editor) DragEnd() {
 	e.dragging = false
 	e.Buf.Seal()
+	e.takeFocus()
+}
+
+func (e *Editor) takeFocus() {
+	if a := fyne.CurrentApp(); a != nil {
+		if c := a.Driver().CanvasForObject(e); c != nil {
+			c.Focus(e)
+		}
+	}
 }
 
 // Cursor is the I-beam.

@@ -200,6 +200,7 @@ func (h *nativeHost) add(buf *textbuf.Buffer, path string, disk fileStamp) *nati
 
 // edited runs after every change to a document's text.
 func (h *nativeHost) edited(d *nativeDoc) {
+	h.s.keepTab(d.item)
 	h.title(d)
 	h.syncStatus()
 	h.s.outlineSoon()

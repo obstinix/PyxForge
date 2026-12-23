@@ -27,6 +27,7 @@ const (
 // or jumps under Reduce Motion.
 type Switch struct {
 	widget.BaseWidget
+	Clicks
 	On        bool
 	Label     string // its accessible name (the setting row's title)
 	OnChanged func(bool)
@@ -110,7 +111,10 @@ func (s *Switch) move() {
 // KnobPosition is where the knob is, 0 (off) to 1 (on); for tests.
 func (s *Switch) KnobPosition() float32 { return s.knobAt }
 
-func (s *Switch) Tapped(*fyne.PointEvent)        { s.Toggle() }
+func (s *Switch) Tapped(*fyne.PointEvent) { s.Toggle() }
+
+// DragEnd is a click whose pointer moved (kit.Clicks).
+func (s *Switch) DragEnd()                       { s.Click(s, s.Tapped) }
 func (s *Switch) MouseIn(*desktop.MouseEvent)    { s.hovered = true; s.Refresh() }
 func (s *Switch) MouseMoved(*desktop.MouseEvent) {}
 func (s *Switch) MouseOut()                      { s.hovered = false; s.Refresh() }

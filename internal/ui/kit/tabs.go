@@ -58,6 +58,7 @@ type Tabs struct {
 	current  int
 	buttons  map[*container.TabItem]*tabButton
 	pinned   map[*container.TabItem]bool
+	preview  *container.TabItem
 }
 
 // NewTabs returns tabs without close buttons, like Fyne's AppTabs.
@@ -111,6 +112,9 @@ func (t *Tabs) Remove(item *container.TabItem) {
 	t.Items = slices.Concat(t.Items[:i], t.Items[i+1:]) // a new array: callers may be ranging over the old one
 	delete(t.buttons, item)
 	delete(t.pinned, item)
+	if t.preview == item {
+		t.preview = nil
+	}
 	switch {
 	case len(t.Items) == 0:
 		t.current = -1
@@ -155,6 +159,18 @@ func (t *Tabs) SelectedIndex() int { return t.current }
 
 // Pinned reports whether a tab is pinned.
 func (t *Tabs) Pinned(item *container.TabItem) bool { return t.pinned[item] }
+
+// SetPreview marks the tab, if any, that only shows its file until another is looked at: its name is
+// in italics.
+func (t *Tabs) SetPreview(item *container.TabItem) {
+	if t.preview != item {
+		t.preview = item
+		t.Refresh()
+	}
+}
+
+// Preview is the tab SetPreview marked, or nil.
+func (t *Tabs) Preview() *container.TabItem { return t.preview }
 
 // pinnedCount is how many tabs are pinned: they are always the first ones.
 func (t *Tabs) pinnedCount() int {
@@ -224,6 +240,9 @@ func (t *Tabs) close(item *container.TabItem) {
 		t.OnClosed(item)
 	}
 }
+
+// Button is a tab's button in the row; for tests.
+func (t *Tabs) Button(item *container.TabItem) fyne.CanvasObject { return t.button(item) }
 
 func (t *Tabs) button(item *container.TabItem) *tabButton {
 	b := t.buttons[item]
@@ -416,6 +435,7 @@ func (l *tabRowLayout) MinSize(objs []fyne.CanvasObject) fyne.Size {
 // button of its own, so moving the pointer onto it does not take the hover away from the tab.
 type tabButton struct {
 	widget.BaseWidget
+	press     Press
 	tabs      *Tabs
 	item      *container.TabItem
 	hovered   bool
@@ -477,6 +497,9 @@ func (b *tabButton) TappedSecondary(e *fyne.PointEvent) {
 
 // Dragged moves the tab along the row as the pointer passes over the other tabs.
 func (b *tabButton) Dragged(e *fyne.DragEvent) {
+	if !b.press.Drag(e) {
+		return
+	}
 	t := b.tabs
 	if t.OnDragOut != nil {
 		rowY := fyne.CurrentApp().Driver().AbsolutePositionForObject(b).Y
@@ -504,8 +527,12 @@ func (b *tabButton) Dragged(e *fyne.DragEvent) {
 	}
 }
 
-// DragEnd reports a move the drag made.
+// DragEnd reports a move the drag made, or clicks the tab when it was no drag.
 func (b *tabButton) DragEnd() {
+	if at, click := b.press.End(); click {
+		b.Tapped(&fyne.PointEvent{Position: at})
+		return
+	}
 	if b.out {
 		b.out = false
 		b.tabs.OnDragOut(b.item, b.outAt, true)
@@ -520,6 +547,7 @@ func (b *tabButton) DragEnd() {
 
 // MouseDown closes a closable tab on a middle click, as other editors do; not a pinned one.
 func (b *tabButton) MouseDown(e *desktop.MouseEvent) {
+	b.press.Down(e)
 	if e.Button == desktop.MouseButtonTertiary && b.tabs.closable && !b.tabs.Pinned(b.item) {
 		b.tabs.close(b.item)
 	}
@@ -578,6 +606,7 @@ func (r *tabButtonRenderer) Refresh() {
 		title, dirty = b.item.Text, false
 	}
 	r.label.Text = title
+	r.label.TextStyle = fyne.TextStyle{Bold: b.tabs.preview != b.item, Italic: b.tabs.preview == b.item}
 	r.label.TextSize = th.Size(fynetheme.SizeNameText)
 	r.label.Color = th.Color(fynetheme.ColorNameForeground, v)
 	if selected && b.tabs.accent {

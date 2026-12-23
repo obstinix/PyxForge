@@ -457,6 +457,7 @@ func showsEmptyState(o fyne.CanvasObject) bool {
 // drag moves the panel, a right click opens its menu.
 type sectionHead struct {
 	widget.BaseWidget
+	press   kit.Press
 	s       *Shell
 	p       *panel
 	box     fyne.CanvasObject
@@ -529,12 +530,23 @@ func (h *sectionHead) TappedSecondary(ev *fyne.PointEvent) {
 	h.s.showMenuAt(h.s.panelMenu(h.p), ev.AbsolutePosition)
 }
 
+// MouseDown and MouseUp implement desktop.Mouseable, for the press.
+func (h *sectionHead) MouseDown(e *desktop.MouseEvent) { h.press.Down(e) }
+func (h *sectionHead) MouseUp(*desktop.MouseEvent)     {}
+
 func (h *sectionHead) Dragged(ev *fyne.DragEvent) {
+	if !h.press.Drag(ev) {
+		return
+	}
 	h.dragged, h.at = true, ev.AbsolutePosition
 	h.s.dragPanel(h.p, ev.AbsolutePosition, false)
 }
 
 func (h *sectionHead) DragEnd() {
+	if at, click := h.press.End(); click {
+		h.Tapped(&fyne.PointEvent{Position: at})
+		return
+	}
 	if h.dragged {
 		h.dragged = false
 		h.s.dragPanel(h.p, h.at, true)

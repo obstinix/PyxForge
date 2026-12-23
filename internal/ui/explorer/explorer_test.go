@@ -391,8 +391,8 @@ func clickTarget(c fyne.Canvas, pos fyne.Position) fyne.CanvasObject {
 }
 
 // TestRowsTakeClicks: a click on a row, hit-tested as the real driver does,
-// reaches a Tappable object; one click selects a file and opens or closes a folder, a double
-// click opens a file.
+// reaches a Tappable object; one click selects a file and shows it, or opens or closes a folder,
+// at once; a second soon after opens the file for editing and leaves a folder as it is.
 func TestRowsTakeClicks(t *testing.T) {
 	test.NewTempApp(t)
 	root := t.TempDir()
@@ -402,8 +402,12 @@ func TestRowsTakeClicks(t *testing.T) {
 	e := New(root)
 	w := test.NewTempWindow(t, e.Widget())
 	w.Resize(fyne.NewSize(300, 300))
-	var opened []string
+	var opened, shown []string
 	e.OnOpen = func(p string) { opened = append(opened, filepath.Base(p)) }
+	e.OnPreview = func(p string) { shown = append(shown, filepath.Base(p)) }
+	clock := time.Now()
+	now = func() time.Time { return clock }
+	t.Cleanup(func() { now = time.Now })
 	rowAt := func(name string) fyne.Position {
 		var pos fyne.Position
 		found := false
@@ -425,16 +429,35 @@ func TestRowsTakeClicks(t *testing.T) {
 		t.Fatalf("a click on a row reaches %T, which drops it", target)
 	}
 	tap.Tapped(&fyne.PointEvent{Position: at})
-	if e.Selected() != "a.txt" || len(opened) != 0 {
-		t.Errorf("one click: selected %q, opened %v", e.Selected(), opened)
+	if e.Selected() != "a.txt" || len(opened) != 0 || len(shown) != 1 || shown[0] != "a.txt" {
+		t.Errorf("one click: selected %q, opened %v, showed %v", e.Selected(), opened, shown)
 	}
-	target.(fyne.DoubleTappable).DoubleTapped(&fyne.PointEvent{Position: at})
+	if _, waits := target.(fyne.DoubleTappable); waits {
+		t.Error("the driver holds every click back to see whether a second one follows")
+	}
+	tap.Tapped(&fyne.PointEvent{Position: at})
 	if len(opened) != 1 || opened[0] != "a.txt" {
 		t.Errorf("a double click opened %v", opened)
+	}
+	clock = clock.Add(5 * time.Second)
+	tap.Tapped(&fyne.PointEvent{Position: at})
+	clock = clock.Add(5 * time.Second)
+	tap.Tapped(&fyne.PointEvent{Position: at})
+	if len(opened) != 1 || len(shown) != 3 {
+		t.Errorf("two slow clicks: opened %v, showed %v", opened, shown)
 	}
 	src := clickTarget(w.Canvas(), rowAt("src"))
 	src.(fyne.Tappable).Tapped(&fyne.PointEvent{})
 	if !e.tree.IsBranchOpen("src") {
 		t.Error("one click did not open the folder")
+	}
+	src.(fyne.Tappable).Tapped(&fyne.PointEvent{})
+	if !e.tree.IsBranchOpen("src") {
+		t.Error("a double click opened the folder and closed it again")
+	}
+	clock = clock.Add(5 * time.Second)
+	src.(fyne.Tappable).Tapped(&fyne.PointEvent{})
+	if e.tree.IsBranchOpen("src") {
+		t.Error("a later click did not close the folder")
 	}
 }

@@ -152,6 +152,7 @@ func (s *statusItem) CreateRenderer() fyne.WidgetRenderer {
 // activated with Space or Enter like every other control.
 type statusAction struct {
 	statusItem
+	kit.Clicks
 	onTap func()
 }
 
@@ -162,7 +163,10 @@ func newStatusAction(icon icons.Name, text string, onTap func()) *statusAction {
 	return a
 }
 
-func (a *statusAction) Tapped(*fyne.PointEvent)        { a.onTap() }
+func (a *statusAction) Tapped(*fyne.PointEvent) { a.onTap() }
+
+// DragEnd is a click whose pointer moved (kit.Clicks).
+func (a *statusAction) DragEnd()                       { a.Click(a, a.Tapped) }
 func (a *statusAction) MouseIn(*desktop.MouseEvent)    { a.hovered = true; a.Refresh() }
 func (a *statusAction) MouseMoved(*desktop.MouseEvent) {}
 func (a *statusAction) MouseOut()                      { a.hovered = false; a.Refresh() }

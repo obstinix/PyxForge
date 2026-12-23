@@ -26,6 +26,7 @@ const navRowHeight float32 = 32
 // it; a click selects at once.
 type NavList struct {
 	widget.BaseWidget
+	Clicks
 	Items      []NavItem
 	OnSelected func(id string)
 	// Compact draws icons only, each with its label as a tooltip beside it, and no headings
@@ -148,6 +149,9 @@ func (l *NavList) Tapped(e *fyne.PointEvent) {
 		l.Select(l.Items[i].ID)
 	}
 }
+
+// DragEnd is a click whose pointer moved (kit.Clicks).
+func (l *NavList) DragEnd() { l.Click(l, l.Tapped) }
 
 // moveCursor moves the keyboard cursor to the next selectable item in direction dir.
 func (l *NavList) moveCursor(dir int) {

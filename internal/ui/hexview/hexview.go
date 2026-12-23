@@ -305,7 +305,10 @@ func (v *View) Dragged(ev *fyne.DragEvent) {
 }
 
 // DragEnd implements fyne.Draggable.
-func (v *View) DragEnd() { v.selDrag = false }
+func (v *View) DragEnd() {
+	v.selDrag = false
+	v.focus() // Fyne takes it when the pointer is let go outside
+}
 
 // FocusGained implements fyne.Focusable.
 func (v *View) FocusGained() { v.focused = true; v.Refresh() }

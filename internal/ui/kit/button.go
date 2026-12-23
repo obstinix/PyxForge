@@ -25,6 +25,7 @@ const (
 // accessible name; the command palette lists the same action by that name.
 type IconButton struct {
 	widget.BaseWidget
+	Clicks
 	Icon     icons.Name
 	Label    string
 	Selected bool
@@ -66,6 +67,9 @@ func (b *IconButton) Tapped(*fyne.PointEvent) {
 		b.OnTapped()
 	}
 }
+
+// DragEnd is a click whose pointer moved (kit.Clicks).
+func (b *IconButton) DragEnd() { b.Click(b, b.Tapped) }
 
 // MouseIn shows the button's label as its tooltip, after TooltipDelay.
 func (b *IconButton) MouseIn(*desktop.MouseEvent) {
