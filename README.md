@@ -186,8 +186,8 @@ desktop between light and dark. Every text and accent colour is checked for cont
 
 ## Installing
 
-**[Download the PyxForge Beta](https://github.com/obstinix/PyxForge/releases/download/v3.1.0-beta.1/PyxForge-Beta-Windows-x64.exe)**
-(3.1.0 Beta 1, Windows 10 or 11, 64-bit), or pick a file on the
+**[Download the PyxForge Beta](https://github.com/obstinix/PyxForge/releases/download/v3.1.0-beta.2/PyxForge-Beta-Windows-x64.exe)**
+(3.1.0 Beta 2, Windows 10 or 11, 64-bit), or pick a file on the
 [release page](https://github.com/obstinix/PyxForge/releases).
 
 ### Windows (x64)
