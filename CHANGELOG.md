@@ -5,6 +5,18 @@ git history up to `fd193a2`). Its editor and terminal are its own; early 3.0 bui
 Neovim, which was removed (D16, D17). Versions follow [Semantic Versioning](https://semver.org/);
 pre-releases are tagged `vX.Y.Z-beta.N` (earlier, `vX.Y.Z-rc.N`).
 
+## 3.1.0-beta.3 (2026-12-23) — Beta
+
+Beta 2 with one serious bug fixed. **If you installed Beta 2, upgrade**: the installer also ends the
+copies of it still running unseen.
+
+### Fixed
+
+- **Closing the window did not end PyxForge.** The window went, but the program stayed in memory,
+  about 200 MB for each time it had been started, until you signed out or ended it in Task Manager.
+  Beta 1 and Beta 2 are affected, 3.0.0 is not. A test now starts the real program and closes its
+  window on every change.
+
 ## 3.1.0-beta.2 (2026-12-23) — Beta
 
 The second Beta: a call stack and variables when you debug C, C++ and Rust, a faster and lighter

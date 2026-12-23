@@ -210,7 +210,7 @@ desktop between light and dark. Every text and accent colour is checked for cont
 
 The installer and the archive include Git (MinGit) and everything PyxForge needs to start; no
 runtime or DLL has to be installed first. Compilers, QEMU, GDB and language servers are found on
-your computer, or installed by the setup wizard. Every file also carries signed build
+your computer, or installed by the setup wizard. The installer and the archive also carry signed build
 provenance: `gh attestation verify PyxForge-Beta-Windows-x64.exe --repo obstinix/PyxForge`.
 
 **Upgrading** from an earlier build: run the new installer; your settings, projects and installed
