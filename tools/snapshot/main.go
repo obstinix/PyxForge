@@ -520,6 +520,11 @@ func main() {
 			}})
 	}
 
+	scenarioRoots["readme-welcome-1440"] = ""
+	scenarios = append(scenarios, scenario{"readme-welcome-1440", sel(sk, theme.Crimson), wide, func(s *shell.Shell, _ string) {
+		s.App().Preferences().SetStringList("recent.folders", []string{root, filepath.Join(root, "examples", "boot-sector"), filepath.Join(root, "internal", "templates", "c-program")})
+		s.Commands().Run("help.welcome")
+	}})
 	// The README's screenshots: three theme and ambience combinations, the workbench
 	// with a boot sector open, its outline, the terminal's blocks and the right sidebar.
 	for _, c := range []struct {
