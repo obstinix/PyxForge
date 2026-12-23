@@ -67,7 +67,9 @@ macOS is compile-checked on CI only: nothing has been run there, so every macOS 
 | Build profiles from `pyxforge.toml`, streamed output, Stop | CI | CI | `TestBuildPanel` |
 | Problems from GCC, Clang, Cargo and SARIF output, in the editor too | CI | CI | `TestBuildProblemsInTheEditor` |
 | Run Current File: C, C++, Go, Rust, Python, JavaScript, Java | CI | CI | `TestRunsForReal`, `TestRunCurrentFile` |
-| Debug Current File under GDB, with editor breakpoints | CI | CI | `TestBreakAtALine` |
+| Debug Current File for C, C++ and Rust under GDB: call stack with selectable calls, arguments and locals with expandable structures, arrays and pointers, stepping by line, Pause, breakpoints changed while it runs, GDB's own commands | CI | CI | `TestDebugShowsCallsAndVariables`, `TestDebugRunningProgram`, `TestDebugConsole`, `TestHostProgram` |
+| Debug Current File in the Terminal: GDB's command line, with editor breakpoints | CI | CI | `TestBreakAtALine` |
+| For Python, JavaScript, Go and Java the debugger's own command line; the panels say they do not show calls and variables | CI | CI | `TestDebuggerNotRead` |
 | Debug Current File for Rust under GDB | Local (GNU toolchain; with MSVC, needs the GNU target) | CI | `TestDebugsForReal`, `TestRustDebugPlan` |
 | Debug Current File for Java under jdb | CI | CI | `TestDebugsForReal`, `TestJavaDebugPlan` |
 | Debug Current File for JavaScript under node inspect, stopping at editor breakpoints | CI | CI | `TestDebugsForReal`, `TestShellSession` |

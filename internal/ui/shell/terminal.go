@@ -100,6 +100,21 @@ type termSession struct {
 	plainShell bool             // a shell that cannot be integrated (cmd.exe) while blocks are on
 	named      bool             // the user named it: its pill shows that name
 	onEnd      func(status int) // runs when its program exits (the setup wizard's installs)
+
+	// A debugged program's session runs GDB, which PyxForge speaks to over pipes, on the
+	// program's terminal (hostdebug.go).
+	pipes  bool
+	result string // how the debugged program ended, said in place of GDB's own exit
+	failed bool   // that was not a clean exit
+	again  func() // debugs it once more, for Restart
+}
+
+// ending says how a session's program ended, and whether that was a failure.
+func (ts *termSession) ending() (string, bool) {
+	if ts.result != "" {
+		return ts.result, ts.failed
+	}
+	return exitDescription(ts.who(), ts.status), ts.status != 0
 }
 
 // Screen is what the session shows.
@@ -267,7 +282,7 @@ func (t *terminalHost) launch(ts *termSession) error {
 		cols, rows = 100, 12
 	}
 	var self *term.Session
-	sess, err := term.Start(pty.Options{Argv: argv, Dir: dir, Env: env, Cols: cols, Rows: rows}, term.Hooks{
+	sess, err := term.Start(pty.Options{Argv: argv, Dir: dir, Env: env, Cols: cols, Rows: rows, Pipes: ts.pipes}, term.Hooks{
 		// From the session's read goroutine: the panes are the UI thread's, so redrawing the
 		// ones showing it waits for that thread, once however much output arrives meanwhile.
 		// At most one redraw a frame (owner review F13): a flood of output (cat of a large file,
@@ -331,16 +346,8 @@ func (t *terminalHost) run(name string, argv []string, dir, typeAfter, typeAt st
 	if strings.HasPrefix(name, "Debug ") {
 		kind = kindDebug
 	}
-	ts := &termSession{name: t.freeName(name), kind: kind, argv: argv, dir: dir}
-	if err := t.launch(ts); err != nil {
-		t.s.Notify(notifications.Error, "Cannot run "+name, err.Error())
-		return nil
-	}
-	t.sessions = append(t.sessions, ts)
-	t.s.showDockItem(t.tab)
-	t.showSession(ts)
-	t.s.logf("Terminal: %s: %s in %s", ts.name, strings.Join(argv, " "), dir)
-	if len(typed) > 0 {
+	ts := t.add(&termSession{name: t.freeName(name), kind: kind, argv: argv, dir: dir})
+	if ts != nil && len(typed) > 0 {
 		sess := ts.t
 		go func() {
 			if n := sess.TypeAtPrompt(typeAfter, typeAt, typed, 30*time.Second); n < len(typed) {
@@ -350,6 +357,25 @@ func (t *terminalHost) run(name string, argv []string, dir, typeAfter, typeAt st
 			}
 		}()
 	}
+	return ts
+}
+
+// runPiped starts a debugger PyxForge speaks to over pipes, on a terminal for the program it
+// debugs.
+func (t *terminalHost) runPiped(name string, argv []string, dir string) *termSession {
+	return t.add(&termSession{name: t.freeName(name), kind: kindDebug, argv: argv, dir: dir, pipes: true})
+}
+
+// add starts a session's program and shows it, or says why it did not start and returns nil.
+func (t *terminalHost) add(ts *termSession) *termSession {
+	if err := t.launch(ts); err != nil {
+		t.s.Notify(notifications.Error, "Cannot run "+ts.name, err.Error())
+		return nil
+	}
+	t.sessions = append(t.sessions, ts)
+	t.s.showDockItem(t.tab)
+	t.showSession(ts)
+	t.s.logf("Terminal: %s: %s in %s", ts.name, strings.Join(ts.argv, " "), ts.dir)
 	return ts
 }
 
@@ -460,6 +486,12 @@ func (t *terminalHost) restartSession(ts *termSession) {
 	}
 	if ts.kind == kindSerial || ts.kind == kindGDB {
 		t.s.Notify(notifications.Info, ts.name+" restarts with the machine", "Run or Debug starts QEMU again.")
+		return
+	}
+	if ts.again != nil {
+		again := ts.again
+		t.closeSession(ts)
+		again()
 		return
 	}
 	old := ts.t
@@ -687,7 +719,8 @@ func (t *terminalHost) sync() {
 		case ts == nil:
 		case ts.done:
 			// The output stays, under a line saying how it ended.
-			top = container.NewPadded(exitStrip(exitDescription(ts.who(), ts.status)+".", ts.status != 0, func() { t.restartSession(ts) }))
+			why, failed := ts.ending()
+			top = container.NewPadded(exitStrip(why+".", failed, func() { t.restartSession(ts) }))
 		case ts.kind == kindSerial || ts.kind == kindGDB:
 			top = container.NewPadded(t.inputStrip(ts))
 		case ts.plainShell && !t.s.noBlocksNoted:
@@ -770,7 +803,8 @@ func (t *terminalHost) closed(ts *termSession, sess *term.Session, status int) {
 		return
 	}
 	ts.done, ts.status, ts.end = true, status, time.Now()
-	t.s.logf("Terminal: %s: %s", ts.name, exitDescription(ts.who(), status))
+	why, _ := ts.ending()
+	t.s.logf("Terminal: %s: %s", ts.name, why)
 	t.sync()
 	if ts.onEnd != nil {
 		ts.onEnd(status)

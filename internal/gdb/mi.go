@@ -66,9 +66,14 @@ func ParseRecord(line string) (Record, error) {
 }
 
 type parser struct {
-	s string
-	i int
+	s     string
+	i     int
+	depth int // of lists and tuples
 }
+
+// maxDepth bounds how deep lists and tuples nest: GDB's own records nest a few levels, and a
+// line that is not GDB's must not exhaust the stack.
+const maxDepth = 200
 
 func (p *parser) eat(c byte) bool {
 	if p.i < len(p.s) && p.s[p.i] == c {
@@ -93,6 +98,10 @@ func (p *parser) value() (any, error) {
 	if p.i >= len(p.s) {
 		return nil, errors.New("value expected")
 	}
+	if p.depth++; p.depth > maxDepth {
+		return nil, errors.New("nested too deeply")
+	}
+	defer func() { p.depth-- }()
 	switch p.s[p.i] {
 	case '"':
 		return p.cstring()

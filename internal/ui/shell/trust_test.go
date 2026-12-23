@@ -124,7 +124,7 @@ func TestMachineAndRunCurrentFileAskForTrust(t *testing.T) {
 	if err := os.WriteFile(script, []byte("print('hi')\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	s.runFile(script, false)
+	s.runFile(script, runPlain)
 	if p := s.trustPrompt; p == nil {
 		t.Skip("no Python here, so Run Current File stopped before asking") // it says so instead
 	} else if p.action != "Run hello.py" || !strings.Contains(dialogText(s), "hello.py") {

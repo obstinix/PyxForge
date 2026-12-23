@@ -23,7 +23,18 @@ import (
 // the program then runs in a Terminal session of its own, where it can read what is typed and
 // Restart runs it again. Compiled programs go to PyxForge's cache, never into the project. An
 // HTML file opens in the browser. Debug Current File does the same under the language's
-// debugger (runfile.ForDebug), in its Terminal session.
+// debugger (runfile.ForDebug): GDB with the Debugger and Variables panels for C, C++ and Rust
+// (hostdebug.go), and the debugger's own command line in a Terminal session for the others, or
+// for all with Debug Current File in the Terminal.
+
+// runMode is how a file is run.
+type runMode int
+
+const (
+	runPlain   runMode = iota
+	runDebug           // under its debugger, with the panels where PyxForge can fill them
+	runDebugIn         // under its debugger's command line, in a Terminal session
+)
 
 // runOutDir is where programs compiled from files of this workspace go.
 func (s *Shell) runOutDir() string {
@@ -35,9 +46,9 @@ func (s *Shell) runOutDir() string {
 	return filepath.Join(runfile.CacheDir(), hex.EncodeToString(sum[:8]))
 }
 
-// runCurrentFile saves the file shown in the editor and runs it, or, with debug, starts it under
-// its debugger.
-func (s *Shell) runCurrentFile(debug bool) {
+// runCurrentFile saves the file shown in the editor and runs it, or starts it under its
+// debugger.
+func (s *Shell) runCurrentFile(mode runMode) {
 	if d := s.activeDoc(); d != nil {
 		if d.path == "" {
 			s.Notify(notifications.Info, "Save the file first", "A new file needs a name, and so a language, before it can run.")
@@ -45,7 +56,7 @@ func (s *Shell) runCurrentFile(debug bool) {
 			return
 		}
 		if s.nat.save(d) { // run what the user sees
-			s.runFile(d.path, debug)
+			s.runFile(d.path, mode)
 		}
 		return
 	}
@@ -53,12 +64,12 @@ func (s *Shell) runCurrentFile(debug bool) {
 }
 
 // runFile runs one file by its language, or debugs it.
-func (s *Shell) runFile(path string, debug bool) {
+func (s *Shell) runFile(path string, mode runMode) {
 	name := filepath.Base(path)
 	out := s.runOutDir()
 	plan, err := runfile.For(path, out, toolchain.LookPath)
 	session := "Run " + name
-	if debug {
+	if mode != runPlain {
 		breaks := runfile.Breakpoints{}
 		for _, b := range s.currentBreakpoints() {
 			breaks[b.File] = b.Lines
@@ -91,14 +102,23 @@ func (s *Shell) runFile(path string, debug bool) {
 		cmds = append(cmds, append([]string{st.Tool}, st.Args...))
 	}
 	cmds = append(cmds, append([]string{plan.Run.Tool}, plan.Run.Args...))
-	s.withTrust(s.trustRootFor(path), session, cmds, func() { s.runPlan(path, name, session, plan) })
+	s.withTrust(s.trustRootFor(path), session, cmds, func() {
+		s.runPlan(path, name, session, plan, mode)
+	})
 }
 
 // runPlan compiles a file's program when its plan says so, then runs it in a terminal.
-func (s *Shell) runPlan(path, name, session string, plan runfile.Plan) {
+func (s *Shell) runPlan(path, name, session string, plan runfile.Plan, mode runMode) {
 	run := func() {
 		if plan.Note != "" {
 			s.Notify(notifications.Info, session, plan.Note)
+		}
+		if mode == runDebug && plan.Host != nil {
+			s.host.start(name, session, plan, func() { s.runFile(path, runDebug) })
+			return
+		}
+		if mode != runPlain {
+			s.host.notHere(name, plan)
 		}
 		if err := plan.WriteFiles(); err != nil {
 			s.Notify(notifications.Error, "Cannot "+strings.ToLower(strings.Fields(session)[0])+" "+name, err.Error())

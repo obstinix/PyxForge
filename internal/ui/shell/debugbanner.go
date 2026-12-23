@@ -31,7 +31,7 @@ func (s *Shell) newDebugBanner() *fyne.Container {
 // debugging says a debug session is on or starting.
 func (s *Shell) debugging() bool {
 	m := s.mach
-	return m != nil && (m.dbg != nil || (m.starting && m.debugOn))
+	return s.host.active() || (m != nil && (m.dbg != nil || (m.starting && m.debugOn)))
 }
 
 // syncDebugBanner shows the banner while there is no session and a debug panel is open in the
@@ -44,7 +44,7 @@ func (s *Shell) syncDebugBanner() {
 	show := false
 	if !s.debugging() {
 		for _, p := range a.panels {
-			if p.open && p.group == "Debug" {
+			if p.open && p.group == "Debug" && !p.host { // those two say it themselves
 				show = true
 				break
 			}

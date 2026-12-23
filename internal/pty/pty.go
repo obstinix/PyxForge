@@ -5,6 +5,7 @@ package pty
 
 import (
 	"errors"
+	"io"
 	"os"
 	"runtime"
 	"strings"
@@ -17,7 +18,28 @@ type Options struct {
 	// Env is the environment, os.Environ() when nil. TERM and COLORTERM are set on Unix.
 	Env        []string
 	Cols, Rows int // the size, at least 2 by 1
+	// Pipes gives the program pipes as its standard input and output (Stdin, Stdout), beside
+	// the terminal: a debugger is spoken to through them while the program it debugs has the
+	// terminal to itself.
+	Pipes bool
 }
+
+// stdio is PyxForge's ends of a program's standard pipes, nil without Options.Pipes.
+type stdio struct{ stdin, stdout *os.File }
+
+func (s stdio) close() {
+	for _, f := range []*os.File{s.stdin, s.stdout} {
+		if f != nil {
+			_ = f.Close()
+		}
+	}
+}
+
+// Stdin is where the program reads its standard input from, with Options.Pipes.
+func (s stdio) Stdin() io.WriteCloser { return s.stdin }
+
+// Stdout is the program's standard output and errors, with Options.Pipes.
+func (s stdio) Stdout() io.ReadCloser { return s.stdout }
 
 // ErrClosed is returned by Resize and Write once the PTY is closed.
 var ErrClosed = errors.New("the terminal is closed")

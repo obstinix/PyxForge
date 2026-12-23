@@ -369,7 +369,7 @@ func (p *snapshotPanel) refreshPC(d *gdb.Session) {
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
-		frames, err := d.Frames(ctx)
+		frames, err := d.Frames(ctx, 32)
 		p.s.dispatch(func() {
 			if err == nil && len(frames) > 0 && m.dbg == d {
 				m.pc = frames[0].Addr

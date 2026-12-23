@@ -44,6 +44,9 @@ type Plan struct {
 	Type      []string
 	TypeAt    string
 	TypeAfter string
+	// Host is set when the program is debugged by a GDB PyxForge can speak to; Run is then the
+	// same session as a command line, with GDB's prompt in a terminal.
+	Host *HostDebug
 }
 
 // WriteFiles writes the plan's Files.

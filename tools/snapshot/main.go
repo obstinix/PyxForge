@@ -236,6 +236,31 @@ func main() {
 			}},
 	)
 
+	// A C program paused under GDB inside a function, a structure open in Variables. It is
+	// written to a folder of its own, and needs gcc and gdb.
+	for _, v := range []struct {
+		p    theme.Palette
+		size fyne.Size
+	}{{sk, wide}, {ip, wide}, {theme.PureBlack, wide}, {sk, narrow}} {
+		name := fmt.Sprintf("debug-program-%s-crimson-%.0f", v.p.ID, v.size.Width)
+		scenarioRoots[name] = debugDemo()
+		scenarios = append(scenarios, scenario{name, sel(v.p, theme.Crimson), v.size,
+			func(s *shell.Shell, root string) {
+				s.OpenFile(filepath.Join(root, "shapes.c"))
+				waitIdle(s)
+				s.Commands().Run("run.debugFile")
+				until(s.DebugPaused)
+				for _, id := range []string{"debug.nextInstruction", "debug.stepInstruction", "debug.nextInstruction", "debug.nextInstruction", "debug.nextInstruction"} {
+					s.Commands().Run(id)
+					until(s.DebugPaused)
+				}
+				for _, path := range []string{"/s", "/s/at"} {
+					s.OpenVariable(path)
+					drain()
+				}
+			}})
+	}
+
 	// Settings as a modal (D22): General, Appearance, a search across pages and Hotkeys, over a
 	// file, in every theme and accent.
 	for _, p := range theme.Palettes {
@@ -601,6 +626,36 @@ func main() {
 		}
 		fmt.Println(p)
 	}
+}
+
+// debugDemo is a folder with a C program to debug.
+func debugDemo() string {
+	dir := filepath.Join(os.TempDir(), "pyxforge-snapshot-debug", "shapes")
+	src := `#include <stdio.h>
+
+struct point { int x, y; };
+struct shape { const char *name; struct point at; int sides[4]; };
+
+static int perimeter(struct shape *s, int scale) {
+  int total = 0;
+  for (int i = 0; i < 4; i++)
+    total += s->sides[i] * scale;
+  return total;
+}
+
+int main(void) {
+  struct shape square = {"square", {3, 4}, {5, 5, 5, 5}};
+  printf("%s: %d\n", square.name, perimeter(&square, 10));
+  return 0;
+}
+`
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		fail(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "shapes.c"), []byte(src), 0o644); err != nil {
+		fail(err)
+	}
+	return dir
 }
 
 // standInWallpaper writes a stand-in desktop picture once: a pale sky, a warm band and dark

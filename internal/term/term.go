@@ -4,6 +4,7 @@
 package term
 
 import (
+	"io"
 	"strings"
 	"sync"
 	"time"
@@ -169,6 +170,21 @@ func (s *Session) Status() int {
 
 // Pid is the program's process id.
 func (s *Session) Pid() int { return s.p.Pid() }
+
+// Stdin and Stdout are the program's standard pipes, started with pty.Options.Pipes.
+func (s *Session) Stdin() io.WriteCloser { return s.p.Stdin() }
+
+// Stdout is the program's standard output and errors; see Stdin.
+func (s *Session) Stdout() io.ReadCloser { return s.p.Stdout() }
+
+// Device is the terminal's name for a program to open, on Unix with pty.Options.Pipes.
+func (s *Session) Device() string { return s.p.Device() }
+
+// Kill ends the program at once, without the time Close gives it.
+func (s *Session) Kill() { s.p.Kill() }
+
+// Wait returns once the program has exited and its output is read.
+func (s *Session) Wait() { <-s.ended }
 
 // Clear drops the scrollback and, when the program is a shell still running, has it clear the
 // screen: cmd.exe is typed cls (it shows Ctrl+L as ^L), other shells get Ctrl+L. Nothing is
