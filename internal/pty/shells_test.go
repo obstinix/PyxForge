@@ -97,7 +97,7 @@ func TestShellsOnThisMachine(t *testing.T) {
 	}
 }
 
-// TestWSLProfiles (owner review F13): each installed WSL distribution is a profile of its own,
+// TestWSLProfiles: each installed WSL distribution is a profile of its own,
 // read from wsl.exe's UTF-16 list (Docker's own left out); profiles are told apart by ID, not
 // by program, since all of WSL's run wsl.exe; every profile starts with 256-colour variables,
 // and WSL's pass them through.

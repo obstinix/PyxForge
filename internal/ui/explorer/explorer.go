@@ -50,7 +50,7 @@ const DefaultShowLimit = 500
 
 // syncWait is how long a listing may take before the tree shows "Loading…" and goes on: a
 // local folder lists well within it and shows at once; a slow drive or network share does not
-// hold the window up (owner review F1).
+// hold the window up.
 var syncWait = 30 * time.Millisecond // a variable for the tests (TestMain)
 
 // The tree's own rows that are not files: a folder being listed, and the end of a long one.
@@ -519,7 +519,7 @@ func (e *Explorer) create(bool) fyne.CanvasObject {
 // row is one line of the tree. It takes the primary click itself: Fyne's GL driver gives a
 // click to the topmost object that takes any mouse event (this row, for its context menu), and
 // drops it unless that object is Tappable, so a row that only took secondary clicks swallowed
-// every left click (owner review F2). One click selects (and opens or closes a folder); a
+// every left click. One click selects (and opens or closes a folder); a
 // double click opens a file.
 type row struct {
 	widget.BaseWidget

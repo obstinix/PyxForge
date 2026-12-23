@@ -10,7 +10,7 @@ import (
 	"github.com/obstinix/PyxForge/internal/ui/notifications"
 )
 
-// Recent files and folders (PXF-DEF-020): kept per user in the app's preferences, newest
+// Recent files and folders: kept per user in the app's preferences, newest
 // first, across workspaces. Files and folders open in this window.
 const (
 	prefRecentFiles   = "recent.files"

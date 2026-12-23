@@ -37,10 +37,10 @@ type State struct {
 	// The Graph view's settings and its saved views (presets), as the view stores them.
 	Graph        json.RawMessage            `json:"graph,omitempty"`
 	GraphPresets map[string]json.RawMessage `json:"graphPresets,omitempty"`
-	// Bookmarks by file, and the Watch panel's expressions (Phase 8).
+	// Bookmarks by file, and the Watch panel's expressions.
 	Bookmarks []Breakpoint `json:"bookmarks,omitempty"`
 	Watch     []string     `json:"watch,omitempty"`
-	// Where the workbench's panels are (Phase 8), and the layouts saved by name.
+	// Where the workbench's panels are, and the layouts saved by name.
 	Layout  *Layout           `json:"layout,omitempty"`
 	Layouts map[string]Layout `json:"layouts,omitempty"`
 }

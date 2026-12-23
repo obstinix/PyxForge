@@ -101,8 +101,8 @@ type Palette struct {
 	// ANSI is the terminal's sixteen colours; nil derives them from the status and syntax
 	// colours (termview.Palette).
 	ANSI *[16]color.NRGBA
-	// Fixed is a community theme's own accent, used whatever accent is chosen (owner review
-	// F12: one accent per theme). Nil follows the user's accent.
+	// Fixed is a community theme's own accent, used whatever accent is chosen. Nil follows
+	// the user's accent.
 	Fixed   *Accent
 	Surface Surfaces
 	Text    Text

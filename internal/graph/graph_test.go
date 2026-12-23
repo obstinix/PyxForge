@@ -355,7 +355,7 @@ func BenchmarkBuildRepository(b *testing.B) {
 	}
 }
 
-// TestLinkerScript (Phase 12): a linker script links to the script it includes, to the sources
+// TestLinkerScript: a linker script links to the script it includes, to the sources
 // of the objects its sections and INPUT name (*boot.o is boot.asm), never through a comment; an
 // object with no source is unresolved; ENTRY is not, while symbols are off.
 func TestLinkerScript(t *testing.T) {
@@ -385,7 +385,7 @@ func TestLinkerScript(t *testing.T) {
 	}
 }
 
-// TestSymbols (Phase 12): with Options.Symbols each code file's definitions are nodes it
+// TestSymbols: with Options.Symbols each code file's definitions are nodes it
 // defines; a call or jump to a function or label in another file links the caller to it, a call
 // within the file does not; ENTRY(_start) links the script to boot.asm's _start; a node's name
 // is the symbol's.

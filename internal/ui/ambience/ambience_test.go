@@ -65,7 +65,7 @@ func TestRenderIsDeterministic(t *testing.T) {
 	}
 }
 
-// TestBackdropsAreNeutral (the owner's review, 2026-11-30: neutral frosted glass, no coloured
+// TestBackdropsAreNeutral (neutral frosted glass, no coloured
 // light): a picture behind the glass, however coloured, and the low-poly field only make the
 // theme's base lighter or darker. Over Monochrome's grey base every pixel stays grey; over Smoked
 // Kraft's warm base every pixel keeps the base's order of red, green and blue.

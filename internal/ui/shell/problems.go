@@ -33,8 +33,8 @@ type problem struct {
 // located reports whether the problem can be opened in the editor.
 func (p problem) located() bool { return p.path != "" }
 
-// buildProblems makes the Problems tab: the diagnostics Neovim knows about (language servers
-// and the last build), errors first, with a summary and next/previous navigation. Selecting
+// buildProblems makes the Problems tab: what the language servers
+// and the last build report, errors first, with a summary and next/previous navigation. Selecting
 // one opens the file at its position.
 func (s *Shell) buildProblems() *container.TabItem {
 	s.problemList = widget.NewList(

@@ -15,8 +15,8 @@ import (
 	"github.com/obstinix/PyxForge/internal/ui/theme"
 )
 
-// registerCommands registers every action once. Only commands that do something real today
-// are registered; later phases add theirs. The keyboard policy is K2 (keymap.go, KEYMAP.md).
+// registerCommands registers every action once. Only commands that do something real
+// are registered. The keyboard policy is K2 (keymap.go, KEYMAP.md).
 func (s *Shell) registerCommands() {
 	bind := func(sc *desktop.CustomShortcut, run func()) {
 		s.win.Canvas().AddShortcut(sc, func(fyne.Shortcut) { run() })
@@ -43,7 +43,7 @@ func (s *Shell) registerCommands() {
 	add("go.file", "Go", "Go to File", ctrl(fyne.KeyP), s.QuickOpen)
 	add("go.line", "Go", "Go to Line…", nil, s.goToLine)
 	// The native editor's language features (D16). They act on the document in the selected
-	// tab; with the Neovim engine Neovim's own keys do the same.
+	// tab.
 	onDoc := func(f func(*nativeDoc)) func() {
 		return func() {
 			if d := s.activeDoc(); d != nil {
@@ -195,7 +195,7 @@ func (s *Shell) registerCommands() {
 	add("debug.toggleBreakpoint", "Debug", "Toggle Breakpoint", nil, s.toggleBreakpoint)
 	add("bookmarks.toggle", "Bookmarks", "Toggle Bookmark", nil, s.toggleBookmark)
 	add("bookmarks.next", "Bookmarks", "Go to Next Bookmark", nil, s.nextBookmark)
-	// Shown in the menu only: F9 is Neovim's own key, mapped in keymaps.lua, so a terminal keeps it.
+	// Shown in the menu only: the editor takes F9 itself, so a terminal keeps it.
 	s.cmdKeys["debug.toggleBreakpoint"] = &desktop.CustomShortcut{KeyName: fyne.KeyF9}
 	add("qemu.monitor", "Run", "QEMU Monitor Command…", nil, func() {
 		s.mach.showTab()
@@ -266,7 +266,7 @@ func (s *Shell) registerCommands() {
 	add("view.focusEditor", "View", "Focus Editor", nil, s.FocusEditor)
 	add("view.focusPanel", "View", "Focus Panel", nil, s.FocusPanel)
 	add("view.focusInspector", "View", "Focus Right Sidebar", nil, s.FocusInspector)
-	// Every panel has a Show command and a Move command per area (owner review F9: every panel,
+	// Every panel has a Show command and a Move command per area (every panel,
 	// layout, theme and setting is in the palette). The old IDs stay as names for the same
 	// panels: panel.qemu is the Machine panel, inspector.* the right sidebar's.
 	panelKeys := map[string]fyne.KeyName{"problems": fyne.KeyM, "git": fyne.KeyG}

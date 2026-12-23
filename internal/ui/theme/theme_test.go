@@ -8,7 +8,7 @@ import (
 	fynetheme "fyne.io/fyne/v2/theme"
 )
 
-// WCAG 2.x thresholds (Section 16.3).
+// WCAG 2.x thresholds.
 const (
 	textAA = 4.5
 	uiAA   = 3.0
@@ -25,8 +25,8 @@ func everyCombination() []Tokens {
 }
 
 func TestRegistryIsConsistent(t *testing.T) {
-	// D18 left four house themes with both accents; Phase 9 adds three contrast themes and 17
-	// community themes, each of those with its own accent (owner review F12).
+	// D18 left four house themes with both accents; D26 adds three contrast themes and 17
+	// community themes, each of those with its own accent.
 	if len(House) != 4 || len(Accents) != 9 || len(Palettes) != 24 {
 		t.Fatalf("have %d house themes, %d accents, %d themes in all", len(House), len(Accents), len(Palettes))
 	}
@@ -185,7 +185,7 @@ func TestFlatOverlays(t *testing.T) {
 	}
 }
 
-// TestFocusIsNotSelection keeps Fyne's focus wash apart from selection (Phase 1 review: a
+// TestFocusIsNotSelection keeps Fyne's focus wash apart from selection (a
 // focused row looked exactly like the open one). ΔE 8 is a clearly different colour; 3 is
 // about the smallest difference a user notices side by side.
 func TestFocusIsNotSelection(t *testing.T) {
@@ -205,7 +205,7 @@ func TestFocusIsNotSelection(t *testing.T) {
 }
 
 // TestPalettesAreDistinct keeps every pair of same-polarity themes apart at shell scale, where
-// the surfaces fill the window (Phase 1 review: Ink & Paper and the retired Ink & Glass, Smoked Kraft and
+// the surfaces fill the window (Ink & Paper and the retired Ink & Glass, Smoked Kraft and
 // Monochrome read as the same theme). The sum of CIE76 ΔE over base, raised and sunken must
 // reach 15: about three just-noticeable differences per surface.
 func TestPalettesAreDistinct(t *testing.T) {
@@ -231,7 +231,7 @@ func TestPalettesAreDistinct(t *testing.T) {
 	}
 }
 
-// TestAccents (owner review, 2026-11-30): the theme's own accent is the default, Crimson for
+// TestAccents: the theme's own accent is the default, Crimson for
 // PyxForge's themes and a community theme's own colour for it; every accent, preset or custom,
 // keeps its contrast in every theme: the accent as text on the surfaces, the text on the accent,
 // and text over the selection; the hand-made accents are unchanged on PyxForge's themes; an
@@ -264,7 +264,7 @@ func TestAccents(t *testing.T) {
 			surfaces := []color.NRGBA{p.Surface.Base, p.Surface.Raised}
 			if a.Seed.A == 0 && p.Fixed == nil {
 				// Crimson and Amber were made for text on Base (TestContrast); on Raised they are
-				// a known gap on two themes, left for the owner to decide.
+				// a known gap on two themes.
 				surfaces = surfaces[:1]
 			}
 			for _, bg := range surfaces {

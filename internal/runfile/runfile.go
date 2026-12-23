@@ -3,7 +3,7 @@
 // scripts, Lua, Ruby, Perl, PHP), through the language's own runner (go run, cargo run, Java's
 // single-file launch), or by compiling it and then running what was made (C, C++, Rust without
 // Cargo). An HTML file is opened in the browser instead. The desktop app's Run Current File
-// uses it (PXF-FEAT-003); a project's pyxforge.toml profiles are separate.
+// uses it; a project's pyxforge.toml profiles are separate.
 package runfile
 
 import (

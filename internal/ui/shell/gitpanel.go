@@ -91,7 +91,7 @@ func (s *Shell) buildGitPanel() *container.TabItem {
 	g.stopNet = kit.NewIconButton(icons.X, "Stop", g.stopNetwork)
 	g.stopNet.Hide()
 	// The upstream text gives way first; in a panel narrower than the rest, the bar scrolls
-	// sideways rather than cutting buttons off (PXF-DEF-006).
+	// sideways rather than cutting buttons off.
 	g.barRow = container.NewBorder(nil, nil, g.branchBtn,
 		container.NewHBox(g.fetchBtn, g.pullBtn, g.pushBtn, g.stopNet, stageAll, unstageAll, stash, refresh), g.branch)
 	bar := kit.Row(theme.TabBarHeight, container.NewHScroll(g.barRow))

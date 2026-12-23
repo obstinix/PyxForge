@@ -15,8 +15,8 @@ import (
 	"github.com/obstinix/PyxForge/internal/ui/theme"
 )
 
-// sessionRail is the terminal panel's list of sessions, on its right (identity prompt
-// Phase 4a): a + button with a chevron for the kind of session, then one row per session with
+// sessionRail is the terminal panel's list of sessions, on its right: a + button with a chevron
+// for the kind of session, then one row per session with
 // its kind's icon, its name, a status dot and, once it ended, its exit code and duration. A
 // row's right-click menu renames, restarts, splits, closes and closes every exited session. In
 // a panel narrower than 700 px it is 40 px of icons.
@@ -153,7 +153,7 @@ func (row *railRow) shown() (bool, bool) {
 }
 
 // sessionShape is how a session's state is drawn, in shape as well as colour, so no accent can
-// make two states look alike (owner review: the Crimson gap): a filled dot while it runs, a
+// make two states look alike: a filled dot while it runs, a
 // check for exit 0, a cross for another status, a hollow ring for a console no longer attached.
 type sessionShape int
 
@@ -214,7 +214,7 @@ func (rr *railRowRenderer) Refresh() {
 	t := theme.Current()
 	row := rr.row
 	shown, active := row.shown()
-	// A pill (owner review F13): the active session's in the accent's tint, another on view
+	// A pill: the active session's in the accent's tint, another on view
 	// outlined, the rest a faint wash that deepens under the pointer.
 	rr.bg.FillColor, rr.bg.StrokeColor, rr.bg.StrokeWidth = t.State.Hover, color.Transparent, 0
 	switch {

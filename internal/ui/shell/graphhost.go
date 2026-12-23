@@ -21,7 +21,7 @@ import (
 	"github.com/obstinix/PyxForge/internal/ui/theme"
 )
 
-// graphHost is the project graph in the shell (D23, identity prompt Phase 5): the Graph view,
+// graphHost is the project graph in the shell (D23): the Graph view,
 // an editor tab, and the Local Graph, a tab of the inspector that shows the current file's
 // neighbourhood. One graph serves both; the explorer's watcher keeps it current.
 type graphHost struct {
@@ -70,7 +70,7 @@ func (h *graphHost) withGraph(f func()) {
 	}
 	h.building = true
 	root := h.s.root
-	symbols := h.s.graphSettings().Symbols // symbol nodes only while the Graph shows them (Phase 12)
+	symbols := h.s.graphSettings().Symbols // symbol nodes only while the Graph shows them
 	var include []string
 	if cfg, err := config.Load(root); err == nil {
 		include = graph.IncludeDirs(cfg)

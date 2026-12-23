@@ -9,7 +9,7 @@ import (
 	"time"
 )
 
-// Remotes and the network (PXF-DEF-030). Fetch, pull and push run git like the rest of the
+// Remotes and the network. Fetch, pull and push run git like the rest of the
 // package, with the same rule (decision D14): what the repository's own configuration names
 // as a program to run is refused, here the programs Git runs to reach a remote. Nothing ever
 // waits for a typed answer: Git does not prompt for a user name or password (a credential

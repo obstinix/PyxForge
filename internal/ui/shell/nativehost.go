@@ -17,11 +17,10 @@ import (
 	"github.com/obstinix/PyxForge/internal/ui/notifications"
 )
 
-// The native editor (decision D16): each tab holds one codeedit.Editor over its own document,
-// and a language server per language and project root is started the first time a file of
-// that language opens. It replaced the embedded Neovim (removed in D16 step 5); the shell's
-// entry points (open, save, find, go to line, Problems, breakpoints, Run Current File, quit)
-// reach it through activeDoc.
+// The native editor (decision D16): each tab holds one codeedit.Editor over its own document, and
+// a language server per language and project root is started the first time a file of that
+// language opens. The shell's entry points (open, save, find, go to line, Problems, breakpoints,
+// Run Current File, quit) reach it through activeDoc.
 
 // nativeDoc is one open document.
 type nativeDoc struct {
@@ -114,7 +113,7 @@ func (h *nativeHost) open(path string, focus bool) *nativeDoc {
 		return nil
 	}
 	if int64(buf.Size()) > readOnlyBytes {
-		buf.ReadOnly = true // owner review F4: a file this large is for reading
+		buf.ReadOnly = true // a file this large is for reading
 		s.Notify(notifications.Info, "Large file opened read-only",
 			fmt.Sprintf("Files over %s open read-only, without colours or a language server.", humanSize(readOnlyBytes)))
 	}
@@ -213,7 +212,7 @@ func (h *nativeHost) edited(d *nativeDoc) {
 	}
 }
 
-// title marks unsaved documents with a dot, as the Neovim tabs do.
+// title marks unsaved documents with a dot.
 func (h *nativeHost) title(d *nativeDoc) {
 	t := d.name()
 	switch {

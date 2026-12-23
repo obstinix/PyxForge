@@ -30,7 +30,7 @@ func newTestShell(t *testing.T) (*Shell, string) {
 
 // noToastExpiry keeps toasts up for the whole test. A toast expires from a timer goroutine
 // through fyne.Do, which Fyne's test driver runs right there, on that goroutine, against
-// widgets the test goroutine is using: a data race that crashed long tests (PXF-DEF-026).
+// widgets the test goroutine is using: a data race that crashed long tests.
 // The app's driver runs fyne.Do on the UI thread, so it is safe there.
 func noToastExpiry(s *Shell) {
 	s.notes.Dispatch = func(func()) {}
@@ -61,10 +61,10 @@ func TestCommandsAreReachable(t *testing.T) {
 	s.Palette().Hide()
 }
 
-// TestKeyboardPolicy enforces K2 (KEYMAP.md): PyxForge binds Ctrl+Shift chords, the
-// conventional editor keys and Ctrl(+Shift)+Tab, each once and never with Alt (AltGr arrives as
-// Ctrl+Alt); the editor hands those keys to PyxForge, or with Neovim keys chosen leaves the
-// plain-Ctrl ones to Neovim; the terminal leaves every plain-Ctrl key to the shell program.
+// TestKeyboardPolicy enforces K2 (KEYMAP.md): PyxForge binds Ctrl+Shift chords, the conventional
+// editor keys and Ctrl(+Shift)+Tab, each once and never with Alt (AltGr arrives as Ctrl+Alt); the
+// editor hands those keys to PyxForge; the terminal leaves every plain-Ctrl key to the shell
+// program.
 func TestKeyboardPolicy(t *testing.T) {
 	s, _ := newTestShell(t)
 	conventional := map[fyne.KeyName]bool{fyne.KeyN: true, fyne.KeyO: true, fyne.KeyS: true, fyne.KeyW: true,
@@ -265,7 +265,7 @@ func TestAccentFollowsTheActiveRegion(t *testing.T) {
 		t.Error("Focus Explorer did not move focus and its ring to the explorer")
 	}
 	// Space previews a file and keeps the user in the tree; a click or Enter opens it for
-	// editing and moves them to the editor (PXF-DEF-005).
+	// editing and moves them to the editor.
 	s.explorer.OnPreview(filepath.Join(root, "boot.asm"))
 	if s.active != regionExplorer || len(s.editors.Items) != 1 {
 		t.Error("previewing a file from the tree moved the user out of the tree")

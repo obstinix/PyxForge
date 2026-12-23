@@ -11,7 +11,7 @@ import (
 const SystemID = "system"
 
 // House are PyxForge's own themes; Palettes lists every selectable theme in menu order: the
-// house themes, the contrast themes, then the community themes by family (owner review F12).
+// house themes, the contrast themes, then the community themes by family.
 var (
 	House    = []Palette{SmokedKraft, InkPaper, VerdigrisForge, Monochrome}
 	Palettes = append(append([]Palette{}, House...),
@@ -23,7 +23,7 @@ var (
 		GruvboxMaterial, Everforest, Nord, Oxocarbon, Carbonfox)
 )
 
-// Accents lists the accents in menu order (owner review, 2026-11-30): the theme's own, the two
+// Accents lists the accents in menu order: the theme's own, the two
 // hand-made ones, and presets from one colour each, neutral, warm, cool and from nature. A preset
 // is fitted to the theme it is used with (accentFrom), so it keeps its contrast in every theme.
 var Accents = []Accent{ThemeAccent, Crimson, Amber,

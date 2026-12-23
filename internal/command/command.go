@@ -102,7 +102,7 @@ func (r *Registry) Search(query string) []Command {
 
 // groupPenalty ranks a match that needs an item's group (a command's category, a file's folder)
 // below matches in titles alone, so "theme" finds "Change Theme" before the entries of the
-// Theme group (Phase 1 review: Enter applied "Theme: System" by surprise).
+// Theme group (Enter applied "Theme: System" by surprise).
 const groupPenalty = 10
 
 // Score ranks an item for query by its title, or by its group and title together at a

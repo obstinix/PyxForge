@@ -90,7 +90,7 @@ func (s *Shell) buildMachine() (*container.TabItem, *container.TabItem) {
 	s.mach = m
 	m.qemuOut = newOutputView(s, 5000)
 	m.gdbOut = newOutputView(s, 5000)
-	// The serial port and GDB's console are Terminal sessions too (identity prompt Phase 4a).
+	// The serial port and GDB's console are Terminal sessions too.
 	m.qemuOut.tee = func(lines ...string) { m.consoleLines(kindSerial, lines) }
 	m.qemuOut.teeText = func(text string) { m.consoleText(kindSerial, text) }
 	m.gdbOut.tee = func(lines ...string) { m.consoleLines(kindGDB, lines) }

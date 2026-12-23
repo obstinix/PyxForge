@@ -10,7 +10,7 @@ import (
 	"github.com/obstinix/PyxForge/internal/ui/kit"
 )
 
-// TestHotkeyRebinding (Phase 13): Settings > Hotkeys gives a command the chord pressed in its
+// TestHotkeyRebinding: Settings > Hotkeys gives a command the chord pressed in its
 // field; the key runs it, the palette and menus show it, and it is kept across a restart. A key
 // another command has moves only after a question. Reset and Reset All give the defaults back.
 // Keys outside the keyboard policy are refused; the editor's own breakpoint key is not offered.

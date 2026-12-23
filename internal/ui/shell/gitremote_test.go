@@ -361,7 +361,7 @@ func TestWithoutHints(t *testing.T) {
 
 // TestGitBarFitsANarrowPanel: with a long branch and upstream, the Git tab's bar still fits a
 // panel at the editor's narrowest: the upstream text is cut short and the bar scrolls, so no
-// button is cut off (PXF-DEF-006).
+// button is cut off.
 func TestGitBarFitsANarrowPanel(t *testing.T) {
 	a := test.NewTempApp(t)
 	s := NewWithOptions(a, t.TempDir(), Options{})

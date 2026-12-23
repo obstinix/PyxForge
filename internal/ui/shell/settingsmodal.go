@@ -343,7 +343,7 @@ func (m *settingsModal) appearancePage() *settingsPage {
 	s := m.s
 	p := &settingsPage{id: "appearance", title: "Appearance", icon: icons.Palette}
 	// The cards, grouped: PyxForge's own (System first), the contrast themes, the community
-	// themes (owner review F12). A card previews its theme while it has focus.
+	// themes. A card previews its theme while it has focus.
 	s.themeCards = []*themeCard{newThemeCard(s, theme.SystemID, "System", "follows the OS")}
 	order, groups := themeFamilies()
 	familyCards := map[string][]fyne.CanvasObject{"PyxForge": {s.themeCards[0]}}
@@ -452,7 +452,7 @@ func (m *settingsModal) terminalPage() *settingsPage {
 	return p
 }
 
-// hotkeysPage lists every command and its keys, and changes them (Phase 13, keybind.go).
+// hotkeysPage lists every command and its keys, and changes them (keybind.go).
 func (m *settingsModal) hotkeysPage() *settingsPage {
 	s := m.s
 	p := &settingsPage{id: "hotkeys", title: "Hotkeys", icon: icons.Command}
@@ -612,8 +612,8 @@ func (r *scrimRenderer) MinSize() fyne.Size           { return fyne.NewSize(0, 0
 func (r *scrimRenderer) Objects() []fyne.CanvasObject { return []fyne.CanvasObject{r.r} }
 func (r *scrimRenderer) Destroy()                     {}
 
-// settingsIndex lists every Settings page and row, for the command palette (owner review F9:
-// every setting is reachable from it). It builds a Settings view to read them and lets it go.
+// settingsIndex lists every Settings page and row, for the command palette: every setting is
+// reachable from it. It builds a Settings view to read them and lets it go.
 func (s *Shell) settingsIndex() (pages [][2]string, rows [][3]string) {
 	hooks := s.settingsHooks
 	s.indexing = true

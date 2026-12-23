@@ -70,7 +70,7 @@ type Editor struct {
 	// LineHeight is the line height as a multiple of the text size; 0 means 1.5.
 	LineHeight float32
 	textOff    float32 // the text's offset from the top of its line
-	// Large is large-file mode (owner review F4): no colouring, and the host attaches no
+	// Large is large-file mode: no colouring, and the host attaches no
 	// language server. New sets it for a file over LargeFileBytes.
 	Large bool
 	// LongLine is how many characters of a line are drawn before the rest is cut off with a

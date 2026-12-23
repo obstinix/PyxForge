@@ -7,7 +7,7 @@ import (
 	"strings"
 )
 
-// Accent preferences (owner review, 2026-11-30).
+// Accent preferences.
 const (
 	prefAccentCustom = "appearance.accentCustom" // the custom accent's colour, as #rrggbb
 	prefAccentChosen = "appearance.accentChosen" // the accent was chosen, not the old default

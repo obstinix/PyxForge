@@ -53,7 +53,7 @@ func TestLongBodiesWrap(t *testing.T) {
 	}
 }
 
-// TestRepeatsGroupAndHistory (owner review, 2026-11-30): a toast is the flat floating material,
+// TestRepeatsGroupAndHistory: a toast is the flat floating material,
 // with no inner plate; the same level and title again while it shows counts on it instead of
 // stacking another; different titles stack; every notification is in the history, newest first,
 // with its count; Record keeps one without a toast; reading clears the unread count.

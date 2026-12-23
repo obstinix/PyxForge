@@ -14,7 +14,7 @@ import (
 	"github.com/obstinix/PyxForge/internal/ui/termview"
 )
 
-// TestPromptPreset (owner review F13): Install Prompt Preset asks first; Cancel writes nothing;
+// TestPromptPreset: Install Prompt Preset asks first; Cancel writes nothing;
 // Install writes the shipped preset to Starship's configuration file and nothing else.
 func TestPromptPreset(t *testing.T) {
 	s, _ := newTestShell(t)
@@ -43,7 +43,7 @@ func TestPromptPreset(t *testing.T) {
 	}
 }
 
-// TestTerminalLook (owner review F13): the cursor's shape and blink and bold-as-bright come from
+// TestTerminalLook: the cursor's shape and blink and bold-as-bright come from
 // Settings > Terminal and apply to the open view at once; Ctrl+` shows and hides the terminal.
 func TestTerminalLook(t *testing.T) {
 	s, _, q := newEditorShell(t)

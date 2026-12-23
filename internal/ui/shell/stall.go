@@ -8,7 +8,7 @@ import (
 )
 
 // StallLimit is the longest the window may go without answering before the watchdog says so
-// (owner review gate 7: no stall over 200 ms).
+// (no stall over 200 ms).
 const StallLimit = 200 * time.Millisecond
 
 // WatchStalls asks the UI thread to answer every 100 ms and logs each time it took longer than

@@ -170,7 +170,7 @@ type Shell struct {
 	crumb         *kit.Text   // the header's breadcrumb (headerrow.go)
 	pill          *kit.Button // the machine's state
 
-	// Phase 8's panels (workbenchpanels.go).
+	// The panels of workbenchpanels.go.
 	search         *searchPanel
 	outline        *rowList
 	outlineItems   []outlineItem
@@ -481,7 +481,7 @@ func (s *Shell) build() *fyne.Container {
 	s.registerPanel(&panel{id: "explorer", group: "Workspace", icon: icons.FolderTree, home: areaLeft,
 		item: container.NewTabItem("Explorer", s.explorerFrame), actions: []fyne.CanvasObject{reload}}, false)
 	inspector := s.areas[areaRight].box.(*sidePanel)
-	// Every panel area starts collapsed (owner, Beta): the editor has the window until a panel
+	// Every panel area starts collapsed: the editor has the window until a panel
 	// is asked for. A workspace's saved layout, when there is one, is restored over this.
 	s.bench = &workbench{inspector: inspector,
 		empty: func(a areaID) bool { return len(s.areas[a].panels) == 0 }}
@@ -556,7 +556,7 @@ func (s *Shell) buildDock() fyne.CanvasObject {
 	s.logList.ExtendBaseWidget(s.logList)
 	s.logFrame = kit.NewFocusFrame(s.logList)
 	s.logTab = container.NewTabItem("Log", s.logFrame)
-	qemuTab, _ := s.buildMachine() // GDB's console is a terminal session (Phase 4); no tab of its own
+	qemuTab, _ := s.buildMachine() // GDB's console is a terminal session; no tab of its own
 	qemuTab.Text = "Machine"
 	snaps := s.buildSnapshots()
 	bottom := func(id string, icon icons.Name, group string, it *container.TabItem, onShow func(), parked bool) {
@@ -582,7 +582,7 @@ func (s *Shell) buildDock() fyne.CanvasObject {
 	return s.areas[areaBottom].box
 }
 
-// buildInspector registers the panels that were the Inspector's tabs (owner review F8): each
+// buildInspector registers the panels that were the Inspector's tabs: each
 // machine view its own panel, stacked in the right sidebar, with the Local Graph and Backlinks.
 func (s *Shell) buildInspector() {
 	views := s.buildMachineViews()
@@ -597,10 +597,10 @@ func (s *Shell) buildInspector() {
 		}
 	}
 	right("registers", "Registers", icons.CPU, "Debug", views[0], nil, true)
-	// The flags are decoded in Registers (owner review F8); views[1] keeps the bits for tests.
+	// The flags are decoded in Registers; views[1] keeps the bits for tests.
 	s.panels["registers"].actions = []fyne.CanvasObject{headerButton(icons.Hash, "Show or Hide Model-Specific Registers", s.mviews.toggleMSR)}
 	// Memory starts in the bottom dock: sixteen bytes a row and their text need about 620 px,
-	// twice the right sidebar's width (owner review F8: the Inspector was cramped).
+	// twice the right sidebar's width (the Inspector was cramped).
 	views[5].Text = "Memory"
 	s.memoryTab = views[5] // registered with the dock's panels, after Snapshots
 	right("hex", "Image Bytes", icons.Binary, "Debug", views[2], image, true)

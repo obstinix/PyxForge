@@ -1,5 +1,5 @@
 // Command forbidcheck fails when web technology appears in PyxForge outside the allowlisted
-// paths (refactor-v2.md Section 2.1 and Section 16.4). Run it from the repository root:
+// paths (CONTRIBUTING.md). Run it from the repository root:
 //
 //	go run ./tools/forbidcheck
 //

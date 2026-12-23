@@ -12,7 +12,7 @@ import (
 )
 
 // TestEveryChildHidesItsConsole: each function in the app that starts a program with os/exec
-// also calls NoWindow, so the windowed Windows build opens no console windows (PXF-DEF-028).
+// also calls NoWindow, so the windowed Windows build opens no console windows.
 // Files that do not build on Windows are skipped; tools/ holds developer programs run from a
 // terminal.
 func TestEveryChildHidesItsConsole(t *testing.T) {

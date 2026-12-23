@@ -84,7 +84,7 @@ const (
 	MouseMotion MouseMode = 1003 // and every move
 )
 
-// DefaultHistory is the scrollback kept, in lines: Neovim's terminal default.
+// DefaultHistory is the scrollback kept, in lines.
 const DefaultHistory = 10000
 
 type charset uint8
@@ -349,7 +349,7 @@ func (s *Screen) scrollUp(n int) {
 			s.history = append(s.history, compact(s.lines[i]))
 		}
 		// Trimmed in chunks, not every line: dropping the oldest line copied the whole history,
-		// which made yes | head -n 2000000 take a minute and a half (owner review F13).
+		// which made yes | head -n 2000000 take a minute and a half.
 		if len(s.history) > s.maxHistory+s.maxHistory/8 {
 			s.trimHistory()
 		}

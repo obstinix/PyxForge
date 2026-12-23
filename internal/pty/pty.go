@@ -45,7 +45,7 @@ func (s stdio) Stdout() io.ReadCloser { return s.stdout }
 var ErrClosed = errors.New("the terminal is closed")
 
 // DefaultShell is the user's shell: %COMSPEC% (cmd.exe) on Windows, $SHELL elsewhere, else
-// /bin/sh. It is what Neovim's 'shell' defaulted to, so the Terminal panel keeps its shell.
+// /bin/sh.
 func DefaultShell() []string {
 	if runtime.GOOS == "windows" {
 		if c := os.Getenv("COMSPEC"); c != "" {

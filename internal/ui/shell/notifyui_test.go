@@ -9,7 +9,7 @@ import (
 	"github.com/obstinix/PyxForge/internal/ui/notifications"
 )
 
-// TestNotificationRouting (owner review, 2026-11-30): routine information and success show in
+// TestNotificationRouting: routine information and success show in
 // the status bar, not as toasts; a warning or an error is a toast; every one counts on the bell
 // until the history is opened; a file that is gone is reported in words, not as a system error.
 func TestNotificationRouting(t *testing.T) {

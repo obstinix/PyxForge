@@ -15,7 +15,7 @@ import (
 
 // themeCard previews one palette with the current accent, drawn from its real tokens. The
 // current theme carries a check badge; keyboard focus draws the focus ring. The two never look
-// alike (Phase 1 review: an accent stroke for "selected" read as a focus ring).
+// alike (an accent stroke for "selected" read as a focus ring).
 type themeCard struct {
 	widget.BaseWidget
 	s                *Shell
@@ -52,7 +52,7 @@ func (c *themeCard) MouseIn(*desktop.MouseEvent)    { c.hovered = true; c.Refres
 func (c *themeCard) MouseMoved(*desktop.MouseEvent) {}
 func (c *themeCard) MouseOut()                      { c.hovered = false; c.Refresh() }
 
-// FocusGained previews the card's theme on the whole window (owner review F12: live preview on
+// FocusGained previews the card's theme on the whole window (live preview on
 // focus); Enter or a click keeps it, and leaving the cards without choosing goes back.
 func (c *themeCard) FocusGained() {
 	c.focused = true

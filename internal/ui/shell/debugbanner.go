@@ -10,7 +10,7 @@ import (
 	"github.com/obstinix/PyxForge/internal/ui/theme"
 )
 
-// The right sidebar's debug banner (owner review, 2026-11-30): with no debug session, one row at
+// The right sidebar's debug banner: with no debug session, one row at
 // the top of the sidebar says so and holds the one Debug in QEMU action, shown only while a
 // debug panel (Registers, Call Stack, Disassembly, Image Bytes, the Boot-sector Map) is open
 // there. Each of those panels says only what it would show ("No registers"); none repeats the

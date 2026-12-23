@@ -19,7 +19,7 @@ import (
 	"github.com/obstinix/PyxForge/internal/ui/theme"
 )
 
-// The start screen's state (owner review F1, F6).
+// The start screen's state.
 const (
 	prefPinnedFolders = "recent.pinned"
 	// prefReopenLast opens the last workspace at start instead of the Welcome page
@@ -29,7 +29,7 @@ const (
 
 // broadFolder says why dir is too broad to open without asking: a drive's root, the file
 // system's root, or the home folder. Listing and watching any of them means every file the
-// user has, which is how a start could freeze (owner review F1).
+// user has, which is how a start could freeze.
 func broadFolder(dir string) (string, bool) {
 	if dir == "" {
 		return "", false

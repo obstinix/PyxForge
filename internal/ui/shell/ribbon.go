@@ -11,7 +11,7 @@ import (
 	"github.com/obstinix/PyxForge/internal/ui/theme"
 )
 
-// The ribbon (owner review F7): the far-left column, drawn by the Settings window's own
+// The ribbon: the far-left column, drawn by the Settings window's own
 // navigation list, so it has the same rows, type, hover and selected state. Each entry opens a
 // working panel, or runs what it names (the Graph, today's dev log, Settings); an entry whose
 // panel is not registered is left out, never shown dead. It shows icons with their names as

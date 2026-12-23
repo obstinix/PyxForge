@@ -7,7 +7,7 @@ import (
 	"github.com/obstinix/PyxForge/internal/workspace"
 )
 
-// Breakpoints set in the editor (PXF-FEAT-004) are kept by the native host, moving with their
+// Breakpoints set in the editor are kept by the native host, moving with their
 // lines as the text changes; F9 there, a click on a line number, or Toggle Breakpoint here,
 // sets or clears one. The shell keeps the list, saves it with the workspace and gives it back
 // when the workspace opens again. Debug Current File and Debug in QEMU read the list as it is

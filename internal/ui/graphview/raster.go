@@ -6,7 +6,7 @@ import (
 	"math"
 )
 
-// The graph's own rasteriser (owner review F5). rasterx composites and clears a rasterizer the
+// The graph's own rasteriser. rasterx composites and clears a rasterizer the
 // size of the whole image on every Draw, so filling 3,000 nodes one by one at 2880×1800 took
 // minutes a frame. These primitives touch only the pixels a shape covers: a disc costs its
 // area, a link its length times its width. All are anti-aliased by coverage and blended over

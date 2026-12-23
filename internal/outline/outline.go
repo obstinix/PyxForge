@@ -1,7 +1,7 @@
 // Package outline finds the definitions in a source file without a language server: functions,
 // types, classes, assembly labels and Markdown headings, by a pattern per language. The Outline
 // panel shows them when no server answers, and the project graph's symbol nodes are made from
-// them (Phase 12). Best effort and static: nothing is run.
+// them. Best effort and static: nothing is run.
 package outline
 
 import (

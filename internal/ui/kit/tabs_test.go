@@ -81,7 +81,7 @@ func TestTabsClose(t *testing.T) {
 		t.Fatalf("tapping the close mark: items %d, closed %v", len(tabs.Items), closed)
 	}
 
-	// Middle click closes; CloseIntercept replaces the removal (the editor asks Neovim first).
+	// Middle click closes; CloseIntercept replaces the removal (the editor asks about unsaved changes first).
 	var intercepted *container.TabItem
 	tabs.CloseIntercept = func(it *container.TabItem) { intercepted = it }
 	tabs.button(is[1]).MouseDown(&desktop.MouseEvent{Button: desktop.MouseButtonTertiary})

@@ -7,7 +7,7 @@ import (
 	"testing"
 )
 
-// TestOfflineJobRunsTheWholeSuite checks that CI keeps its offline job (Phase 16): the whole
+// TestOfflineJobRunsTheWholeSuite checks that CI keeps its offline job: the whole
 // suite, `go test ./...`, run through offline-test.sh, which cuts the network and proves the cut
 // before running anything. A job that ran part of the suite, or ran it with the network up,
 // would let a test that needs the internet pass.

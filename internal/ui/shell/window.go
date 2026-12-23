@@ -25,7 +25,7 @@ func fitSize(size fyne.Size, workW, workH int, scale float32) fyne.Size {
 }
 
 // fitWindow sizes the window to size, kept inside the screen's usable area (the taskbar
-// excluded), and centres it on its screen (PXF-DEF-008): Windows otherwise places each new
+// excluded), and centres it on its screen: Windows otherwise places each new
 // window 38 px lower and further right than the last, until the status bar is under the
 // taskbar.
 func (s *Shell) fitWindow(size fyne.Size) {

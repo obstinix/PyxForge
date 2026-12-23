@@ -13,7 +13,7 @@ import (
 	"github.com/obstinix/PyxForge/internal/pty"
 )
 
-// TestTerminalFlood (owner review F13, Gate 10): cat of a 50 MB file and yes | head -n 2000000
+// TestTerminalFlood: cat of a 50 MB file and yes | head -n 2000000
 // in the terminal never hold the UI thread over 200 ms, and the screen is redrawn at most about
 // once a frame however fast the output comes. It runs the commands in bash (Git Bash on
 // Windows), timing every piece of work the session posts to the UI thread.

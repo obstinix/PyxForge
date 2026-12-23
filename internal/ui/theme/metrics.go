@@ -1,9 +1,9 @@
 package theme
 
-// Metrics shared by every theme, in device-independent pixels. Sources are in
-// DESIGN_SYSTEM.md; Section n refers to refactor-v2.md.
+// Metrics shared by every theme, in device-independent pixels. Their reasons are in
+// DESIGN_SYSTEM.md.
 
-// Spacing on a 4 px grid (Section 11.4).
+// Spacing on a 4 px grid.
 const (
 	Space1 float32 = 4
 	Space2 float32 = 8
@@ -14,7 +14,7 @@ const (
 
 // Layout sizes.
 const (
-	RailWidth        float32 = 48  // Section 11.6, VF:181
+	RailWidth        float32 = 48
 	ExplorerWidth    float32 = 256 // rendered width of every concept's sidebar
 	InspectorWidth   float32 = 296 // Verdigris inspector at 1440 px, rounded to the grid
 	DockHeight       float32 = 220
@@ -23,20 +23,20 @@ const (
 	RowHeight        float32 = 24 // SK:251 tree rows
 	PaletteRowHeight float32 = 36 // SK:240
 	PaletteWidth     float32 = 640
-	IconSize         float32 = 16 // Section 11.4
-	IconSizeLarge    float32 = 20 // Section 11.4: rail icons
-	FocusRingWidth   float32 = 2  // Section 11.2: one width everywhere
-	SplitDragWidth   float32 = 6  // Section 11.4: 6–8 px drag zone around a 1 px rule
+	IconSize         float32 = 16
+	IconSizeLarge    float32 = 20 // rail icons
+	FocusRingWidth   float32 = 2  // one width everywhere
+	SplitDragWidth   float32 = 6  // 6–8 px drag zone around a 1 px rule
 )
 
-// Corner radii (Section 11.4).
+// Corner radii.
 const (
 	RadiusControl float32 = 4
 	RadiusPanel   float32 = 6
 	RadiusOverlay float32 = 8
 )
 
-// Type scale (Phase 9, owner review F9 and F11): 11 / 12 / 13 / 15 / 20 / 28, in weights 400,
+// Type scale: 11 / 12 / 13 / 15 / 20 / 28, in weights 400,
 // 500 and 600 only. Inter sets the interface, Geist SemiBold the display titles, JetBrains Mono
 // the code.
 //
@@ -64,5 +64,5 @@ const (
 // EditorLineHeight is the editor's default line height, a multiple of its text size.
 const EditorLineHeight = 1.5
 
-// Motion: color and focus transitions only, never longer than this (Section 11.8).
+// Motion: color and focus transitions only, never longer than this.
 const TransitionMillis = 120

@@ -8,7 +8,7 @@ import (
 	"github.com/obstinix/PyxForge/internal/outline"
 )
 
-// Symbol nodes (Phase 12, Options.Symbols): each code file's definitions (functions, types,
+// Symbol nodes (Options.Symbols): each code file's definitions (functions, types,
 // labels, as internal/outline finds them) become nodes under their file, joined to it by a
 // "defines" edge; a file that calls a function or jumps to a label defined in another file is
 // joined to that symbol by a "calls" edge. A name defined in more than one file links nowhere:

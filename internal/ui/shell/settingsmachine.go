@@ -21,7 +21,7 @@ import (
 	"github.com/obstinix/PyxForge/internal/ui/theme"
 )
 
-// Settings › Machine and Settings › Source Control (Phase 14, D34). Machine: what this project's
+// Settings › Machine and Settings › Source Control (D34). Machine: what this project's
 // pyxforge.toml boots, with Set Up Machine… to change it, and two settings every project shares
 // that a project does not set itself: QEMU's accelerator and whether it opens a window. Source
 // Control: the user's own Git identity and first branch name, read from and written to Git's

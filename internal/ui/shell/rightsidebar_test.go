@@ -11,7 +11,7 @@ import (
 	"github.com/obstinix/PyxForge/internal/ui/kit"
 )
 
-// TestRightSidebarSections (owner review, 2026-11-30): with every panel open in the right
+// TestRightSidebarSections: with every panel open in the right
 // sidebar and no debug session, the sidebar holds one Debug in QEMU (its banner), not one per
 // debug panel; sections follow each other without overlapping, an empty one as tall as its words;
 // and the column scrolls rather than squeezing them. With the debug panels closed the banner goes.
@@ -63,7 +63,7 @@ func TestRightSidebarSections(t *testing.T) {
 	}
 }
 
-// TestDockControls (owner review, 2026-11-30): the bottom dock's tab row ends in Maximize and
+// TestDockControls: the bottom dock's tab row ends in Maximize and
 // Close; maximized it takes the editor's height and the editor hides; Restore gives the editor
 // back; Close hides the dock, and it opens again at its own height.
 func TestDockControls(t *testing.T) {

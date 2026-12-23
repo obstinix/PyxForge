@@ -17,7 +17,7 @@ import (
 	"github.com/obstinix/PyxForge/internal/ui/notifications"
 )
 
-// Run Current File (PXF-FEAT-003) runs the file in the editor on its own, as its language runs
+// Run Current File runs the file in the editor on its own, as its language runs
 // a program (internal/runfile), whether or not the project has a pyxforge.toml. A file to
 // compile is compiled in the Build panel first, so its errors reach Problems and the editor;
 // the program then runs in a Terminal session of its own, where it can read what is typed and

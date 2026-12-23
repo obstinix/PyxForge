@@ -14,7 +14,7 @@ import (
 	"github.com/obstinix/PyxForge/internal/workspace"
 )
 
-// Dragging in the Explorer (owner review, Phase 7.2): a row dragged onto a folder moves there,
+// Dragging in the Explorer: a row dragged onto a folder moves there,
 // onto the editor opens, onto the terminal types its path. A label under the pointer says which
 // before the button is let go, and Ctrl+Z in the Explorer takes the last move back.
 

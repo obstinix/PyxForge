@@ -18,7 +18,7 @@ import (
 	"github.com/obstinix/PyxForge/internal/workspace"
 )
 
-// The workbench's panels (owner review Phase 8, F7, F8). Every panel is registered once, with
+// The workbench's panels. Every panel is registered once, with
 // a title, an icon, a ribbon group and the area it starts in, and can sit in any of three
 // areas:
 //
@@ -83,7 +83,7 @@ type area struct {
 	heads   map[*panel]*sectionHead // the right sidebar's section headers, as last built
 }
 
-// sideCard is a sidebar's surface (owner review, after Phase 13): a card inset from the window's
+// sideCard is a sidebar's surface: a card inset from the window's
 // edges on the floating material, as the graph's controls are: frosted glass when glass is on,
 // the flat overlay with its rim when not. The outer margin is the wider; the sash is beside the
 // inner one. collapse is the card's own Hide button, in its header.
@@ -97,7 +97,7 @@ func sideCard(content fyne.CanvasObject, leading bool) fyne.CanvasObject {
 	return container.New(layout.NewCustomPaddedLayout(theme.Space2, theme.Space2, l, r), g)
 }
 
-// panelHeaderHeight is a panel header's height (owner review F9: one 28 px row).
+// panelHeaderHeight is a panel header's height (one 28 px row).
 const panelHeaderHeight float32 = 28
 
 // panelTitle is a panel header's title: the interface face, semibold, 13 px.

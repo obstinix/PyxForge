@@ -3,9 +3,7 @@
 // A file is binary when its first 8000 bytes hold a NUL byte and it does not start with a
 // Unicode byte-order mark: UTF-16 and UTF-32 text is full of NUL bytes, while text in any
 // single- or multi-byte encoding without a BOM (UTF-8, Latin-1, Windows-1252, Shift-JIS) has
-// none. It is Git's rule, and PyxForge's Neovim configuration (nvim/lua/pyxforge/files.lua)
-// applies the same one, so a binary file opened any other way is still read byte for byte and
-// read-only.
+// none. It is Git's rule.
 package textfile
 
 import (

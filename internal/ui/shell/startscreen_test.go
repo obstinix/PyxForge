@@ -26,7 +26,7 @@ func TestBroadFolder(t *testing.T) {
 }
 
 // TestBroadFolderAsksAndEnterCancels: opening the home folder asks first, and Enter, the
-// default, cancels (owner review F1).
+// default, cancels.
 func TestBroadFolderAsksAndEnterCancels(t *testing.T) {
 	s, _, q := newEditorShell(t)
 	home, err := os.UserHomeDir()

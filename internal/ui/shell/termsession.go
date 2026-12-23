@@ -123,7 +123,7 @@ func sessionState(ts *termSession) string {
 
 // exitStrip is the line above an ended session's output: how it ended, and Restart. The note
 // wraps between the icon and the button, so a long status never pushes Restart out of a narrow
-// panel (PXF-DEF-006).
+// panel.
 func exitStrip(text string, failed bool, restart func()) fyne.CanvasObject {
 	role := kit.Secondary
 	if failed {

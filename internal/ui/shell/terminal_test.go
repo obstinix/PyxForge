@@ -93,7 +93,7 @@ func TestTerminalSessions(t *testing.T) {
 	}
 
 	// A shell exits: the session reports its status, and what it showed stays on screen under
-	// a line saying how it ended (PXF-DEF-015); Restart gives it a new shell.
+	// a line saying how it ended; Restart gives it a new shell.
 	typeLine("exit 3")
 	q.pumpUntil(t, "the exit report", func() bool { return first.done })
 	if first.status != 3 || len(tm.pane().box.Objects) != 2 || !strings.HasPrefix(sessionState(first), "exit 3") {
@@ -139,7 +139,7 @@ func TestTerminalSessions(t *testing.T) {
 }
 
 // TestExitStripFitsANarrowPanel: the longest exit status wraps, and Restart stays whole and
-// inside a panel at the editor's narrowest (PXF-DEF-006).
+// inside a panel at the editor's narrowest.
 func TestExitStripFitsANarrowPanel(t *testing.T) {
 	test.NewTempApp(t)
 	strip := exitStrip(exitDescription("The shell", int(int32(-1073741510)))+".", true, func() {})
@@ -160,7 +160,7 @@ func TestExitStripFitsANarrowPanel(t *testing.T) {
 }
 
 // TestEditorEmptyStateFitsANarrowEditor: the editor's empty state stays inside an editor at its
-// narrowest; the note wraps instead of running past both edges (PXF-DEF-006).
+// narrowest; the note wraps instead of running past both edges.
 func TestEditorEmptyStateFitsANarrowEditor(t *testing.T) {
 	s, _ := newTestShell(t)
 	w := test.NewWindow(s.editorEmpty)

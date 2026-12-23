@@ -1,6 +1,6 @@
 package theme
 
-// The contrast themes (owner review F12) and the community themes, from their authors'
+// The contrast themes and the community themes, from their authors'
 // published palettes: role for role as the authors map them where they do, PyxForge's mapping
 // otherwise. build nudges any colour under its contrast target; the third_party folder holds each
 // licence. One accent per community theme.

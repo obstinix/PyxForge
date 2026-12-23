@@ -26,7 +26,7 @@ import (
 	"github.com/obstinix/PyxForge/internal/ui/theme"
 )
 
-// notesHost is Forge Notes in the shell (D25, identity prompt Phase 6): the index of notes'
+// notesHost is Forge Notes in the shell (D25): the index of notes'
 // links, the Backlinks tab of the inspector, Markdown previews, and the note commands.
 type notesHost struct {
 	s        *Shell

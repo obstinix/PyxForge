@@ -1,7 +1,8 @@
 // Package textbuf is the document model of PyxForge's native editor: the text of one file as
 // lines, edits that report what changed (for syntax highlighting and language
 // servers), grouped undo and redo, and loading and saving that keep the file's line endings
-// and encoding (UTF-8, with or without a byte-order mark, or UTF-16 with one). It knows nothing about drawing or input (ARCHITECTURE_DECISIONS.md, D16).
+// and encoding (UTF-8, with or without a byte-order mark, or UTF-16 with one). It knows nothing about drawing or
+// input (ARCHITECTURE_DECISIONS.md, D16).
 package textbuf
 
 import (
@@ -79,7 +80,7 @@ type edit struct {
 
 // Buffer is the text of one document. It is not safe for use from several goroutines.
 //
-// Lines are pieces of the file's own bytes (owner review F4): a line nobody edited is a slice of
+// Lines are pieces of the file's own bytes: a line nobody edited is a slice of
 // the data read from disk, so a file costs its size plus a slice header per line, not four bytes
 // a character as runes did; an edited line gets its own bytes. Columns still count runes.
 type Buffer struct {

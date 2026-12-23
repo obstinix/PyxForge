@@ -19,7 +19,7 @@ import (
 	"github.com/obstinix/PyxForge/internal/ui/theme"
 )
 
-// Notifications (owner review, 2026-11-30: too many popups). Routine information and success
+// Notifications. Routine information and success
 // show for a moment in the status bar; warnings and errors are toasts, an error staying until
 // it is dismissed. A toast repeated while it shows counts the repeat instead of stacking. Every
 // notification is kept in a history behind the status bar's bell, and written whole to the Log.

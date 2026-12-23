@@ -14,7 +14,7 @@ import (
 	"fyne.io/fyne/v2/test"
 )
 
-// TestLargeFiles opens the three files of owner review F4 the way a click in the explorer
+// TestLargeFiles opens three kinds of large file the way a click in the explorer
 // does, and times each open and its first frame: a 100 MB log, a 2 MB file on one line, and a
 // 1 GB binary.
 func TestLargeFiles(t *testing.T) {

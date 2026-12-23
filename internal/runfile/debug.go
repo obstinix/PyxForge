@@ -9,7 +9,7 @@ import (
 	"strings"
 )
 
-// Debug Current File (PXF-FEAT-004): the file runs under its language's own debugger, in a
+// Debug Current File: the file runs under its language's own debugger, in a
 // terminal, where the debugger's commands are typed: GDB for C, C++ and Rust, built with debug
 // information, which PyxForge can also speak to itself (Plan.Host, #59); pdb for Python; Delve for Go; node inspect for JavaScript; jdb for Java, compiled
 // with debug information. The breakpoints set in the editor are given to the debugger, which

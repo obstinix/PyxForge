@@ -16,8 +16,8 @@ import (
 	"github.com/obstinix/PyxForge/internal/ui/theme"
 )
 
-// The Machine panel (owner review F8): what QEMU boots and how, the controls, and the QEMU
-// monitor. QEMU's output and the serial port are a terminal session (Phase 4), opened from
+// The Machine panel: what QEMU boots and how, the controls, and the QEMU
+// monitor. QEMU's output and the serial port are a terminal session, opened from
 // here, never shown in the panel itself.
 
 // machineSummary is the panel's middle: the [qemu] settings, the serial console's button and

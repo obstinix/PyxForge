@@ -296,7 +296,7 @@ func TestNoPanicOnNoise(t *testing.T) {
 	}
 }
 
-// TestScrollingPastAFullHistory (owner review F13): once the history is full, a line scrolled
+// TestScrollingPastAFullHistory: once the history is full, a line scrolled
 // off costs about what any line does, whatever the history's size. Dropping the oldest line used
 // to copy the whole history, so a line cost in proportion to the history: 2,000,000 lines of
 // `yes` took 95 s, and they take about a second.

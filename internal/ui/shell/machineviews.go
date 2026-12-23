@@ -40,7 +40,7 @@ type machineViews struct {
 	disasm *rowsView
 	stack  *rowsView // the call stack at the last stop
 	sector *mapView
-	// Memory (owner review F8): guest memory in the hex view, read through GDB 64 KB at a time.
+	// Memory: guest memory in the hex view, read through GDB 64 KB at a time.
 	memSrc    *gdbMemory
 	memView   *hexview.View
 	memPanel  *hexview.Panel
@@ -697,7 +697,7 @@ func (v *machineViews) showELF(rel string, data []byte, live bool) {
 	}
 }
 
-// registerRows are the Registers panel's rows (owner review F8): general purpose, segment and
+// registerRows are the Registers panel's rows: general purpose, segment and
 // control registers, the flags with each bit decoded, and on request the model-specific ones
 // GDB reports. A value that changed at the last stop is marked, and its tint fades.
 func (v *machineViews) registerRows(regs map[string]uint64, mode inspect.Mode, mask uint64, width int, flags uint64) []row {

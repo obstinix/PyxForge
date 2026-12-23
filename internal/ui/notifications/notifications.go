@@ -1,7 +1,7 @@
 // Package notifications shows toasts in the bottom-right corner and keeps their history. They live in a layer of
 // the main window content, not in a canvas overlay, so the workspace stays clickable around
 // them. Information goes after a few seconds; an error stays until it is dismissed, so it can
-// be read whole (PXF-DEF-006, PXF-DEF-021).
+// be read whole.
 package notifications
 
 import (
@@ -188,7 +188,7 @@ func (n *Center) Post(l Level, title, body string) {
 	// share a left edge.
 	text := container.NewVBox(container.New(layout.NewCustomPaddedLayout(0, 0, theme.Space2, 0), t.title))
 	// Wrapped to the toast's width, not cut off at one line. On the toast's own opaque body: a
-	// plate under it on glass showed as a dark band (owner review, 2026-11-30).
+	// plate under it on glass showed as a dark band.
 	t.body = widget.NewRichText(&widget.TextSegment{Text: shorten(body),
 		Style: widget.RichTextStyle{ColorName: fynetheme.ColorNamePlaceHolder}})
 	t.body.Wrapping = fyne.TextWrapWord

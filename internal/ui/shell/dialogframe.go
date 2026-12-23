@@ -11,7 +11,7 @@ import (
 	"github.com/obstinix/PyxForge/internal/ui/theme"
 )
 
-// pyxDialog is PyxForge's dialog (Phase 9): the floating material over a scrim, a header row
+// pyxDialog is PyxForge's dialog: the floating material over a scrim, a header row
 // like a panel's (the title, a close button) over a hairline, the body on a plate, and the
 // buttons right-aligned beneath. It replaces Fyne's dialog frame, whose centred title and
 // buttons matched nothing else, and keeps the methods of Fyne's dialog.Dialog, so the code that

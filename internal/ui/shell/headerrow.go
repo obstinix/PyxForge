@@ -11,7 +11,7 @@ import (
 	"github.com/obstinix/PyxForge/internal/ui/kit"
 )
 
-// The header row (owner review F9): the menus, then where you are (the workspace and the active
+// The header row: the menus, then where you are (the workspace and the active
 // file as a breadcrumb), the command palette, Build and Run, and the machine's state as a pill.
 // Fyne's main menu cannot be styled, so the row is PyxForge's own (menus.go).
 

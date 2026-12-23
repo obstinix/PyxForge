@@ -6,7 +6,7 @@ import (
 	"strings"
 )
 
-// Linker scripts (Phase 12): a GNU ld script names the files it reads (INCLUDE, INPUT,
+// Linker scripts: a GNU ld script names the files it reads (INCLUDE, INPUT,
 // GROUP), the objects its sections are filled from (*boot.o(.text)), and where the program
 // starts (ENTRY). Each becomes a link: to the file, to the source an object is compiled from,
 // and to the entry's symbol when symbols are on. An object the project has no single source

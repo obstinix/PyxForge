@@ -14,7 +14,7 @@ import (
 	"github.com/obstinix/PyxForge/internal/ui/theme"
 )
 
-// placeholder is an empty state: a low-poly medallion with the panel's icon (Phase 9), what is
+// placeholder is an empty state: a low-poly medallion with the panel's icon, what is
 // missing, and what would fill it.
 func placeholder(icon icons.Name, title, detail string) fyne.CanvasObject {
 	i := kit.NewFacet(icon)
@@ -85,7 +85,7 @@ func medallion(o fyne.CanvasObject) *kit.Facet {
 }
 
 // sidePanel is the inspector's frame. Its surface is the card inside it (sideCard), docked at the
-// window's right or, below DockBreakpoint, floating over the editor (Section 11.6); the card's
+// window's right or, below DockBreakpoint, floating over the editor; the card's
 // own shadow sets it apart there. One widget, so nothing is re-parented when the window is
 // resized.
 type sidePanel struct {

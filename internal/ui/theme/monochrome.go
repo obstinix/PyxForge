@@ -10,7 +10,7 @@ var Monochrome = Palette{
 	Family:   "PyxForge",
 	Surface: Surfaces{
 		// Deepened from D (#111111, #161616, #0a0a0a) so it never reads as Smoked Kraft: true
-		// neutral greys over a black well (Phase 1 review).
+		// neutral greys over a black well.
 		Base:    hex("#0c0c0c"), // derived from D --bg-surface
 		Raised:  hex("#151515"), // derived from D --bg-surface-raised
 		Sunken:  hex("#000000"), // derived from D --bg-void
@@ -23,19 +23,19 @@ var Monochrome = Palette{
 		Disabled:  hex("#5a5a5a"), // D --text-tertiary #5a5f68, neutralized
 	},
 	Border: Borders{
-		Hairline: rgba(255, 255, 255, 0.09), // Phase 9: the shared ladder
-		Strong:   rgba(255, 255, 255, 0.20), // Phase 9: the shared ladder
+		Hairline: rgba(255, 255, 255, 0.09), // the shared ladder
+		Strong:   rgba(255, 255, 255, 0.20), // the shared ladder
 	},
 	State: States{
-		Hover:    rgba(255, 255, 255, 0.05), // Phase 9: the shared ladder
-		Pressed:  rgba(255, 255, 255, 0.12), // Phase 9: the shared ladder
-		Selected: rgba(255, 255, 255, 0.09), // Phase 9: the shared ladder
-		Focus:    rgba(255, 255, 255, 0.16), // Phase 9: the shared ladder
+		Hover:    rgba(255, 255, 255, 0.05), // the shared ladder
+		Pressed:  rgba(255, 255, 255, 0.12), // the shared ladder
+		Selected: rgba(255, 255, 255, 0.09), // the shared ladder
+		Focus:    rgba(255, 255, 255, 0.16), // the shared ladder
 	},
 	Float: Float{
-		Rim:           rgba(255, 255, 255, 0.18),    // Phase 9: the shared ladder
-		Scrim:         rgba(0, 0, 0, 0.45),          // Phase 9: the shared ladder
-		Shadow:        rgba(0, 0, 0, 0.55),          // Phase 9: the shared ladder
+		Rim:           rgba(255, 255, 255, 0.18),    // the shared ladder
+		Scrim:         rgba(0, 0, 0, 0.45),          // the shared ladder
+		Shadow:        rgba(0, 0, 0, 0.55),          // the shared ladder
 		ShadowBlur:    32,                           // rule
 		ShadowOffsetY: 12,                           // rule
 		GlassTint:     rgba(0x17, 0x17, 0x17, 0.62), // D21: Overlay (#171717) at 62 %

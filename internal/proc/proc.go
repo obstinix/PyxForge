@@ -1,4 +1,4 @@
-// Package proc makes sure the processes PyxForge starts (QEMU, GDB, Neovim, shells, build
+// Package proc makes sure the processes PyxForge starts (QEMU, GDB, language servers, shells, build
 // tools) end with it, even when PyxForge itself is killed and cannot run its own cleanup.
 //
 // On Windows, ContainChildren puts PyxForge in a Job Object that kills every process in it
@@ -20,8 +20,8 @@ func Bind(cmd *exec.Cmd) { bind(cmd) }
 
 // NoWindow keeps a console program from opening a console window. PyxForge.exe is a windowed
 // program without a console, so on Windows every console program it starts (git, compilers,
-// GDB, QEMU, Neovim) would otherwise get a console of its own, which Windows shows as a new
-// window, in Windows Terminal by default (PXF-DEF-028). The program still has a console, so its
+// GDB, QEMU) would otherwise get a console of its own, which Windows shows as a new
+// window, in Windows Terminal by default. The program still has a console, so its
 // children share it, and its output still reaches the pipes PyxForge reads. Call it before
 // cmd.Start, after anything else that sets cmd.SysProcAttr. It does nothing elsewhere.
 func NoWindow(cmd *exec.Cmd) { noWindow(cmd) }

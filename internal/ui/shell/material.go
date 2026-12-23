@@ -37,7 +37,7 @@ func glassBlurStep(p fyne.Preferences) int {
 }
 
 // loadMaterial gives the theme the material in the user's preferences.
-// Glass is the default (D26, Phase 9): a preference with no material set gets Glass; an
+// Glass is the default (D26): a preference with no material set gets Glass; an
 // explicit Flat is kept.
 func loadMaterial(p fyne.Preferences) {
 	m := theme.Glass

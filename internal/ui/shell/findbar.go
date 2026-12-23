@@ -13,8 +13,7 @@ import (
 )
 
 // findBar is the editor's Find and Replace bar (Ctrl+F, Ctrl+H), above the editor's tabs. It
-// searches the file in the selected tab for literal text, as Neovim's own search does, so the
-// matches are highlighted and n and N go on from them.
+// searches the file in the selected tab for literal text.
 type findBar struct {
 	s           *Shell
 	box         *fyne.Container

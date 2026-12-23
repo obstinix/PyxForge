@@ -17,7 +17,7 @@ import (
 	"github.com/obstinix/PyxForge/internal/ui/notifications"
 )
 
-// The Git tab's work with other repositories and with Git's own state (PXF-DEF-030):
+// The Git tab's work with other repositories and with Git's own state:
 // initializing a repository, when asked; fetch, pull and push, one at a time and stoppable, with
 // failures explained; publishing a branch and adding a remote; and an operation Git stopped in
 // the middle of, a merge or rebase that met conflicts, shown above the files with a way out.

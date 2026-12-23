@@ -14,7 +14,7 @@ import (
 	"github.com/obstinix/PyxForge/internal/ui/notifications"
 )
 
-// The large-file limits (owner review F4). Above readOnlyBytes a text file opens read-only;
+// The large-file limits. Above readOnlyBytes a text file opens read-only;
 // above hexOnlyBytes any file opens in the paged hex view only. Large-file mode, with no
 // colouring or language server, starts at codeedit.LargeFileBytes.
 // Settings > Files & Explorer changes them (applyFilePrefs).

@@ -17,7 +17,7 @@ func (s *Shell) ShowCommands() {
 }
 
 // QuickOpen opens the palette over the workspace's files.
-// The files are listed on a worker (owner review F1: the walk ran on the UI thread, which in a
+// The files are listed on a worker (the walk ran on the UI thread, which in a
 // large tree froze the window): the palette opens at once with the last listing, or with none,
 // and takes the new one when the walk ends, keeping what was typed.
 func (s *Shell) QuickOpen() {

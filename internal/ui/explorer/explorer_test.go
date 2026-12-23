@@ -374,7 +374,7 @@ func walkAt(o fyne.CanvasObject, at fyne.Position, f func(fyne.CanvasObject, fyn
 
 // clickTarget is the object Fyne's GL driver gives a click at pos to: the topmost object under
 // it that takes any mouse event, Tappable or not (fyne/internal/driver/glfw/window.go). Fyne's
-// test.Tap and test.TapCanvas look for Tappable objects only, which hid owner review F2.
+// test.Tap and test.TapCanvas look for Tappable objects only, which hid rows that took no clicks.
 func clickTarget(c fyne.Canvas, pos fyne.Position) fyne.CanvasObject {
 	var found fyne.CanvasObject
 	walkAt(c.Content(), fyne.Position{}, func(o fyne.CanvasObject, at fyne.Position) {
@@ -390,7 +390,7 @@ func clickTarget(c fyne.Canvas, pos fyne.Position) fyne.CanvasObject {
 	return found
 }
 
-// TestRowsTakeClicks (owner review F2): a click on a row, hit-tested as the real driver does,
+// TestRowsTakeClicks: a click on a row, hit-tested as the real driver does,
 // reaches a Tappable object; one click selects a file and opens or closes a folder, a double
 // click opens a file.
 func TestRowsTakeClicks(t *testing.T) {

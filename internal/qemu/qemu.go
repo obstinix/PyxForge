@@ -42,7 +42,7 @@ const (
 	DisplayNone   = "none" // no window: the serial port in the Terminal is the machine's output
 )
 
-// Defaults are the machine settings every project shares (Settings › Machine, Phase 14). A
+// Defaults are the machine settings every project shares (Settings › Machine). A
 // project that sets the same thing in [qemu] extra_args keeps its own.
 type Defaults struct {
 	Accel   string // AccelNone, AccelWHPX or AccelKVM

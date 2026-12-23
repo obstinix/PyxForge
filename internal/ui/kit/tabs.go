@@ -47,7 +47,7 @@ type Tabs struct {
 	OnDragOut func(item *container.TabItem, at fyne.Position, done bool)
 	// Trailing sits at the right end of the tab row: a panel's actions, an overflow menu.
 	Trailing fyne.CanvasObject
-	// DocStyle draws editor tabs as Obsidian does (owner review F9): 30 px high on a sunken row,
+	// DocStyle draws editor tabs as Obsidian does: 30 px high on a sunken row,
 	// the selected tab on the editor's own surface so it runs into the file under it, no
 	// underline. A title ending in " ●" (unsaved) shows the dot where the close mark is, and the
 	// close mark when the pointer is on the tab.
@@ -647,5 +647,5 @@ func (r *tabButtonRenderer) Objects() []fyne.CanvasObject {
 
 func (r *tabButtonRenderer) Destroy() {}
 
-// docTabHeight is an editor tab's height (owner review F9).
+// docTabHeight is an editor tab's height.
 const docTabHeight float32 = 30

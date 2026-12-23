@@ -60,7 +60,7 @@ type View struct {
 
 	// BlocksOn draws command blocks (D24, blocks.go).
 	BlocksOn bool
-	// The cursor (owner review F13): its shape, and whether it blinks while focused. It is
+	// The cursor: its shape, and whether it blinks while focused. It is
 	// drawn in the theme's accent.
 	CursorShape CursorShape
 	Blink       bool
@@ -781,7 +781,7 @@ func (r *renderer) Refresh() {
 		v.placeCursor(t, x, y, d)
 		objs = append(objs, v.cursor, v.cursorChar)
 	}
-	// In a split (owner review F13): the active pane outlined in the accent at 60 %, 1.5 px,
+	// In a split: the active pane outlined in the accent at 60 %, 1.5 px,
 	// with no glow (D18); the other dimmed to 85 %.
 	if v.inSplit {
 		if v.activePane {

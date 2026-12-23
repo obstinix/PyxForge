@@ -46,7 +46,7 @@ func TestEditorFirstByDefault(t *testing.T) {
 		}
 	}
 	s.dock.Select(s.problemsTab) // a tab that starts nothing in the background
-	// GDB's console is a terminal session (Phase 4), so the dock has no GDB tab (owner review F8).
+	// GDB's console is a terminal session, so the dock has no GDB tab.
 	if !s.Commands().Run("panel.snapshots") {
 		t.Fatal("panel.snapshots did not run")
 	}

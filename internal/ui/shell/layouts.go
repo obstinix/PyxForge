@@ -17,10 +17,10 @@ import (
 	"github.com/obstinix/PyxForge/internal/workspace"
 )
 
-// Saved layouts (owner review Phase 8): where the panels are, kept by name with the workspace,
+// Saved layouts: where the panels are, kept by name with the workspace,
 // so "debugging" and "writing" can each be one click. Reset Layout puts everything back.
 
-// buildWorkbenchPanels registers the panels new in Phase 8.
+// buildWorkbenchPanels registers Search, Outline, Bookmarks, Breakpoints and Watch.
 func (s *Shell) buildWorkbenchPanels() {
 	s.buildWorkbenchExtras()
 	s.buildDebugPanels()
