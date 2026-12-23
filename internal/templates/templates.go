@@ -79,7 +79,7 @@ func Create(dir, name string, p Preset) error {
 			if !projectName.Match(b) {
 				return errors.New("the preset's pyxforge.toml has no project name")
 			}
-			b = projectName.ReplaceAll(b, []byte("name = "+quoted))
+			b = projectName.ReplaceAllLiteral(b, []byte("name = "+quoted)) // literal: a name may hold a $
 		}
 		if err := os.WriteFile(target, b, 0o644); err != nil {
 			return fmt.Errorf("writing %s: %w", path, err)
