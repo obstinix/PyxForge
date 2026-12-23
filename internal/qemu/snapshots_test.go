@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/obstinix/PyxForge/internal/config"
 	"github.com/obstinix/PyxForge/internal/toolchain"
 )
 
@@ -228,5 +229,34 @@ func TestOverlayKeptWhenNotChecked(t *testing.T) {
 	}
 	if _, made, err := PrepareOverlay(context.Background(), image, dir); err != nil || made != "" {
 		t.Errorf("it is not used again: made %q, %v", made, err)
+	}
+}
+
+// TestOverlayInUse: a second machine is refused the overlay another one is running from.
+func TestOverlayInUse(t *testing.T) {
+	needQEMU(t)
+	if _, err := toolchain.LookPath("qemu-img"); err != nil {
+		t.Skip("qemu-img is not installed")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+	defer cancel()
+	root := writeImage(t)
+	image, dir := filepath.Join(root, "boot.bin"), t.TempDir()
+	overlay, _, err := PrepareOverlay(ctx, image, dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	inst, err := Launch(ctx, &config.Qemu{Executable: "qemu-system-x86_64", BootImage: "boot.bin", Memory: "16M",
+		ExtraArgs: []string{"-display", "none"}}, Options{Root: root, Overlay: overlay})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer inst.Stop()
+	if _, _, err := PrepareOverlay(ctx, image, dir); err == nil || !strings.Contains(err.Error(), "in use") {
+		t.Errorf("a running machine's overlay was given out again (%v)", err)
+	}
+	inst.Stop()
+	if _, made, err := PrepareOverlay(ctx, image, dir); err != nil || made != "" {
+		t.Errorf("after it stopped: made %q, %v", made, err)
 	}
 }
