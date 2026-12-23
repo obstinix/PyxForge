@@ -148,7 +148,13 @@ func TestShellSession(t *testing.T) {
 // input returns at once, and so do Resize and Close after it: the panel calls all three on the
 // UI thread.
 func TestTypingNeverWaitsForTheProgram(t *testing.T) {
-	s, _ := start(t, script("ping -n 30 127.0.0.1 >nul", "exec sleep 30"), nil)
+	// One program, not one started by a shell: a child caught starting while its console closes
+	// can miss the close, and would hold the test's folder.
+	argv := []string{"sleep", "30"}
+	if runtime.GOOS == "windows" {
+		argv = []string{"ping.exe", "-n", "30", "127.0.0.1"}
+	}
+	s, _ := start(t, argv, nil)
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
@@ -165,5 +171,10 @@ func TestTypingNeverWaitsForTheProgram(t *testing.T) {
 	}
 	if err := s.Write([]byte("x")); err != pty.ErrClosed {
 		t.Errorf("typing after Close: %v", err)
+	}
+	select {
+	case <-s.Ended(): // and the program is gone, with its hold on the test's folder
+	case <-time.After(10 * time.Second):
+		t.Error("the program outlived Close")
 	}
 }
