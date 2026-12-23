@@ -107,13 +107,7 @@ func (r *renderer) Refresh() {
 	objs = append(objs, rect(theme.Plate(t.Surface.Base), 0, 0, gw, size.Height))
 	lines := e.VisibleLines(e.top, e.rows+1)
 	sel := e.Selection()
-	_, match, hasMatch := e.MatchBracket(e.Cur)
-	bracketAt := Pos{Line: -1, Col: -1}
-	if hasMatch {
-		if a, _, ok := e.MatchBracket(e.Cur); ok {
-			bracketAt = a
-		}
-	}
+	bracketAt, match, hasMatch := e.bracketsAtCursor()
 	textX := func(dcol int) float32 { return gw + float32(dcol-e.left)*e.cellW }
 	var curX, curY float32 = -1, -1
 	for row, l := range lines {
