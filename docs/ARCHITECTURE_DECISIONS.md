@@ -499,7 +499,7 @@ git history.
 
 ## D16 — PyxForge's own editor replaces embedded Neovim
 
-- **Date:** 2026-11-24. **Status:** Accepted; steps 1–4 done (2026-11-24), step 5 next.
+- **Date:** 2026-11-24. **Status:** Accepted and complete: the last of Neovim was removed in step 5.
 - **Problem.** The editor is an embedded Neovim (D4, ADR 0006). It depends on a separate
   program and its Lua configuration and plugins, starts a second process per panel, behaves
   like Vim rather than a conventional IDE (key ownership needed K1, then K2, then a toggle),
@@ -531,19 +531,14 @@ git history.
   23.1 through diagnostics, hover, definition, references, rename, completion and formatting
   (positions in UTF-32). `TestLargeFileFrameTime`: a 10,000-line C file opens and draws its
   first frame in about 0.2 s; a scrolling frame averages well under 1 ms (test driver).
-  `TestHighlightSpeed`: 5,000 lines coloured in about 0.18 s. The real-window check is
-  `go run ./tools/editorspike` (results in PROJECT_STATE.md).
+  `TestHighlightSpeed`: 5,000 lines coloured in about 0.18 s. The prototype's
+  window, `tools/editorspike`, was removed once the editor itself could be measured.
 - **Trade-offs.** No Vim emulation (Vim users lose modal editing; an optional Vim keymap is
   possible later inside the widget). Highlighting is lexical (Chroma), not syntactic, until
   Tree-sitter is added. Very large files (over about 50,000 lines) have not been measured.
-- **Migration.** (1) the widget in the shell behind the editor setting, Neovim still the
-  default; (2) language-server client wired per language, replacing `nvim/lua/pyxforge/lsp.lua`;
-  (3) native editor the default; (4) the terminal off Neovim (D17); (5) remove Neovim, `nvim/`,
-  `internal/neovim`, `internal/ui/editor` and the bundled Neovim from the installer.
-  Step 3 came after a check by hand of a fresh build in the installed layout on Windows 11:
-  opening a file, typing, clangd's diagnostic and completion, Problems, F12, saving, and the
-  terminal (shell, a compile and run, Ctrl+C, history, exit status). Embedded Neovim stays
-  selectable in Settings → Editor until step 5.
+- **Migration.** In five steps, each released before the next: the widget behind a setting, the
+  language-server client, this editor as the default, the terminal off Neovim (D17), and Neovim
+  removed from the program and its installer.
 - **Revisit when** a measured editing feature cannot be done well in the widget (IME input,
   right-to-left text) and an embeddable component that fits one OpenGL canvas appears.
 
