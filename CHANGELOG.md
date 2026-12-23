@@ -7,10 +7,31 @@ pre-releases are tagged `vX.Y.Z-beta.N` (earlier, `vX.Y.Z-rc.N`).
 
 ## 3.1.0-beta.3 (2026-12-23) — Beta
 
-Beta 2 with one serious bug fixed. **If you installed Beta 2, upgrade**: the installer also ends the
+Fixes for what using Beta 2 showed. **If you installed Beta 2, upgrade**: the installer also ends the
 copies of it still running unseen.
 
+### New
+
+- **A click in the explorer shows the file**, in a tab that the next file clicked takes over (its name
+  is in italics). A double click, or editing the file, keeps the tab.
+- **A clearer Welcome page**: what to start with and its keys, beside the projects you had open.
+- **A graph that can be read**: folders in colours of their own with a legend, the most used files
+  named (a Go package by its folder), and files linked to nothing left out until you ask for them.
+
+### Faster
+
+- **The graph no longer makes the window stutter.** Each frame took 20 ms of the window's time at
+  2560×1440 and now takes less than 0.1 ms; the picture itself is drawn about three times faster.
+- Explorer rows and graph nodes act on the click at once. They waited half a second to see
+  whether a second click would follow.
+
 ### Fixed
+
+- **Backspace, Delete and typing did nothing to selected lines** when the mouse button was let go
+  outside the text, over the tabs or a panel for instance. The same went for a selection after a
+  click on a button, and for Cut, Copy and Undo in the Edit menu.
+- **Clicks were ignored** on tabs, explorer rows, section headers and the buttons in them when the
+  mouse moved two pixels or more during the click.
 
 - **Closing the window did not end PyxForge.** The window went, but the program stayed in memory,
   about 200 MB for each time it had been started, until you signed out or ended it in Task Manager.
