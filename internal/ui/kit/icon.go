@@ -44,12 +44,15 @@ func (r *iconRenderer) size() float32 {
 }
 
 func (r *iconRenderer) Refresh() {
-	if r.i.IconSize >= theme.IconSizeLarge { // 1.5 px strokes at 20 px (owner review F7)
-		r.img.Resource = icons.GetLarge(r.i.Name, r.i.Role.color(theme.Current()))
-	} else {
-		r.img.Resource = icons.Get(r.i.Name, r.i.Role.color(theme.Current()))
+	get := icons.Get
+	if r.i.IconSize >= theme.IconSizeLarge { // 1.5 px strokes at 20 px
+		get = icons.GetLarge
 	}
-	r.img.Refresh()
+	// Refreshing an image reads its drawing again: only when it is another one.
+	if res := get(r.i.Name, r.i.Role.color(theme.Current())); res != r.img.Resource {
+		r.img.Resource = res
+		r.img.Refresh()
+	}
 }
 
 func (r *iconRenderer) Layout(s fyne.Size) {
