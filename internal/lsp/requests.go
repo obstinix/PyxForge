@@ -27,6 +27,9 @@ func (c *Client) DidOpen(uri, languageID string, version int, text string) error
 // accepts; documents the editor opens are small enough that it costs little). A change not yet
 // sent when the next comes is skipped.
 func (c *Client) DidChange(uri string, version int, text string) error {
+	c.mu.Lock()
+	c.changes++
+	c.mu.Unlock()
 	return c.notify("textDocument/didChange", map[string]any{
 		"textDocument":   map[string]any{"uri": uri, "version": version},
 		"contentChanges": []map[string]string{{"text": text}},

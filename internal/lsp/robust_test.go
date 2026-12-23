@@ -42,7 +42,7 @@ func fakeServer(mode string) {
 	}
 	in := bufio.NewReader(os.Stdin)
 	send := func(body string) { fmt.Printf("Content-Length: %d\r\n\r\n%s", len(body), body) }
-	last := ""
+	last, asked := "", 0
 	for {
 		n := 0
 		for {
@@ -86,6 +86,13 @@ func fakeServer(mode string) {
 		case "test/last": // the text the server has
 			b, _ := json.Marshal(last)
 			send(fmt.Sprintf(`{"jsonrpc":"2.0","id":%d,"result":%s}`, msg.ID, b))
+		case "textDocument/hover":
+			asked++
+			if mode == "changing" || mode == "loading" && asked < 3 {
+				send(fmt.Sprintf(`{"jsonrpc":"2.0","id":%d,"error":{"code":-32801,"message":"content modified"}}`, msg.ID))
+				continue
+			}
+			send(fmt.Sprintf(`{"jsonrpc":"2.0","id":%d,"result":{"contents":"asked %d times"}}`, msg.ID, asked))
 		case "shutdown":
 			if mode != "child" {
 				send(fmt.Sprintf(`{"jsonrpc":"2.0","id":%d,"result":null}`, msg.ID))
@@ -173,6 +180,25 @@ func TestChangesArriveInOrder(t *testing.T) {
 	if err := c.Call(ctx, "test/last", nil, &last); err != nil || last != "text 199" {
 		t.Errorf("the server has %q, %v", last, err)
 	}
+}
+
+// TestARequestPutOffIsAskedAgain: a server still loading the project answers "content modified";
+// the request is asked again until it is answered, and given up when the document changes, as
+// its position is then another place.
+func TestARequestPutOffIsAskedAgain(t *testing.T) {
+	ctx, cancel := Context()
+	defer cancel()
+	c := startFake(t, "loading")
+	if got, err := c.Hover(ctx, "file:///a.c", Position{}); err != nil || got != "asked 3 times" {
+		t.Errorf("hover while loading: %q, %v", got, err)
+	}
+	c = startFake(t, "changing")
+	time.AfterFunc(askAgainAfter/2, func() { _ = c.DidChange("file:///a.c", 1, "x") })
+	within(t, 3*time.Second, "a request about text that has changed", func() {
+		if got, err := c.Hover(ctx, "file:///a.c", Position{}); err == nil {
+			t.Errorf("hover answered %q", got)
+		}
+	})
 }
 
 // TestBrokenServerIsGivenUp: a server whose messages cannot be framed is stopped with an error;

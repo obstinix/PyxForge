@@ -108,6 +108,7 @@ type Client struct {
 	mu      sync.Mutex
 	nextID  int
 	pending map[int]chan response
+	changes int // how many document changes were sent
 	closed  bool
 	err     error
 
@@ -339,12 +340,48 @@ func (c *Client) notify(method string, params any, key string) error {
 	return c.write(map[string]any{"method": method, "params": params}, key)
 }
 
-// Call sends a request and decodes its result into out (which may be nil).
+// The answers that mean "ask again": what the server was working from changed while it worked
+// (rust-analyzer says so for as long as it is loading a project), or it dropped the request.
+const (
+	contentModified = -32801
+	serverCancelled = -32802
+)
+
+// askAgainAfter is the wait before a request is sent again.
+const askAgainAfter = 200 * time.Millisecond
+
+// Call sends a request and decodes its result into out (which may be nil). A request the server
+// put off is sent again until it is answered or ctx ends, unless a document has changed
+// meanwhile: its positions are then those of the text before.
 func (c *Client) Call(ctx context.Context, method string, params any, out any) error {
+	c.mu.Lock()
+	changes := c.changes
+	c.mu.Unlock()
+	for {
+		code, err := c.call(ctx, method, params, out)
+		if code != contentModified && code != serverCancelled {
+			return err
+		}
+		select {
+		case <-time.After(askAgainAfter):
+		case <-ctx.Done():
+			return err
+		}
+		c.mu.Lock()
+		changed := c.changes != changes
+		c.mu.Unlock()
+		if changed {
+			return err
+		}
+	}
+}
+
+// call sends a request once. code is the server's error code, 0 when it gave none.
+func (c *Client) call(ctx context.Context, method string, params any, out any) (code int, err error) {
 	c.mu.Lock()
 	if c.closed {
 		defer c.mu.Unlock()
-		return c.err
+		return 0, c.err
 	}
 	c.nextID++
 	id := c.nextID
@@ -352,25 +389,25 @@ func (c *Client) Call(ctx context.Context, method string, params any, out any) e
 	c.pending[id] = ch
 	c.mu.Unlock()
 	if err := c.write(map[string]any{"id": id, "method": method, "params": params}, ""); err != nil {
-		return err // closed meanwhile, which has emptied pending
+		return 0, err // closed meanwhile, which has emptied pending
 	}
 	select {
 	case r, ok := <-ch:
 		if !ok {
-			return c.Err()
+			return 0, c.Err()
 		}
 		if r.Error != nil {
-			return fmt.Errorf("%s: %s (%d)", method, r.Error.Message, r.Error.Code)
+			return r.Error.Code, fmt.Errorf("%s: %s (%d)", method, r.Error.Message, r.Error.Code)
 		}
 		if out != nil && len(r.Result) > 0 && string(r.Result) != "null" {
-			return json.Unmarshal(r.Result, out)
+			return 0, json.Unmarshal(r.Result, out)
 		}
-		return nil
+		return 0, nil
 	case <-ctx.Done():
 		if !c.unqueue(id) {
 			_ = c.Notify("$/cancelRequest", map[string]int{"id": id})
 		}
-		return ctx.Err()
+		return 0, ctx.Err()
 	}
 }
 
