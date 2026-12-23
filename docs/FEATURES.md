@@ -1,7 +1,7 @@
 # What PyxForge does, by platform
 
 Each feature, on each platform, with how it is known to work. Status as of 2026-12-23,
-3.1.0-beta.2.
+3.1.0-beta.3.
 
 - **CI**: a test that drives the real thing (a language server, GDB, QEMU, Git, a compiler) passes on
   GitHub Actions on every push: `windows-latest` (Windows Server, x64) and `ubuntu-latest`

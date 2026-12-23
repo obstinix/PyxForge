@@ -5,7 +5,7 @@ platform, with the test that proves it, is in [`FEATURES.md`](FEATURES.md); why 
 they are is in [`ARCHITECTURE_DECISIONS.md`](ARCHITECTURE_DECISIONS.md); what changed in each
 release is in [`../CHANGELOG.md`](../CHANGELOG.md).
 
-Status as of 2026-12-23: **3.1 Beta 2.**
+Status as of 2026-12-23: **3.1 Beta 3.**
 
 ## Done
 
