@@ -319,7 +319,9 @@ func (h *nativeHost) hover(d *nativeDoc) {
 		ctx, cancel := lsp.Context()
 		defer cancel()
 		text, err := c.Hover(ctx, uri, pos)
-		if err != nil || text == "" {
+		if err != nil {
+			text = c.Name + " did not answer. Try again in a moment."
+		} else if text == "" {
 			text = "No information here."
 		}
 		d.ed.ShowInfo(text)
