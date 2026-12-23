@@ -158,6 +158,10 @@ func dialogText(s *Shell) string {
 	return strings.Join(texts(s.trustPrompt.content), "\n")
 }
 
+// gitWait is longer than the 30 s after which the Git tab gives up on Git: a Git that hangs still
+// fails the test, for the tab then has no repository, and one that is slow does not.
+const gitWait = 60 * time.Second
+
 // TestCommitAsksToTrustTheRepositoryHooks: in an untrusted folder, Commit in a repository whose
 // own configuration points core.hooksPath at a project folder asks first, listing the hooks;
 // Cancel commits nothing and runs no hook; trusting commits, running them (#30).
@@ -192,11 +196,11 @@ func TestCommitAsksToTrustTheRepositoryHooks(t *testing.T) {
 	// refresh finishes and the shell stops, so no git.exe still holds .git\objects open, which
 	// Windows will not delete under it (CI on windows-latest).
 	t.Cleanup(func() {
-		q.pumpUntil(t, "Git to finish", func() bool { return !g.running && !g.again })
+		q.pumpWithin(t, "Git to finish", gitWait, func() bool { return !g.running && !g.again })
 		s.Shutdown()
 	})
 	g.refresh()
-	q.pumpUntil(t, "the repository", func() bool { return g.loaded && !g.running && g.repo != nil })
+	q.pumpWithin(t, "the repository", gitWait, func() bool { return g.loaded && !g.running && g.repo != nil })
 
 	commits := func() int {
 		out, _ := exec.Command("git", "-C", root, "rev-list", "--all", "--count").Output()
@@ -217,7 +221,7 @@ func TestCommitAsksToTrustTheRepositoryHooks(t *testing.T) {
 	g.doCommit()
 	q.pumpUntil(t, "the trust question again", func() bool { return s.trustPrompt != nil })
 	s.trustPrompt.trust.OnTapped()
-	q.pumpUntil(t, "the commit", func() bool { return commits() == 1 && !g.running })
+	q.pumpWithin(t, "the commit", gitWait, func() bool { return commits() == 1 && !g.running })
 	if _, err := os.Stat(filepath.Join(root, "hook-ran")); err != nil {
 		t.Error("the trusted repository's hook did not run")
 	}
