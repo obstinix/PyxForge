@@ -15,7 +15,14 @@ type Forces struct {
 }
 
 // DefaultForces are the forces a new view starts with.
-var DefaultForces = Forces{Repulsion: 900, LinkLength: 70, LinkStrength: 0.12, Centre: 0.012, Damping: 0.82}
+var DefaultForces = Forces{Repulsion: 1300, LinkLength: 40, LinkStrength: 0.7, Centre: 0.022, Damping: 0.72}
+
+// reach is the distance past which nodes soon stop pushing each other: with a push that never faded,
+// the few files linked to nothing else were driven far out, and the rest shrank to fit them in.
+const reach = 220.0
+
+// push is how a node's push falls with the square of the distance.
+func push(d2 float64) float64 { return 1 / (d2 * (1 + d2/(reach*reach))) }
 
 // BarnesHutAbove is the node count above which repulsion is approximated with a quadtree.
 const BarnesHutAbove = 500
@@ -28,11 +35,18 @@ type Layout struct {
 	X, Y   []float64
 	vx, vy []float64
 	Pinned []bool
-	edges  [][2]int
+	edges  []spring
+	charge []float64 // how hard a node pushes: more the more links it has, which gives hubs room
 	F      Forces
 	alpha  float64 // the temperature: forces are scaled by it, and it cools each tick
 	theta  float64
 	tree   quadtree
+}
+
+// spring is a link: between nodes a and b, with strength k, of which a takes share.
+type spring struct {
+	a, b     int
+	k, share float64
 }
 
 // NewLayout starts a layout of g's nodes on a deterministic spiral, its order shuffled by seed.
@@ -40,8 +54,21 @@ func NewLayout(g *Graph, seed uint64) *Layout {
 	n := len(g.Nodes)
 	l := &Layout{X: make([]float64, n), Y: make([]float64, n), vx: make([]float64, n), vy: make([]float64, n),
 		Pinned: make([]bool, n), F: DefaultForces, alpha: 1, theta: 0.9}
+	deg := make([]float64, n)
 	for _, e := range g.Edges {
-		l.edges = append(l.edges, [2]int{e.From, e.To})
+		deg[e.From]++
+		deg[e.To]++
+	}
+	l.charge = make([]float64, n)
+	for i, d := range deg {
+		l.charge[i] = 1 + math.Min(d, 60)*0.08
+	}
+	// A link between two busy nodes pulls weakly and one to a leaf strongly, and of its two ends
+	// the one with fewer links moves more: leaves gather round their hub, and hubs are not
+	// drawn into one knot by all that link them.
+	for _, e := range g.Edges {
+		a, b := deg[e.From], deg[e.To]
+		l.edges = append(l.edges, spring{a: e.From, b: e.To, k: 1 / math.Min(a, b), share: b / (a + b)})
 	}
 	golden := math.Pi * (3 - math.Sqrt(5))
 	for i, nd := range g.Nodes {
@@ -70,7 +97,7 @@ func (l *Layout) Tick() {
 	// Repulsion.
 	k := l.F.Repulsion * l.alpha
 	if n > BarnesHutAbove {
-		l.tree.build(l.X, l.Y)
+		l.tree.build(l.X, l.Y, l.charge)
 		for i := range n {
 			ax, ay := l.tree.force(i, l.X[i], l.Y[i], l.theta)
 			fx[i] += ax * k
@@ -81,24 +108,23 @@ func (l *Layout) Tick() {
 			for j := i + 1; j < n; j++ {
 				dx, dy := l.X[i]-l.X[j], l.Y[i]-l.Y[j]
 				d2 := dx*dx + dy*dy + 0.01
-				f := k / d2
-				fx[i] += dx * f
-				fy[i] += dy * f
-				fx[j] -= dx * f
-				fy[j] -= dy * f
+				f := k * push(d2)
+				fx[i] += dx * f * l.charge[j]
+				fy[i] += dy * f * l.charge[j]
+				fx[j] -= dx * f * l.charge[i]
+				fy[j] -= dy * f * l.charge[i]
 			}
 		}
 	}
 	// Links pull toward their length.
 	for _, e := range l.edges {
-		a, b := e[0], e[1]
-		dx, dy := l.X[b]-l.X[a], l.Y[b]-l.Y[a]
+		dx, dy := l.X[e.b]-l.X[e.a], l.Y[e.b]-l.Y[e.a]
 		d := math.Sqrt(dx*dx+dy*dy) + 1e-9
-		f := (d - l.F.LinkLength) / d * l.F.LinkStrength * l.alpha
-		fx[a] += dx * f
-		fy[a] += dy * f
-		fx[b] -= dx * f
-		fy[b] -= dy * f
+		f := (d - l.F.LinkLength) / d * l.F.LinkStrength * e.k * l.alpha
+		fx[e.a] += dx * f * e.share
+		fy[e.a] += dy * f * e.share
+		fx[e.b] -= dx * f * (1 - e.share)
+		fy[e.b] -= dy * f * (1 - e.share)
 	}
 	// The middle, damping, and a speed limit so a burst never throws a node far.
 	for i := range n {
@@ -160,7 +186,7 @@ type quadtree struct {
 	mx, my, mass []float64 // its centre of mass
 	child        [][4]int32
 	body         []int32 // the one body in a leaf, -1 none, -2 an inner cell
-	xs, ys       []float64
+	xs, ys, ms   []float64
 }
 
 func (q *quadtree) reset() {
@@ -177,9 +203,9 @@ func (q *quadtree) cell(cx, cy, half float64) int32 {
 	return int32(len(q.cx) - 1)
 }
 
-func (q *quadtree) build(xs, ys []float64) {
+func (q *quadtree) build(xs, ys, masses []float64) {
 	q.reset()
-	q.xs, q.ys = xs, ys
+	q.xs, q.ys, q.ms = xs, ys, masses
 	minX, minY, maxX, maxY := xs[0], ys[0], xs[0], ys[0]
 	for i := range xs {
 		minX, maxX = math.Min(minX, xs[i]), math.Max(maxX, xs[i])
@@ -219,7 +245,7 @@ func (q *quadtree) insert(c, b int32, depth int) {
 			}
 			old := q.body[c]
 			q.body[c] = -2
-			q.push(c, old)
+			q.sink(c, old)
 		}
 		k := q.quadrant(c, q.xs[b], q.ys[b])
 		if q.child[c][k] < 0 {
@@ -238,8 +264,8 @@ func (q *quadtree) insert(c, b int32, depth int) {
 	}
 }
 
-// push moves a leaf's body into a child.
-func (q *quadtree) push(c, b int32) {
+// sink moves a leaf's body into a child.
+func (q *quadtree) sink(c, b int32) {
 	k := q.quadrant(c, q.xs[b], q.ys[b])
 	h := q.half[c] / 2
 	dx, dy := -h, -h
@@ -256,7 +282,7 @@ func (q *quadtree) push(c, b int32) {
 
 func (q *quadtree) summarise(c int32) {
 	if b := q.body[c]; b >= 0 {
-		q.mx[c], q.my[c], q.mass[c] = q.xs[b], q.ys[b], 1
+		q.mx[c], q.my[c], q.mass[c] = q.xs[b], q.ys[b], q.ms[b]
 		return
 	}
 	var m, x, y float64
@@ -289,14 +315,16 @@ func (q *quadtree) force(i int, x, y, theta float64) (fx, fy float64) {
 		d2 := dx*dx + dy*dy + 0.01
 		if b := q.body[c]; b >= 0 {
 			if int(b) != i {
-				fx += dx / d2
-				fy += dy / d2
+				f := push(d2) * q.mass[c]
+				fx += dx * f
+				fy += dy * f
 			}
 			continue
 		}
 		if s := 2 * q.half[c]; s*s < theta*theta*d2 {
-			fx += dx / d2 * q.mass[c]
-			fy += dy / d2 * q.mass[c]
+			f := push(d2) * q.mass[c]
+			fx += dx * f
+			fy += dy * f
 			continue
 		}
 		for _, ch := range q.child[c] {

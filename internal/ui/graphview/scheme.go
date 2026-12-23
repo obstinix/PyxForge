@@ -28,6 +28,8 @@ type Colours struct {
 	Nodes      []color.NRGBA // the group colours, cycled
 	Edge       color.NRGBA
 	Label      color.NRGBA
+	Strong     color.NRGBA // the hovered node's name
+	Other      color.NRGBA // nodes of no group, or of one too small for a colour of its own
 	Halo       color.NRGBA // the focus ring around the keyboard's node
 }
 
@@ -39,7 +41,7 @@ const MinNodeContrast = 3.0
 // until it meets MinNodeContrast against the background; no colour is a fixed literal.
 func Resolve(s Scheme, t theme.Tokens) Colours {
 	light := t.Polarity == theme.Light
-	c := Colours{Background: t.Surface.Base, Edge: t.Text.Tertiary, Label: t.Text.Secondary, Halo: t.Accent.Focus}
+	c := Colours{Background: t.Surface.Base, Edge: t.Text.Tertiary, Label: t.Text.Secondary, Strong: t.Text.Primary, Halo: t.Accent.Focus}
 	switch s {
 	case SchemeTheme:
 		// The most distinct first (groups are numbered largest first); the quiet ones last.
@@ -50,7 +52,7 @@ func Resolve(s Scheme, t theme.Tokens) Colours {
 		if light {
 			l = 0.50
 		}
-		c.Nodes = hues(12, l, 0.13, 25)
+		c.Nodes = hueOrder(hues(12, l, 0.12, 250))
 	case SchemeGalaxy:
 		// A deep background: the theme's base taken most of the way to its darkest, whatever
 		// the polarity, with light, saturated stars.
@@ -63,15 +65,36 @@ func Resolve(s Scheme, t theme.Tokens) Colours {
 		}
 		c.Background, c.Edge, c.Label = deep, withAlpha(t.Accent.Muted, 0xff), color.NRGBA{0xe8, 0xe6, 0xf0, 0xff}
 		c.Edge = mix(deep, c.Label, 0.35)
-		c.Nodes = hues(12, 0.82, 0.12, 260)
+		c.Nodes = hueOrder(hues(12, 0.82, 0.12, 260))
+		c.Strong = c.Label
 		c.Halo = mix(c.Label, t.Accent.Primary, 0.5)
 	}
 	for i, n := range c.Nodes {
 		c.Nodes[i] = ensureContrast(n, c.Background, MinNodeContrast)
 	}
+	c.Other = ensureContrast(mix(c.Background, c.Label, 0.6), c.Background, MinNodeContrast)
 	c.Edge = ensureContrast(c.Edge, c.Background, 1.6) // links recede; they need not be read
 	c.Label = ensureContrast(c.Label, c.Background, 4.5)
 	return c
+}
+
+// group is a group's colour, by its place: -1 and groups past the last colour share Other, so that
+// no colour stands for two groups.
+func (c Colours) group(i int) color.NRGBA {
+	if i < 0 || i >= len(c.Nodes) {
+		return c.Other
+	}
+	return c.Nodes[i]
+}
+
+// hueOrder puts evenly spaced hues so that neighbours in the list are far apart on the wheel: the
+// first few groups, the largest, are the easiest to tell apart.
+func hueOrder(h []color.NRGBA) []color.NRGBA {
+	out := make([]color.NRGBA, 0, len(h))
+	for i := range h {
+		out = append(out, h[i*5%len(h)])
+	}
+	return out
 }
 
 func withAlpha(c color.NRGBA, a uint8) color.NRGBA { c.A = a; return c }

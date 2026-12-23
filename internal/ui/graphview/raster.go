@@ -12,8 +12,23 @@ import (
 // area, a link its length times its width. All are anti-aliased by coverage and blended over
 // the image.
 
+// fill fills an image with an opaque colour: one row by pixel, the rest by copying it.
+func fill(img *image.RGBA, c color.NRGBA) {
+	w, h := img.Rect.Dx()*4, img.Rect.Dy()
+	if w == 0 || h == 0 {
+		return
+	}
+	row := img.Pix[:w]
+	for i := 0; i < w; i += 4 {
+		row[i], row[i+1], row[i+2], row[i+3] = c.R, c.G, c.B, 0xff
+	}
+	for y := 1; y < h; y++ {
+		copy(img.Pix[y*img.Stride:y*img.Stride+w], row)
+	}
+}
+
 // blend puts colour c at coverage a (0…1) over pixel (x, y), in integer arithmetic.
-func blend(img *image.NRGBA, x, y int, c color.NRGBA, a float64) {
+func blend(img *image.RGBA, x, y int, c color.NRGBA, a float64) {
 	if a <= 0 || x < img.Rect.Min.X || y < img.Rect.Min.Y || x >= img.Rect.Max.X || y >= img.Rect.Max.Y {
 		return
 	}
@@ -34,7 +49,7 @@ func blend(img *image.NRGBA, x, y int, c color.NRGBA, a float64) {
 }
 
 // clipBox is the part of a box inside the image, as pixel bounds.
-func clipBox(img *image.NRGBA, x0, y0, x1, y1 float64) (int, int, int, int, bool) {
+func clipBox(img *image.RGBA, x0, y0, x1, y1 float64) (int, int, int, int, bool) {
 	b := img.Rect
 	ix0, iy0 := max(int(math.Floor(x0)), b.Min.X), max(int(math.Floor(y0)), b.Min.Y)
 	ix1, iy1 := min(int(math.Ceil(x1)), b.Max.X-1), min(int(math.Ceil(y1)), b.Max.Y-1)
@@ -42,7 +57,7 @@ func clipBox(img *image.NRGBA, x0, y0, x1, y1 float64) (int, int, int, int, bool
 }
 
 // fillDisc fills a disc of radius r about (cx, cy).
-func fillDisc(img *image.NRGBA, cx, cy, r float64, c color.NRGBA) {
+func fillDisc(img *image.RGBA, cx, cy, r float64, c color.NRGBA) {
 	x0, y0, x1, y1, ok := clipBox(img, cx-r-1, cy-r-1, cx+r+1, cy+r+1)
 	if !ok {
 		return
@@ -58,8 +73,26 @@ func fillDisc(img *image.NRGBA, cx, cy, r float64, c color.NRGBA) {
 	}
 }
 
+// fillGlow is a light around a disc of radius r that fades to nothing at radius far.
+func fillGlow(img *image.RGBA, cx, cy, r, far float64, c color.NRGBA) {
+	x0, y0, x1, y1, ok := clipBox(img, cx-far, cy-far, cx+far, cy+far)
+	if !ok {
+		return
+	}
+	for y := y0; y <= y1; y++ {
+		dy := float64(y) + 0.5 - cy
+		for x := x0; x <= x1; x++ {
+			dx := float64(x) + 0.5 - cx
+			if t := (far - math.Sqrt(dx*dx+dy*dy)) / (far - r); t > 0 {
+				t = math.Min(t, 1)
+				blend(img, x, y, c, t*t)
+			}
+		}
+	}
+}
+
 // strokeRing draws a ring of width w about radius r.
-func strokeRing(img *image.NRGBA, cx, cy, r, w float64, c color.NRGBA) {
+func strokeRing(img *image.RGBA, cx, cy, r, w float64, c color.NRGBA) {
 	x0, y0, x1, y1, ok := clipBox(img, cx-r-w-1, cy-r-w-1, cx+r+w+1, cy+r+w+1)
 	if !ok {
 		return
@@ -77,7 +110,7 @@ func strokeRing(img *image.NRGBA, cx, cy, r, w float64, c color.NRGBA) {
 }
 
 // fillRoundSquare fills a square of half side s about (cx, cy) with corner radius rad.
-func fillRoundSquare(img *image.NRGBA, cx, cy, s, rad float64, c color.NRGBA) {
+func fillRoundSquare(img *image.RGBA, cx, cy, s, rad float64, c color.NRGBA) {
 	x0, y0, x1, y1, ok := clipBox(img, cx-s-1, cy-s-1, cx+s+1, cy+s+1)
 	if !ok {
 		return
@@ -96,7 +129,7 @@ func fillRoundSquare(img *image.NRGBA, cx, cy, s, rad float64, c color.NRGBA) {
 
 // drawLine draws a line of width w from (x0, y0) to (x1, y1), stepping along its major axis
 // and filling a span across it at each step: its cost is its length times its width.
-func drawLine(img *image.NRGBA, x0, y0, x1, y1, w float64, c color.NRGBA) {
+func drawLine(img *image.RGBA, x0, y0, x1, y1, w float64, c color.NRGBA) {
 	dx, dy := x1-x0, y1-y0
 	length := math.Hypot(dx, dy)
 	if length < 0.5 {
@@ -148,7 +181,7 @@ func drawLine(img *image.NRGBA, x0, y0, x1, y1, w float64, c color.NRGBA) {
 
 // wuLine draws a thin line (Xiaolin Wu): two pixels a step, each covered by its distance from
 // the line, scaled by the line's width.
-func wuLine(img *image.NRGBA, x0, y0, x1, y1, w float64, c color.NRGBA) {
+func wuLine(img *image.RGBA, x0, y0, x1, y1, w float64, c color.NRGBA) {
 	steep := math.Abs(y1-y0) > math.Abs(x1-x0)
 	if steep {
 		x0, y0, x1, y1 = y0, x0, y1, x1
@@ -207,7 +240,7 @@ func clipLine(x0, y0, x1, y1 *float64, minX, minY, maxX, maxY float64) bool {
 }
 
 // fillTriangle fills a triangle (an arrowhead) by testing the pixels of its box.
-func fillTriangle(img *image.NRGBA, ax, ay, bx, by, cx, cy float64, c color.NRGBA) {
+func fillTriangle(img *image.RGBA, ax, ay, bx, by, cx, cy float64, c color.NRGBA) {
 	x0, y0, x1, y1, ok := clipBox(img, math.Min(ax, math.Min(bx, cx)), math.Min(ay, math.Min(by, cy)),
 		math.Max(ax, math.Max(bx, cx)), math.Max(ay, math.Max(by, cy)))
 	if !ok {

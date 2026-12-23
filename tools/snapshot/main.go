@@ -380,15 +380,13 @@ func main() {
 			scenarios = append(scenarios,
 				scenario{fmt.Sprintf("graph-pyxforge-repo-%s-%s-1440", p.ID, name), sel(p, theme.Crimson), wide,
 					func(s *shell.Shell, root string) {
-						v := graphReady(s, sch)
-						_, c := s.GraphView()
-						c.Toggle() // the panel collapsed: the graph whole
-						v.Fit()
+						graphReady(s, sch)
 					}},
 				scenario{fmt.Sprintf("graph-controls-%s-%s-1440", p.ID, name), sel(p, theme.Crimson), wide,
 					func(s *shell.Shell, root string) {
 						graphReady(s, sch)
 						_, c := s.GraphView()
+						c.Toggle() // closed at first
 						for _, sec := range []string{"Groups", "Forces"} {
 							c.OpenSection(sec)
 						}

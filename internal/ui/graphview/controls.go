@@ -38,6 +38,7 @@ type Controls struct {
 	host      *fyne.Container // the overlay the panel floats in
 	head      *fyne.Container
 	scroll    *container.Scroll
+	legend    *legend
 }
 
 // wantHeight is the panel's height with every open section shown, before any scrolling.
@@ -61,9 +62,9 @@ const ControlsWidth = 300
 
 // NewControls makes the panel for a view.
 func NewControls(v *View) *Controls {
-	c := &Controls{v: v, open: true, sections: map[string]*section{}, Presets: map[string]Settings{}}
+	c := &Controls{v: v, sections: map[string]*section{}, Presets: map[string]Settings{}}
 	c.count = kit.NewText("", kit.Label, kit.Secondary)
-	c.collapse = kit.NewIconButton(icons.ChevronUp, "Hide Graph Controls", c.toggle)
+	c.collapse = kit.NewIconButton(icons.ChevronDown, "Show Graph Controls", c.toggle)
 	c.collapse.Side = 26
 	title := kit.NewText("Graph", kit.Strong, kit.Primary)
 	c.head = container.New(layout.NewCustomPaddedLayout(0, 0, theme.Space2, 0),
@@ -71,6 +72,8 @@ func NewControls(v *View) *Controls {
 	c.body = container.NewVBox()
 	// The sections scroll when the panel is taller than the graph's area.
 	c.scroll = container.NewVScroll(c.body)
+	c.scroll.Hide() // closed at first: the graph has the room
+	c.legend = newLegend(v)
 	c.Float = kit.NewGlassFloat(container.NewBorder(c.head, nil, nil, nil, c.scroll))
 	c.Float.Padding = theme.Space2
 	c.Rebuild()
@@ -126,10 +129,14 @@ func (c *Controls) updateCount() {
 		}
 	}
 	what := "files"
-	if g.HasSymbols() {
+	if c.v.Full().HasSymbols() {
 		what = "nodes" // files and their symbols
 	}
 	c.count.SetText(fmt.Sprintf("%d of %d %s", n, len(g.Nodes), what))
+	c.legend.show()
+	if c.host != nil {
+		c.host.Refresh() // the closed panel is as wide as its title, and the legend as its names
+	}
 }
 
 // Rebuild makes the panel's controls again from the view's settings (a preset was chosen).
@@ -328,7 +335,7 @@ func (c *Controls) OpenSection(name string) {
 
 // Overlay places the panel over a view: the view filling the area, the panel at its top left.
 func Overlay(v *View, c *Controls) fyne.CanvasObject {
-	c.host = container.New(&overlayLayout{c: c}, v, c.Float)
+	c.host = container.New(&overlayLayout{c: c}, v, c.legend.box, c.Float)
 	return c.host
 }
 
@@ -337,14 +344,24 @@ type overlayLayout struct{ c *Controls }
 func (l *overlayLayout) Layout(objs []fyne.CanvasObject, s fyne.Size) {
 	objs[0].Move(fyne.NewPos(0, 0))
 	objs[0].Resize(s)
-	ms := objs[1].MinSize()
+	lg := objs[1].MinSize()
+	objs[1].Resize(lg)
+	objs[1].Move(fyne.NewPos(theme.Space3, s.Height-lg.Height-theme.Space3))
+	// It gives way to the open panel, and to a graph with little room.
+	if l.c.open || lg.Height > s.Height/2 || lg.Width > s.Width/3 {
+		objs[1].Hide()
+	} else {
+		objs[1].Show()
+	}
+	panel := objs[2]
+	ms := panel.MinSize()
 	w := float32(ControlsWidth)
 	h := min(l.c.wantHeight(), s.Height-2*theme.Space3)
 	if !l.c.open {
 		w = min(ms.Width, ControlsWidth)
 	}
-	objs[1].Move(fyne.NewPos(theme.Space3, theme.Space3))
-	objs[1].Resize(fyne.NewSize(min(w, s.Width-2*theme.Space3), h))
+	panel.Move(fyne.NewPos(theme.Space3, theme.Space3))
+	panel.Resize(fyne.NewSize(min(w, s.Width-2*theme.Space3), h))
 }
 
 func (l *overlayLayout) MinSize(objs []fyne.CanvasObject) fyne.Size { return objs[0].MinSize() }
