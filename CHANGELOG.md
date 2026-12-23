@@ -31,15 +31,15 @@ SmartScreen warns on first run.
 
 Measured on one Windows 11 computer, Beta 1 against Beta 2:
 
-- **The window opens about 0.3 s sooner**: 1.3 s instead of 1.6 s, and 1.7 s instead of 2.0 s the first
-  time after a restart. The start-up animation is a little shorter (0.6 s instead of 0.8 s), which is
-  part of that.
-- **About a quarter less memory while idle**: 215 MB instead of 288 MB.
+- **The window opens about 0.3 s sooner**: 1.2 s instead of 1.6 s, and 1.7 s instead of 2.0 s the
+  first time after an install. The start-up animation is a little shorter (0.6 s instead of 0.8 s),
+  which is part of that.
+- **About a quarter less memory while idle**: 215 MB instead of 300 MB.
 - **Typing never waits for the colours**: they are worked out beside the editor, not at every key.
-- **The terminal** takes in output about twice as fast, draws a screen in half the time, and keeps its
-  history in about half the memory.
-- **The glass** catches up at once after a resize or a change of theme: its backdrop is drawn in 14 ms
-  instead of 434 ms.
+- **The terminal** draws a screen about a fifth faster and reads long output with about half the
+  memory. While a program prints 50 MB, the longest pause of the window is 1 ms instead of 33 ms.
+- **The glass** catches up at once after a resize or a change of theme: its backdrop is drawn in 12 ms
+  instead of 234 ms.
 
 ### Fixed: your files
 

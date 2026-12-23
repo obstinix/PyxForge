@@ -60,7 +60,7 @@ and configuration. PyxForge puts the whole loop in one window, around one small 
 - **More than an OS tool.** The same editor, terminal, Git client and Run Current File work for
   C, C++, Rust, Go, Python, JavaScript, TypeScript, Java and more.
 - **Native and quiet.** A single program written in Go with the Fyne toolkit: no Electron, no
-  browser engine, no plug-in runtime. It starts in about 1.4 seconds.
+  browser engine, no plug-in runtime. It starts in about 1.2 seconds.
 - **Offline and private.** No account and no telemetry. Nothing uses the network unless you ask
   (an update check, a toolchain download, a Git fetch). See the [privacy policy](PRIVACY.md).
 - **Honest about what it knows.** Every feature claim in [`docs/FEATURES.md`](docs/FEATURES.md)
