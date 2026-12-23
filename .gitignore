@@ -2,16 +2,8 @@
 .DS_Store
 *.log
 
-# 3.0 rewrite: local reference material, never tracked
-/PyxForge-main (1)/
-/reference or similar target ui/
-/target ui reference 2/
-/refactor.md
-/refactor-v2.md
-
-# 3.0 rewrite: artifacts that design tools (Impeccable, shadcn MCP,
-# Chrome DevTools MCP, Apple HIG MCP) could write into the repo root.
-# The forbidden-technology check fails on these too.
+# Files that web tools could write into the repository root. The app has no web technology, and
+# tools/forbidcheck fails on these too.
 /.mcp.json
 /package.json
 /package-lock.json
@@ -19,18 +11,11 @@
 node_modules/
 .impeccable/
 
-# Internal AI-agent instructions, working notes and handoff files stay local. The repository
-# carries product documentation only (README, docs/), never agent prompts or plans.
+# Working notes and tool settings stay local: the repository carries product documentation only.
+/.internal/
 /.claude/
 /CLAUDE.md
-/CLAUDE.local.md
 /AGENTS.md
-/progress.md.md
-/require_pending.md
-/.internal/
-
-# Neovim's fallback log, written to the working folder when it cannot use its own.
-.nvimlog
 
 # Release builds: go run ./tools/release, and the Windows installer and portable archive
 # from go run ./tools/winpkg (dist/windows/).

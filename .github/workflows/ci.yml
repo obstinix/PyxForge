@@ -2,9 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [ main, v3 ]
+    branches: [ main ]
   pull_request:
-    branches: [ main, v3 ]
+    branches: [ main ]
 
 permissions:
   contents: read
@@ -16,7 +16,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # PyxForge 3.0: Go + Fyne. Per-commit gates from refactor-v2.md Section 16.1.
+  # The checks every commit passes, on both systems (CONTRIBUTING.md).
   go:
     name: Go (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
@@ -253,7 +253,7 @@ jobs:
           path: dist/*
           retention-days: 14
 
-  # PyxForge works offline, so its tests must pass offline too (Phase 16): every test runs in a
+  # PyxForge works offline, so its tests must pass offline too: every test runs in a
   # network namespace with only the loopback interface, after the modules and the test programs
   # have been fetched and built. A test that reached the internet, or a feature that quietly
   # needed it, fails here. The tools the Linux job installs are installed here as well, so the

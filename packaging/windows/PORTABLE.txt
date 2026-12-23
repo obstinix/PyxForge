@@ -13,7 +13,7 @@ PyxForge.exe. Nothing is installed and no administrator rights are needed. Windo
   examples\      a 512-byte boot sector project to try: open examples\boot-sector
 
 To open a project: run  PyxForge.exe "C:\path\to\project", drag a folder onto PyxForge.exe,
-or use File: Open Folder in New Window... in the command palette (Ctrl+Shift+P).
+or use File: Open Folder... in the command palette (Ctrl+Shift+P).
 
 Settings
 --------
