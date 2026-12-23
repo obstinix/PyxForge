@@ -173,7 +173,7 @@ func (s *Shell) cloneAt(remote, dest string) {
 	})
 	s.lastDialog = d
 	go func() {
-		_, err := git.CloneWithProgress(ctx, strings.TrimSpace(remote), dest, func(line string) {
+		_, err := git.Clone(ctx, strings.TrimSpace(remote), dest, func(line string) {
 			s.dispatch(func() {
 				if s.cloneDialog == d {
 					progress.SetText(line)

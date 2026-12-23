@@ -14,13 +14,9 @@ import (
 const CloneTimeout = 30 * time.Minute
 
 // Clone uses the same executable resolution, process containment and noninteractive
-// network policy as Fetch/Pull. An existing destination is never modified.
-func Clone(ctx context.Context, remote, destination string) (*Repo, error) {
-	return CloneWithProgress(ctx, remote, destination, nil)
-}
-
-// CloneWithProgress reports Git's progress output while cloning.
-func CloneWithProgress(ctx context.Context, remote, destination string, progress func(string)) (*Repo, error) {
+// network policy as Fetch/Pull. An existing destination is never modified. progress, when set,
+// gets Git's progress output meanwhile.
+func Clone(ctx context.Context, remote, destination string, progress func(string)) (*Repo, error) {
 	if _, ok := ctx.Deadline(); !ok {
 		var cancel context.CancelFunc
 		ctx, cancel = context.WithTimeout(ctx, CloneTimeout)

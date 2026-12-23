@@ -201,9 +201,6 @@ type Detector struct {
 	Refresh bool
 }
 
-// Detect checks every tool in Tools with the default detector.
-func Detect(ctx context.Context) []Status { return New().Detect(ctx, Tools) }
-
 // New returns a detector that uses the real PATH and runs version queries directly, never
 // through a shell.
 func New() *Detector {

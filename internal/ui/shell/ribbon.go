@@ -52,25 +52,6 @@ func (s *Shell) ribbonGroups() ([]string, map[string][]ribbonEntry, []ribbonEntr
 	return order, groups, foot
 }
 
-// ribbonEntries are every entry the ribbon shows, for tests: none of them dead.
-func (s *Shell) ribbonEntries() []ribbonEntry {
-	order, groups, foot := s.ribbonGroups()
-	var out []ribbonEntry
-	for _, g := range order {
-		for _, e := range groups[g] {
-			if e.label != "" {
-				out = append(out, e)
-			}
-		}
-	}
-	for _, e := range foot {
-		if e.label != "" {
-			out = append(out, e)
-		}
-	}
-	return out
-}
-
 // buildRibbon builds the ribbon from the registered panels.
 func (s *Shell) buildRibbon() fyne.CanvasObject {
 	toggle := kit.NewIconButton(icons.PanelLeft, "Show Names in the Ribbon", func() { s.setRibbonLabels(s.ribbonTop.Compact) })

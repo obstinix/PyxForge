@@ -795,10 +795,3 @@ func (s *Shell) resetLayout() {
 	s.relayout()
 	s.ribbonMark()
 }
-
-// areaCentre is the middle of an area on the canvas, for tests.
-func (s *Shell) areaCentre(a areaID) fyne.Position {
-	box := s.areas[a].box
-	p := fyne.CurrentApp().Driver().AbsolutePositionForObject(box)
-	return p.AddXY(box.Size().Width/2, box.Size().Height/2)
-}

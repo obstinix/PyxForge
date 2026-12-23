@@ -110,12 +110,6 @@ func (s *Shell) FocusInspector() {
 	s.activate(regionInspector)
 }
 
-// showDockTab opens the bottom panel on one of its tabs.
-func (s *Shell) showDockTab(i int) {
-	s.dock.SelectIndex(i)
-	s.FocusPanel()
-}
-
 // cycleTab moves to the next (step 1) or previous (step -1) tab of the active region, wrapping.
 // The explorer has no tabs, so there it cycles the editor's.
 func (s *Shell) cycleTab(step int) {

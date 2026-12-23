@@ -23,12 +23,6 @@ import (
 // ShellModifier is the modifier set of the shell's own chords: Ctrl+Shift (Cmd+Shift on macOS).
 const ShellModifier = fyne.KeyModifierShortcutDefault | fyne.KeyModifierShift
 
-// IsShellChord reports whether a shortcut is one of the shell's Ctrl+Shift chords.
-func IsShellChord(s fyne.Shortcut) bool {
-	c, ok := s.(*desktop.CustomShortcut)
-	return ok && c.Modifier == ShellModifier
-}
-
 // chord is the Ctrl+Shift chord on k.
 func chord(k fyne.KeyName) *desktop.CustomShortcut {
 	return &desktop.CustomShortcut{KeyName: k, Modifier: ShellModifier}
@@ -47,10 +41,6 @@ func ctrlTab(back bool) *desktop.CustomShortcut {
 		m |= fyne.KeyModifierShift
 	}
 	return &desktop.CustomShortcut{KeyName: fyne.KeyTab, Modifier: m}
-}
-
-func isPlainCtrl(c *desktop.CustomShortcut) bool {
-	return c.Modifier == fyne.KeyModifierShortcutDefault
 }
 
 func isTabSwitch(c *desktop.CustomShortcut) bool {

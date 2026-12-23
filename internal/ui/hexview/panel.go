@@ -254,9 +254,6 @@ func (p *Panel) sync() {
 	p.insn.SetText(Instruction(buf, v.Base+uint64(start), p.Mode))
 }
 
-// Integers reads the first bytes of b as u8, i8 and u16–u64 in both orders.
-func Integers(b []byte) string { return strings.Join(integerParts(b), "  ·  ") }
-
 func integerParts(b []byte) []string {
 	if len(b) == 0 {
 		return []string{"u8 …"}
