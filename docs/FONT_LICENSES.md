@@ -1,4 +1,4 @@
-# Bundled Fonts and Icons
+# Bundled fonts and icons
 
 Everything here ships inside the PyxForge binary through `go:embed`; nothing is downloaded at
 runtime. Each license text sits next to the files it covers.
@@ -8,7 +8,7 @@ Downloaded 2026-10-08; SHA-256 of each bundled file below.
 
 | Family | Files | Role | Source | License |
 |---|---|---|---|---|
-| Inter 4.1 | `Inter-Regular.ttf`, `Inter-Medium.ttf`, `Inter-SemiBold.ttf`, `Inter-Bold.ttf`, `Inter-Italic.ttf` | UI text (the default) | `github.com/rsms/inter` release v4.1, `Inter-4.1.zip` (33,707,794 bytes; GitHub publishes no digest; SHA-256 computed on download `9883fdd4a49d4fb66bd8177ba6625ef9a64aa45899767dde3d36aa425756b11e`), files from `extras/ttf/` | SIL OFL 1.1, `Inter-OFL.txt` |
+| Inter 4.1 | `Inter-Regular.ttf`, `Inter-Medium.ttf`, `Inter-SemiBold.ttf`, `Inter-Bold.ttf`, `Inter-Italic.ttf` | UI text (the default) | `github.com/rsms/inter` release v4.1, `Inter-4.1.zip`(SHA-256 `9883fdd4a49d4fb66bd8177ba6625ef9a64aa45899767dde3d36aa425756b11e`), files from `extras/ttf/` | SIL OFL 1.1, `Inter-OFL.txt` |
 | Geist 1.7.2 | `Geist-Regular.ttf`, `Geist-Medium.ttf`, `Geist-SemiBold.ttf` | display titles (SemiBold); UI text when chosen in Settings | `github.com/vercel/geist-font` release v1.7.2, archive SHA-256 `7fc800d2…b04e2` matched GitHub's published digest | SIL OFL 1.1, `Geist-OFL.txt` |
 | JetBrains Mono 2.304 | `JetBrainsMono-Regular.ttf`, `-Bold.ttf`, `-Italic.ttf` | code, data, terminal; Fyne monospace | `github.com/JetBrains/JetBrainsMono` release v2.304 (the release predates GitHub digests; archive SHA-256 `6f6376c6…7bbf` recorded) | SIL OFL 1.1, `JetBrainsMono-OFL.txt` |
 
@@ -27,8 +27,7 @@ Downloaded 2026-10-08; SHA-256 of each bundled file below.
 | JetBrainsMono-Italic.ttf | `9d0a1f7a708e6af183f1193b7e81d40da294f5c67682c085d8401c60aac8ded4` |
 
 The OFL allows bundling with software of any license, including Apache-2.0, provided the fonts
-are not sold on their own and keep their license and reserved names. Apple's SF fonts are never
-bundled.
+are not sold on their own and keep their license and reserved names.
 
 ## Icons (`internal/ui/icons/svg/`)
 
@@ -44,11 +43,5 @@ settings, square, step-forward, sun-moon, terminal, triangle-alert, x.
 18 were transcribed from Lucide's published icon source rather than copied from the verified
 archive; they are under the same ISC license and have not been checked against its digest:
 arrow-down-to-dot, arrow-up-from-dot, bell, book-open, bookmark, circle-dot, copy, eye, git-fork,
-layers, layout-dashboard, link, map, monitor, network, redo-dot, square-check, variable. Icons 20 px and larger (the
-ribbon's) are drawn with a 1.8-unit stroke, 1.5 px at 20 px; smaller ones keep Lucide's 2.
-
-All share one drawing style: 24 px grid, 2 px round strokes, `stroke="currentColor"`, no fills.
-PyxForge recolours them itself (`internal/ui/icons`), because Fyne's themed-resource recolouring
-replaces fills and would fill these outlines solid. It also rewrites Lucide's repeated arc
-parameters into explicit arc commands at load time: Fyne's SVG renderer draws implicit arc
-repetition wrongly (the settings gear rendered as an "8").
+layers, layout-dashboard, link, map, monitor, network, redo-dot, square-check, variable. PyxForge recolours the
+icons and draws the ones on the ribbon with a slightly thinner stroke.

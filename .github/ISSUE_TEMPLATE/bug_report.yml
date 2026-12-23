@@ -1,0 +1,23 @@
+name: Bug report
+description: Something does not work as it should
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what you got.
+    validations:
+      required: true
+  - type: textarea
+    id: version
+    attributes:
+      label: Version and system
+      description: The output of `pyxforge version`, and your version of Windows or Linux.
+    validations:
+      required: true
+  - type: textarea
+    id: more
+    attributes:
+      label: Logs or files
+      description: The Log tab, a crash log, or a small project that shows the problem.

@@ -1,28 +1,27 @@
 # Installing PyxForge
 
-PyxForge is one program that is both the desktop app and a command-line tool. It drives
-tools you install yourself: an assembler and compiler for building, QEMU for running, GDB for
-debugging, Git for version control. Once they are installed, nothing needs the network;
-PyxForge never downloads or installs programs on its own.
+PyxForge is one program, both the desktop app and a command-line tool. It uses other tools: an
+assembler and a compiler to build, QEMU to boot, GDB to debug. The setup wizard installs most of them
+for you, and nothing is downloaded unless you ask for it.
 
 ## Windows: the installer
 
-Download `PyxForge-Beta-Windows-x64.exe` from the
+Download `PyxForge-Windows-x64.exe` from the
 [releases page](https://github.com/obstinix/PyxForge/releases) and check it against
 `SHA256SUMS.txt` from the same release:
 
 ```powershell
-Get-FileHash .\PyxForge-Beta-Windows-x64.exe -Algorithm SHA256
+Get-FileHash .\PyxForge-Windows-x64.exe -Algorithm SHA256
 ```
 
 Every release carries signed build provenance. With the [GitHub CLI](https://cli.github.com/),
 
 ```powershell
-gh attestation verify .\PyxForge-Beta-Windows-x64.exe --repo obstinix/PyxForge
+gh attestation verify .\PyxForge-Windows-x64.exe --repo obstinix/PyxForge
 ```
 
 checks that the file was built by this repository's release workflow from the tagged commit.
-`PyxForge-Beta-Windows-x64.spdx.json` (an SPDX 2.3 SBOM, attested to the same files) lists what
+`PyxForge-Windows-x64.spdx.json` (an SPDX 2.3 SBOM, attested to the same files) lists what
 the installer and the archive contain (PyxForge, its Go modules and the bundled Git) and what
 built them, including the C compiler's version.
 
@@ -82,7 +81,7 @@ defaults to No). Projects are never removed.
 
 ### Portable archive
 
-`PyxForge-Beta-Windows-x64-Portable.zip` holds the same files plus `examples\boot-sector` and
+`PyxForge-Windows-x64-Portable.zip` holds the same files plus `examples\boot-sector` and
 `PORTABLE.txt`, a one-page guide. Unzip it anywhere and run `PyxForge.exe`; there is nothing to
 install or uninstall. Settings still go to
 your profile (the folders under [Where PyxForge keeps things](#where-pyxforge-keeps-things)), so
@@ -94,7 +93,7 @@ delete those as well to remove every trace.
 |---|---|---|
 | Windows 11, x86-64 | Supported | Build, the full test suite, the desktop app (editor, terminal, build, Git, Run and Debug in QEMU), process clean-up after a forced exit |
 | Linux, x86-64 (Ubuntu 24.04) | Supported | Build, the full test suite in CI and WSL2, the desktop app under X11 (Xvfb), Run and Debug in QEMU, clean-up after `kill -9` |
-| macOS | Not supported yet | Compiles and passes `go vet` in CI; never run |
+| macOS | Not supported | Tests run in CI and some of them fail |
 
 The desktop app needs Windows 10 version 1809 or later (x64) or Linux, and an OpenGL 2.1
 driver: any GPU driver from the last decade. Windows' basic display driver in some virtual
@@ -199,8 +198,7 @@ go run ./tools/winpkg -version 3.1.0
 
 writes `dist\windows\PyxForge-Setup-3.1.0.exe`, `PyxForge-Portable-3.1.0.zip`, the SBOM
 `PyxForge-3.1.0.spdx.json`, `SHA256SUMS.txt` and the staged folder `PyxForge-3.1.0` (a GitHub
-Release carries the installer, the archive and the SBOM under its channel's name, such as
-`PyxForge-Beta-Windows-x64.exe`: `.github/scripts/release-assets.sh`). It:
+release carries them under shorter names, such as `PyxForge-Windows-x64.exe`). It:
 
 - builds `PyxForge.exe` (no console) and `pyxforge.com`, each twice, and stops unless both
   builds are byte-identical;
@@ -291,10 +289,8 @@ PyxForge writes nothing into your projects except what your build tools write. I
 The user config folder is `%AppData%` on Windows and `~/.config` on Linux; the user cache folder
 is `%LocalAppData%` and `~/.cache`.
 
-PyxForge also leaves an empty `%LocalAppData%\fyne` on Windows. Release candidates before 3.0's
-own editor (D16) unpacked a Neovim configuration into `PyxForge/nvim-runtime` in the user cache
-folder and kept Neovim data in `%LocalAppData%\pyxforge-data`; `pyxforge clean` removes the
-first, and the second can be deleted by hand. The installer's uninstaller offers to delete
+PyxForge also leaves an empty `%LocalAppData%\fyne` on Windows. `pyxforge clean` removes caches it can
+make again, and what 3.0 pre-releases left behind. The installer's uninstaller offers to delete
 PyxForge's folders, never your projects. Without the installer, delete the program and the folders above.
 
 ## Troubleshooting
@@ -318,8 +314,7 @@ PyxForge's folders, never your projects. Without the installer, delete the progr
 ## Safety
 
 Opening a project runs nothing from it: PyxForge reads `pyxforge.toml`, lists files and runs
-`git status` with Git's file-system-monitor hook and the repository's own filters disabled
-(decision D14). Language servers start for files you
+`git status` with Git's file-system-monitor hook and the repository's own filters disabled. Language servers start for files you
 open; one that can run the project's own code (rust-analyzer, gopls, pyright, TypeScript's, asm-lsp,
 lua-language-server) starts only in a folder you trust. Build, Run and Debug run the tools `pyxforge.toml` names, with their arguments passed
 directly (never through a shell), only when you ask; review that file in a project you did not

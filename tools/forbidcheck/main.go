@@ -17,10 +17,8 @@ import (
 	"strings"
 )
 
-// Paths that may contain forbidden technology: documentation and the project's earlier UI kit,
-// which is reference material. The 2.x stack (legacy/) is gone, so nothing there is
-// exempt any more.
-var allowedPrefixes = []string{"docs/", "pyforge_ui_kit/"}
+// allowedPrefixes are the folders that may hold it: documentation.
+var allowedPrefixes = []string{"docs/"}
 
 var forbiddenExts = map[string]bool{
 	".html": true, ".htm": true, ".css": true, ".js": true, ".mjs": true, ".cjs": true,

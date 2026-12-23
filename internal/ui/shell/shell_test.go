@@ -400,10 +400,10 @@ func TestToolchainReport(t *testing.T) {
 	}
 }
 
-// TestKeymapDocumentsEveryChord keeps docs/architecture/KEYMAP.md true: every chord the shell
+// TestKeymapDocumentsEveryChord keeps docs/KEYMAP.md true: every chord the shell
 // registers must be listed there with its command.
 func TestKeymapDocumentsEveryChord(t *testing.T) {
-	data, err := os.ReadFile(filepath.Join("..", "..", "..", "docs", "architecture", "KEYMAP.md"))
+	data, err := os.ReadFile(filepath.Join("..", "..", "..", "docs", "KEYMAP.md"))
 	if err != nil {
 		t.Fatal(err)
 	}

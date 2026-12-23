@@ -108,11 +108,11 @@ func main() {
 	scenarios = append(scenarios,
 		scenario{"editor-native-smoked-kraft-crimson-1440", sel(sk, theme.Crimson), wide, openBoot},
 		scenario{"editor-native-ink-paper-amber-1440", sel(ip, theme.Amber), wide, openBoot},
-		// Two editor groups: boot.asm split to the right of README.md and ROADMAP.md.
+		// Two editor groups: boot.asm split to the right of README.md and INSTALL.md.
 		scenario{"editor-groups-smoked-kraft-crimson-1440", sel(sk, theme.Crimson), wide,
 			func(s *shell.Shell, root string) {
 				openReadme(s, root)
-				s.OpenFile(filepath.Join(root, "docs", "ROADMAP.md"))
+				s.OpenFile(filepath.Join(root, "docs", "INSTALL.md"))
 				openBoot(s, root)
 				s.Commands().Run("view.splitRight")
 			}},
@@ -120,7 +120,7 @@ func main() {
 		scenario{"tabs-pinned-smoked-kraft-crimson-1440", sel(sk, theme.Crimson), wide,
 			func(s *shell.Shell, root string) {
 				openReadme(s, root)
-				s.OpenFile(filepath.Join(root, "docs", "ROADMAP.md"))
+				s.OpenFile(filepath.Join(root, "docs", "INSTALL.md"))
 				openBoot(s, root)
 				s.Commands().Run("view.pinTab")
 			}},
