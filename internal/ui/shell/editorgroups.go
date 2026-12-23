@@ -40,9 +40,8 @@ func (s *Shell) newGroup() *kit.Tabs {
 		if it == s.welcome {
 			s.win.Canvas().Unfocus()
 		}
-		s.explorer.SetActive(s.activeFile())
-		s.graphs.syncLocal()    // the Local Graph follows the active file
-		s.forge.activeChanged() // and so do Backlinks
+		s.syncEditor()
+		s.forge.activeChanged() // Backlinks follow the active file too
 	}
 	// A document's tab asks about unsaved changes before it closes; other tabs
 	// (Settings, placeholders) close at once.
@@ -109,12 +108,16 @@ func (s *Shell) setActiveGroup(g *kit.Tabs) {
 	if s.editors == g {
 		return
 	}
-	if s.editors != nil {
-		s.editors.SetAccent(false)
+	before := s.editors
+	if before != nil {
+		before.SetAccent(false)
 	}
 	s.editors = g
 	s.regionBars[regionEditor] = g
 	g.SetAccent(s.active == regionEditor)
+	if before != nil {
+		s.syncEditor() // the active file is this group's now
+	}
 }
 
 // allTabs lists every editor tab, group by group.

@@ -3,13 +3,14 @@ package shell
 import (
 	"bytes"
 	"fmt"
-	"github.com/obstinix/PyxForge/internal/outline"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
 	"sync/atomic"
 	"time"
+
+	"github.com/obstinix/PyxForge/internal/outline"
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/container"
@@ -450,7 +451,7 @@ func (s *Shell) syncBookmarks() {
 
 func (s *Shell) buildBreakpointsPanel() {
 	s.breakpointList = newRowList(placeholder(icons.Circle, "No breakpoints",
-		"F9 or a click in the editor's gutter sets one; Debug in QEMU stops there."),
+		"F9 or a click in the editor's gutter sets one; Debug Current File and Debug in QEMU stop there."),
 		func(i int) {
 			if i < len(s.breakpointRows) {
 				b := s.breakpointRows[i]

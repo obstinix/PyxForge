@@ -29,21 +29,20 @@ type choice struct {
 // choose asks a question with a button per choice, and Cancel.
 func (s *Shell) choose(title, message string, choices ...choice) {
 	var d dialog.Dialog
-	buttons := container.NewHBox()
-	cancel := newDialogButton(s, "Cancel", func() { d.Hide() })
-	buttons.Add(cancel)
+	buttons := []fyne.CanvasObject{newDialogButton(s, "Cancel", func() { d.Hide() })}
 	for _, c := range choices {
 		b := newDialogButton(s, c.label, func() { d.Hide(); c.run() })
 		if c.primary {
 			b.Variant = kit.ButtonCTA
 		}
-		buttons.Add(b)
+		buttons = append(buttons, b)
 	}
 	text := widget.NewLabel(message)
 	text.Wrapping = fyne.TextWrapWord
-	content := container.NewBorder(nil, buttons, nil, nil, text)
-	d = newPyxDialog(title, content, s.win)
-	d.Resize(fyne.NewSize(460, content.MinSize().Height+80))
+	frame := newPyxDialog(title, text, s.win)
+	frame.SetButtons(buttons)
+	frame.Resize(fyne.NewSize(460, 0)) // as tall as the text needs
+	d = frame
 	s.present(d, nil)
 	s.lastDialog = d
 }

@@ -93,7 +93,7 @@ func (s *Shell) buildDebugPanels() {
 		return container.New(layout.NewCustomPaddedLayout(theme.Space1, theme.Space1, theme.Space2, theme.Space2), o)
 	}
 	v.session = container.New(&tall{h: 240, least: true}, container.NewBorder(
-		container.NewVBox(pad(v.state), pad(bar), kit.NewRule(false), pad(v.stackHead)),
+		container.NewVBox(container.New(layout.NewCustomPaddedLayout(theme.Space3, theme.Space1, theme.Space2, theme.Space2), v.state), pad(bar), kit.NewRule(false), pad(v.stackHead)),
 		container.NewVBox(v.outputBox, pad(v.input)), nil, nil, v.stack))
 	v.body = container.NewStack(placeholder(icons.Bug, "Nothing is being debugged", debuggerIdle))
 
@@ -108,11 +108,11 @@ func (s *Shell) buildDebugPanels() {
 	v.detail = kit.NewText("", kit.Mono, kit.Tertiary)
 	v.detail.TextSize = theme.TextSmall
 	v.varsFull = container.NewBorder(container.New(&tall{h: theme.Space1}, layout.NewSpacer()), pad(v.detail), nil, nil, v.vars)
-	v.varsBody = container.NewStack(placeholder(icons.List, "No variables", varsIdle))
+	v.varsBody = container.NewStack(placeholder(icons.Variable, "No variables", varsIdle))
 
 	s.registerPanel(&panel{id: "debugger", icon: icons.Bug, home: areaRight, host: true,
 		item: container.NewTabItem("Debugger", v.body)}, true)
-	s.registerPanel(&panel{id: "variables", icon: icons.List, home: areaRight, host: true,
+	s.registerPanel(&panel{id: "variables", icon: icons.Variable, home: areaRight, host: true,
 		item: container.NewTabItem("Variables", v.varsBody)}, true)
 	v.sync()
 }
@@ -224,7 +224,7 @@ func (v *debugPanels) ended(why string) {
 
 func (v *debugPanels) noVars(why string) {
 	v.tree, v.shown = nil, nil
-	v.swap(v.varsBody, placeholder(icons.List, "No variables", why))
+	v.swap(v.varsBody, placeholder(icons.Variable, "No variables", why))
 }
 
 // elsewhere says that a program runs under a debugger in the Terminal, where its own commands

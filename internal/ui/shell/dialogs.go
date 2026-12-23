@@ -31,7 +31,7 @@ func (s *Shell) about() {
 		{"Workspace", s.root},
 	} {
 		facts.Add(kit.NewText(row[0], kit.Body, kit.Tertiary))
-		facts.Add(kit.NewText(row[1], kit.Mono, kit.Primary))
+		facts.Add(container.New(layout.NewCustomPaddedLayout(0, 0, theme.Space3, 0), kit.NewText(row[1], kit.Mono, kit.Primary)))
 	}
 	content := container.NewVBox(name,
 		kit.NewText("A native development environment.", kit.Body, kit.Primary),

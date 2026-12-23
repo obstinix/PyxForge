@@ -55,14 +55,16 @@ func (s *Shell) welcomeView() fyne.CanvasObject {
 	check.Checked = s.app.Preferences().BoolWithFallback(prefWelcome, true)
 	body := container.NewVBox(title, subtitle,
 		container.New(&welcomeColumns{}, start, open),
-		kit.Title("Next steps"), next,
+		kit.Title("Next steps"), container.New(layout.NewCustomPaddedLayout(0, 0, -theme.Space3, 0), next), // a ghost button's icon on the column's edge
 		container.New(layout.NewCustomPaddedLayout(theme.Space4, 0, 0, 0), kit.Title("Recent projects")), s.welcomeRecent)
 	if s.root != "" {
-		body.Add(container.NewHBox(welcomeAction(icons.Folder, "Close Workspace", s.closeWorkspace)))
+		body.Add(container.New(layout.NewCustomPaddedLayout(0, 0, -theme.Space3, 0),
+			container.NewHBox(welcomeAction(icons.Folder, "Close Workspace", s.closeWorkspace))))
 	}
 	version := kit.NewText("PyxForge "+buildinfo.Version+" · works offline · drop a folder here to open it", kit.Body, kit.Tertiary)
 	version.TextSize = theme.TextSmall
-	body.Add(container.New(layout.NewCustomPaddedLayout(theme.Space4, 0, 0, 0), container.NewBorder(nil, nil, check, nil, container.NewHBox(layout.NewSpacer(), version))))
+	body.Add(container.New(layout.NewCustomPaddedLayout(theme.Space4, 0, 0, 0), container.NewBorder(nil, nil,
+		container.New(layout.NewCustomPaddedLayout(0, 0, -theme.Space2, 0), check), nil, container.NewHBox(layout.NewSpacer(), version))))
 	s.welcomeScroll = container.NewVScroll(container.New(&welcomeLayout{}, body))
 	return s.welcomeScroll
 }

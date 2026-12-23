@@ -48,8 +48,9 @@ func newPyxDialog(title string, content fyne.CanvasObject, win fyne.Window) *pyx
 	d.foot = container.NewHBox(layout.NewSpacer())
 	d.footRow = container.New(layout.NewCustomPaddedLayout(0, theme.Space4, theme.Space4, theme.Space4), d.foot)
 	d.footRow.Hide()
-	d.float = kit.NewGlassFloat(container.NewBorder(container.NewVBox(head, kit.NewRule(false)), d.footRow, nil, nil,
-		kit.NewPlate(body)))
+	plate := kit.NewPlate(body)
+	plate.Inset = theme.Space2 // clear of the dialog's rounded corners and its rim
+	d.float = kit.NewGlassFloat(container.NewBorder(container.NewVBox(head, kit.NewRule(false)), d.footRow, nil, nil, plate))
 	d.float.Padding = 0
 	d.layer = container.New(&dialogLayout{d: d}, newScrim(func() {}), d.float)
 	return d

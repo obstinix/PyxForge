@@ -84,7 +84,7 @@ type diffView struct {
 
 	list   *widget.List
 	title  *widget.Label
-	stats  *widget.Label
+	stats  *kit.Note
 	prev   *kit.Button
 	next   *kit.Button
 	body   *fyne.Container
@@ -137,8 +137,7 @@ func (s *Shell) newDiffView(repo *git.Repo) *diffView {
 	v := &diffView{s: s, repo: repo, hunk: -1}
 	v.title = widget.NewLabel("")
 	v.title.Truncation = fyne.TextTruncateEllipsis
-	v.stats = widget.NewLabel("")
-	v.stats.Importance = widget.LowImportance
+	v.stats = kit.NewNote("")
 	v.prev = kit.NewButton("Previous Change", func() { v.goTo(-1) })
 	v.next = kit.NewButton("Next Change", func() { v.goTo(1) })
 	refresh := kit.NewButton("Refresh", v.reload)

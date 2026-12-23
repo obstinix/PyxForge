@@ -164,7 +164,7 @@ func (s *Shell) newSettingsModal() *settingsModal {
 	m.close.Variant = kit.ButtonIcon
 	m.scroll = container.NewVScroll(container.NewStack())
 	m.results = container.NewVBox()
-	m.resultsScroll = container.NewVScroll(container.New(layout.NewCustomPaddedLayout(0, theme.Space4, theme.Space6, theme.Space6), m.results))
+	m.resultsScroll = container.NewVScroll(container.New(layout.NewCustomPaddedLayout(theme.Space4, theme.Space4, theme.Space6, theme.Space6), m.results))
 	m.resultsScroll.Hide()
 
 	left := container.New(layout.NewCustomPaddedLayout(theme.Space4, theme.Space4, theme.Space3, theme.Space3),
@@ -197,7 +197,7 @@ func (m *settingsModal) show(id string) {
 	}
 	m.current = id
 	m.title.SetText(p.title)
-	m.scroll.Content = container.New(layout.NewCustomPaddedLayout(0, theme.Space6, theme.Space6, theme.Space6), p.content)
+	m.scroll.Content = container.New(layout.NewCustomPaddedLayout(theme.Space4, theme.Space6, theme.Space6, theme.Space6), p.content)
 	m.scroll.Offset = fyne.NewPos(0, 0)
 	m.scroll.Refresh()
 	if m.search.Text != "" {

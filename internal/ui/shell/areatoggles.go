@@ -53,6 +53,7 @@ func (s *Shell) relayout() {
 	s.syncRail()
 	if s.content != nil { // nil while the window is being built
 		s.content.Refresh()
+		s.freshen()
 	}
 }
 

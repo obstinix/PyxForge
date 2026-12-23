@@ -67,9 +67,10 @@ func (s *Shell) confirmBroad(dir, what string, open func()) {
 	text := widget.NewLabel(fmt.Sprintf("%s is %s. PyxForge would list, search and watch every file in it, "+
 		"which can take minutes and a lot of memory. Open a project folder inside it instead.", dir, what))
 	text.Wrapping = fyne.TextWrapWord
-	content := container.NewBorder(nil, container.NewHBox(cancel, anyway), nil, nil, text)
-	d = newPyxDialog("Open "+what+"?", content, s.win)
-	d.Resize(fyne.NewSize(480, content.MinSize().Height+80))
+	frame := newPyxDialog("Open "+what+"?", text, s.win)
+	frame.SetButtons([]fyne.CanvasObject{anyway, cancel})
+	frame.Resize(fyne.NewSize(480, 0)) // as tall as the text needs
+	d = frame
 	s.present(d, func() { d.Hide() }) // Enter cancels
 	s.lastDialog = d
 }
@@ -195,9 +196,9 @@ func (s *Shell) recentRow(dir string) fyne.CanvasObject {
 	head := fyne.CanvasObject(name)
 	if missing {
 		icon = kit.NewIcon(icons.TriangleAlert, kit.Warning)
-		missingName := kit.NewText(filepath.Base(dir), kit.Strong, kit.Disabled)
+		missingName := kit.NewText(filepath.Base(dir), kit.Strong, kit.Tertiary)
 		// Indented as a link's text is, so the names line up from row to row.
-		head = container.New(layout.NewCustomPaddedLayout(0, 0, theme.Space2, 0),
+		head = container.New(layout.NewCustomPaddedLayout(theme.Space1, theme.Space1, theme.Space2, 0),
 			container.NewHBox(missingName, welcomeChip("Not found", kit.Warning)))
 		actions = container.NewHBox(kit.NewButton("Locate…", func() { s.locate(dir) }), remove)
 	}

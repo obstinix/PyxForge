@@ -95,12 +95,13 @@ func (s *Shell) askTrust(dir, action string, commands [][]string, run func()) {
 		s.logf("%s not run: %s is not trusted", action, dir)
 	})
 	body := container.NewVBox(intro, container.NewPadded(list), note)
-	content := container.NewBorder(nil, container.NewHBox(cancel, trust), nil, nil, body)
-	d = newPyxDialog("Trust "+filepath.Base(dir)+"?", content, s.win)
-	d.Resize(fyne.NewSize(560, content.MinSize().Height+80))
+	frame := newPyxDialog("Trust "+filepath.Base(dir)+"?", body, s.win)
+	frame.SetButtons([]fyne.CanvasObject{cancel, trust})
+	frame.Resize(fyne.NewSize(560, 0)) // as tall as the text needs
+	d = frame
 	s.present(d, nil) // Enter does not trust: that takes the button
 	s.lastDialog = d
-	s.trustPrompt = &trustPrompt{dir: dir, action: action, trust: trust, cancel: cancel, content: content}
+	s.trustPrompt = &trustPrompt{dir: dir, action: action, trust: trust, cancel: cancel, content: body}
 }
 
 // trustPrompt is the trust dialog showing, for tests.

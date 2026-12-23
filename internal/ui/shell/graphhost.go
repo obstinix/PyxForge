@@ -38,7 +38,7 @@ type graphHost struct {
 	local      *graphview.View
 	localTab   *container.TabItem
 	localDepth *kit.Slider
-	localNote  *kit.Text
+	localNote  *kit.Note
 	localFor   string // the file the Local Graph shows
 
 	rebuildTimer *time.Timer // a graph with symbols is built again a moment after files change
@@ -188,9 +188,11 @@ func (s *Shell) buildLocalGraph() *container.TabItem {
 	ls.Orphans, ls.Attachments = true, true
 	h.local.SetSettings(ls)
 	h.localDepth = kit.NewSlider("Depth", 1, 3, 1, 1, func(float64) { h.localFor = ""; h.syncLocal() })
-	h.localNote = kit.NewText("Open a file to see what it links to.", kit.Body, kit.Tertiary)
+	h.localNote = kit.NewNote("Open a file to see what it links to.").Align(fyne.TextAlignCenter)
+	h.localNote.Wrapping = fyne.TextWrapWord // the sidebar may be narrower than the note
 	top := container.New(layout.NewCustomPaddedLayout(theme.Space1, theme.Space1, theme.Space2, theme.Space2), h.localDepth)
-	h.localTab = container.NewTabItem("Graph", container.NewBorder(top, nil, nil, nil, container.NewStack(h.local, container.NewCenter(h.localNote))))
+	h.localTab = container.NewTabItem("Graph", container.NewBorder(top, nil, nil, nil, container.NewStack(h.local,
+		container.New(&column{max: 360}, h.localNote))))
 	return h.localTab
 }
 

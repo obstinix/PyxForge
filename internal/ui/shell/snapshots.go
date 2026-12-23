@@ -57,8 +57,7 @@ func (s *Shell) buildSnapshots() *container.TabItem {
 	p.machBox = container.NewVBox()
 	lists := container.NewVScroll(container.New(layout.NewCustomPaddedLayout(theme.Space1, theme.Space1, theme.Space2, theme.Space2),
 		container.NewVBox(p.diagBox, p.machBox)))
-	split := container.NewHSplit(lists, p.out.Widget())
-	split.Offset = 0.55
+	split := newSashSplit(0.55, lists, p.out.Widget())
 	p.tab = container.NewTabItem("Snapshots", container.NewBorder(top, nil, nil, nil, split))
 	p.show()
 	return p.tab
@@ -138,9 +137,8 @@ func (p *snapshotPanel) show() {
 }
 
 func hint(text string) fyne.CanvasObject {
-	l := widget.NewLabel(text)
+	l := kit.NewNote(text)
 	l.Wrapping = fyne.TextWrapWord
-	l.Importance = widget.LowImportance
 	return l
 }
 

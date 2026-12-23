@@ -3,10 +3,11 @@ package shell
 import (
 	"context"
 	"errors"
-	"github.com/obstinix/PyxForge/internal/ui/kit"
 	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/obstinix/PyxForge/internal/ui/kit"
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/container"
@@ -160,8 +161,8 @@ func (s *Shell) cloneAt(remote, dest string) {
 		progress.SetText("Cancelling clone…")
 		cancelButton.Disable()
 	}
-	content := container.NewBorder(nil, container.NewCenter(cancelButton), nil, nil, progress)
-	d := newPyxDialog("Cloning repository", content, s.win)
+	d := newPyxDialog("Cloning repository", progress, s.win)
+	d.SetButtons([]fyne.CanvasObject{cancelButton})
 	d.SetCloseable(false) // the clone runs to its end or its error
 	d.Resize(fyne.NewSize(480, 150))
 	s.cloneDialog = d
