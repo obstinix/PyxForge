@@ -12,7 +12,7 @@ import (
 
 // TestClean: pyxforge clean removes compiled programs, the state of a workspace whose folder
 // is gone and the Neovim configuration release candidates unpacked, and keeps an existing
-// workspace's state (#54).
+// workspace's state.
 func TestClean(t *testing.T) {
 	cache, config := t.TempDir(), t.TempDir()
 	t.Setenv("LOCALAPPDATA", cache) // os.UserCacheDir on Windows

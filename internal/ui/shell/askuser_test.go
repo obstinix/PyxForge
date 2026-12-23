@@ -16,7 +16,7 @@ import (
 )
 
 // TestAskUserDialogs: a password is typed into a hidden field and answered; a new server's
-// trust is a choice made by hand; Esc and Cancel answer nothing (#67).
+// trust is a choice made by hand; Esc and Cancel answer nothing.
 func TestAskUserDialogs(t *testing.T) {
 	a := test.NewTempApp(t)
 	q := make(queue, 64)
@@ -85,7 +85,7 @@ func TestAskUserDialogs(t *testing.T) {
 
 // TestFetchAsksForCredentials: a fetch from a server that wants a password makes Git ask
 // through the helper, which opens the question in this window; cancelling it ends the fetch
-// as not signed in (#67).
+// as not signed in.
 func TestFetchAsksForCredentials(t *testing.T) {
 	root := t.TempDir()
 	gitInit(t, root)

@@ -18,7 +18,7 @@ import (
 )
 
 // Paths that may contain forbidden technology: documentation and the project's earlier UI kit,
-// which is reference material. The 2.x stack (legacy/) is gone (D19), so nothing there is
+// which is reference material. The 2.x stack (legacy/) is gone, so nothing there is
 // exempt any more.
 var allowedPrefixes = []string{"docs/", "pyforge_ui_kit/"}
 

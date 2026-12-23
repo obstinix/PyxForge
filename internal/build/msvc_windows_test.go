@@ -15,7 +15,7 @@ import (
 
 // TestRealMSVCDiagnostics builds with Microsoft's compiler, linker and assembler where Visual
 // Studio or its Build Tools are installed (every GitHub Windows runner), from a folder whose
-// name has a space and a non-ASCII letter, through PyxForge's own build runner (#71). Every
+// name has a space and a non-ASCII letter, through PyxForge's own build runner. Every
 // problem must point at the real file, line and column, with its code. The messages' words are
 // not compared: they change between versions.
 //

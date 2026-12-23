@@ -74,7 +74,7 @@ func (m *machine) lineBreaks(list []Breakpoint) []lineBreak {
 
 // setLineBreaks sets breakpoints in a stopped session and returns the numbers of those set and
 // why the others were not. A line GDB has no address for (a flat binary has no debug
-// information) is set at the address addr gives it from a NASM listing, when it can (#61).
+// information) is set at the address addr gives it from a NASM listing, when it can.
 func setLineBreaks(ctx context.Context, sess *gdb.Session, breaks []lineBreak, addr func(file string, line int) (uint64, bool)) (map[string]string, []string) {
 	set := map[string]string{}
 	var failed []string
@@ -123,7 +123,7 @@ func (m *machine) syncBreakpoints(list []Breakpoint) {
 	if !m.paused {
 		// GDB can't change breakpoints while the target runs: pause it, change them at the stop
 		// and continue (execEvent), so a breakpoint set while the machine runs takes effect at
-		// once (#20) rather than at whatever stops it next.
+		// once rather than at whatever stops it next.
 		m.bpDirty = true
 		if !m.bpResume && !m.starting {
 			m.bpResume = true

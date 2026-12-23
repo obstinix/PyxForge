@@ -28,14 +28,14 @@ type Repo struct {
 	// the user for a password or passphrase itself (internal/askpass).
 	Env []string
 	// AllowHooksPath reports, when a command that runs hooks is about to, whether the
-	// repository's own core.hooksPath may run (#30): the shell answers whether the workspace is
+	// repository's own core.hooksPath may run: the shell answers whether the workspace is
 	// trusted. Nil allows it, as git does.
 	AllowHooksPath func() bool
 }
 
 // HooksPathError means the repository's own configuration sets core.hooksPath, so the command
 // would run hook scripts from a folder the project chose, and PyxForge may not run them yet
-// (#30). The hooks in .git/hooks are not affected: they don't travel with a clone or an
+// . The hooks in .git/hooks are not affected: they don't travel with a clone or an
 // archive, while a hooks folder named in an unpacked .git/config does.
 type HooksPathError struct{ Path string }
 
@@ -242,7 +242,7 @@ type reader interface{ Read([]byte) (int, error) }
 const projectProgramKeys = `^(filter\..+\.(clean|smudge|process)|merge\..+\.driver|gpg\.(.+\.)?program|gpg\.ssh\.defaultkeycommand|core\.hookspath|gc\.recentobjectshook)$`
 
 // ProjectProgramError means the repository's own configuration names a program that the
-// operation would make Git run. PyxForge runs nothing a project names (decision D14), so the
+// operation would make Git run. PyxForge runs nothing a project names, so the
 // operation is left to a terminal, where the user runs Git knowingly.
 type ProjectProgramError struct {
 	Key, Value string

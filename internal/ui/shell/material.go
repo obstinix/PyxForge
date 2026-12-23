@@ -14,7 +14,7 @@ import (
 	"github.com/obstinix/PyxForge/internal/ui/theme"
 )
 
-// Liquid Glass (D21): Settings › Appearance › Material chooses what floating surfaces are made
+// Liquid Glass: Settings › Appearance › Material chooses what floating surfaces are made
 // of. Flat is the default.
 const (
 	prefMaterial  = "appearance.material"  // "flat" or "glass"
@@ -37,7 +37,7 @@ func glassBlurStep(p fyne.Preferences) int {
 }
 
 // loadMaterial gives the theme the material in the user's preferences.
-// Glass is the default (D26): a preference with no material set gets Glass; an
+// Glass is the default: a preference with no material set gets Glass; an
 // explicit Flat is kept.
 func loadMaterial(p fyne.Preferences) {
 	m := theme.Glass

@@ -9,7 +9,7 @@ import (
 var _ fyne.Accessible = (*row)(nil)
 
 // AccessibilityLabel names a tree row as it reads: the file or folder name, and for a folder,
-// that it is one (#49).
+// that it is one.
 func (r *row) AccessibilityLabel() string {
 	name := path.Base(r.id)
 	if r.dir {

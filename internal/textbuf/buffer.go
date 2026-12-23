@@ -2,7 +2,7 @@
 // lines, edits that report what changed (for syntax highlighting and language
 // servers), grouped undo and redo, and loading and saving that keep the file's line endings
 // and encoding (UTF-8, with or without a byte-order mark, or UTF-16 with one). It knows nothing about drawing or
-// input (ARCHITECTURE_DECISIONS.md, D16).
+// input (ARCHITECTURE_DECISIONS.md).
 package textbuf
 
 import (

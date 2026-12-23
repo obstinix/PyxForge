@@ -28,7 +28,7 @@ import (
 // boots it, and how GDB connects, checked as it is typed, then written into pyxforge.toml (a new
 // file, or the tables added at the end of the existing one; nothing else in it changes). For a
 // project that has a [qemu] table the form starts from it and changes its keys in place, which
-// keeps the file's comments (#69).
+// keeps the file's comments.
 
 // machineDraft is what Set Up Machine collects.
 type machineDraft struct {
@@ -176,7 +176,7 @@ func machineSetUp(root string) (c *config.Config, ok bool, problem error) {
 }
 
 // setup offers the form, empty for a project without a [qemu] table and filled from it for one
-// that has it (#69); pyxforge.toml in the editor when it does not load.
+// that has it; pyxforge.toml in the editor when it does not load.
 func (m *machine) setup() {
 	if !m.s.requireWorkspace() {
 		return
@@ -263,7 +263,7 @@ func (m *machine) setupFormFrom(from *machineDraft) {
 
 	items := []*widget.FormItem{
 		widget.NewFormItem("Boot", kind),
-		widget.NewFormItem("File", image), // the entry itself, so the form sees its validation (#26)
+		widget.NewFormItem("File", image), // the entry itself, so the form sees its validation
 		widget.NewFormItem("QEMU", qemuSel),
 		widget.NewFormItem("Machine", machineEntry),
 		widget.NewFormItem("Memory", memory),
@@ -303,7 +303,7 @@ func (m *machine) setupFormFrom(from *machineDraft) {
 }
 
 // editMachine changes the machine keys of a pyxforge.toml that has a [qemu] table, line by
-// line, so its comments and other tables stay as they were (#69). The result is parsed back and
+// line, so its comments and other tables stay as they were. The result is parsed back and
 // must say what the draft says, or nothing is written.
 func editMachine(root, text string, d machineDraft) (string, error) {
 	image := relImage(root, d.Image)

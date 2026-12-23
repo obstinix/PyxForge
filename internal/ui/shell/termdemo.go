@@ -58,7 +58,7 @@ func (t *terminalHost) demoSession(name string, cmds []demoCmd) *termSession {
 
 // ShowTerminalDemo opens the Terminal with demo sessions: one with a successful command, a
 // failed one and a collapsed one, the pointer over the failed one; split shows two sessions
-// side by side. For review renders.
+// side by side. For renders.
 func (s *Shell) ShowTerminalDemo(split bool) {
 	t := s.term
 	a := t.demoSession("Shell 1", demoBuild)

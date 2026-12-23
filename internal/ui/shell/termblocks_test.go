@@ -234,7 +234,7 @@ func TestSendBlockToProblems(t *testing.T) {
 }
 
 // TestTerminalPromptChords: the chords for the previous and next command and for finding in
-// the output are Ctrl+Shift ones, which K2 leaves PyxForge, and the terminal hands them over.
+// the output are Ctrl+Shift ones, which are PyxForge's, and the terminal hands them over.
 func TestTerminalPromptChords(t *testing.T) {
 	s, _ := newTestShell(t)
 	for id, keys := range map[string]string{"terminal.previousPrompt": "Ctrl+Shift+Up", "terminal.nextPrompt": "Ctrl+Shift+Down", "terminal.find": "Ctrl+Shift+F"} {

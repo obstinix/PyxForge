@@ -216,7 +216,7 @@ func TestLargeFileFrameTime(t *testing.T) {
 	}
 }
 
-// TestGlassPopups: with Liquid Glass (D21) the completion list floats on a blurred, tinted frame
+// TestGlassPopups: with Liquid Glass the completion list floats on a blurred, tinted frame
 // around an opaque plate; flat, it is one opaque box with no blur.
 func TestGlassPopups(t *testing.T) {
 	test.NewTempApp(t)

@@ -17,10 +17,10 @@ import (
 )
 
 // PTY is a program running on a pseudo console (ConPTY). Its handles live in PyxForge's job
-// object (proc.ContainChildren), so the program ends with PyxForge (D10).
+// object (proc.ContainChildren), so the program ends with PyxForge.
 type PTY struct {
 	base
-	mu      sync.Mutex // guards console against Resize after close: the crash of #80
+	mu      sync.Mutex // guards console against Resize after close, which crashes
 	console windows.Handle
 	in      *os.File       // the console's input: what is written here is typed
 	out     *os.File       // the console's output

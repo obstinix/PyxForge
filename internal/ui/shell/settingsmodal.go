@@ -20,7 +20,7 @@ import (
 	"github.com/obstinix/PyxForge/internal/ui/theme"
 )
 
-// Settings is an in-window modal with categories and search (decision D22), as Obsidian's is:
+// Settings is an in-window modal with categories and search:
 // a search field and the pages on the left, the page's groups of rows on the right, over a scrim.
 // Esc, the close button and a click on the scrim close it. Only settings that exist have rows;
 // a Core features page is added in the phase that builds its feature.
@@ -74,14 +74,14 @@ func (s *Shell) openSettingsFocused() {
 // renders.
 func (s *Shell) OpenSettingsAt(page string) { s.openSettingsAt(page) }
 
-// SearchSettings types a query into the open Settings' search field; for review renders.
+// SearchSettings types a query into the open Settings' search field; for tools/snapshot.
 func (s *Shell) SearchSettings(q string) {
 	if s.settingsUI != nil {
 		s.settingsUI.search.SetText(q)
 	}
 }
 
-// ShowSetting opens Settings at the row of a preference, scrolled to it; for review renders.
+// ShowSetting opens Settings at the row of a preference, scrolled to it; for tools/snapshot.
 func (s *Shell) ShowSetting(page, pref string) {
 	s.openSettingsAt(page)
 	if r := s.settingsUI.rows[pref]; r != nil {
@@ -173,7 +173,7 @@ func (s *Shell) newSettingsModal() *settingsModal {
 		container.New(layout.NewBorderLayout(m.search, nil, nil, nil), m.search,
 			container.NewVScroll(container.New(layout.NewCustomPaddedLayout(theme.Space3, 0, 0, 0), m.nav))))
 	// On Liquid Glass the page list and the header show the glass; the page itself sits on a
-	// plate (D21).
+	// plate.
 	leftBg := kit.NewSurface(kit.Raised, nil)
 	leftBg.ClearOnGlass = true
 	leftPane := container.NewStack(leftBg, left)

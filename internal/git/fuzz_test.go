@@ -6,7 +6,7 @@ import (
 )
 
 // FuzzParseStatus feeds parseStatus arbitrary `git status --porcelain=v2 -z` output; file
-// names are anything a repository holds (#43; #18 was a panic found this way).
+// names are anything a repository holds.
 func FuzzParseStatus(f *testing.F) {
 	f.Add(strings.Join([]string{
 		"# branch.oid 1a2b3c", "# branch.head main", "# branch.upstream origin/main", "# branch.ab +2 -1",

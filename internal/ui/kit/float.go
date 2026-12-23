@@ -14,7 +14,7 @@ import (
 
 // Float is the material of things that float over the workspace (palette, menus, dialogs,
 // notifications, tooltips, the floating inspector). Flat, the default, it is the opaque
-// Overlay surface, a 1 px rim and one soft shadow (D18). With the Liquid Glass material (D21)
+// Overlay surface, a 1 px rim and one soft shadow. With the Liquid Glass material
 // and Glass set, it is a blurred backdrop under the theme's GlassTint, with a specular rim,
 // a refraction band at the edge (after Refract) and the same shadow. Text-dense content on
 // glass goes on a Plate.
@@ -22,8 +22,8 @@ type Float struct {
 	widget.BaseWidget
 	Content fyne.CanvasObject
 	Padding float32
-	// Glass makes this surface Liquid Glass when that material is chosen. Surfaces D21 does
-	// not list (menus, the floating inspector) leave it false and stay flat.
+	// Glass makes this surface Liquid Glass when that material is chosen. Surfaces that
+	// leave it false stay flat.
 	Glass bool
 
 	open     float32     // the opening animation's progress, 0…1 (1 when settled)
@@ -200,7 +200,7 @@ func roundedDist(x, y, w, h, rad float64) float64 {
 
 // drawRim draws the glass's edge: a 1 px dark hairline outermost, for separation, and inside
 // it a 1 px specular line, white at 35 % along the top and left fading to 8 % at the bottom
-// and right. It is the one gradient D21 allows.
+// and right. It is the one gradient in the interface.
 func (r *floatRenderer) drawRim(w, h int) image.Image {
 	pol := int(theme.Current().Polarity)
 	if r.rimImg != nil && r.rimFor == [3]int{w, h, pol} {
@@ -288,7 +288,7 @@ func (r *floatRenderer) drawRefraction(w, h int) image.Image {
 }
 
 // Plate is the opaque inner surface that text-dense content sits on inside a glass surface
-// (D21 as revised: lists, setting rows and message bodies stay readable over any backdrop).
+// (setting rows and message bodies stay readable over any backdrop).
 // On a flat surface it draws nothing, so Flat looks as it did.
 type Plate struct {
 	widget.BaseWidget

@@ -10,7 +10,7 @@ import (
 	"github.com/BurntSushi/toml"
 )
 
-// Editing pyxforge.toml in place (#69). Set Up Machine changes a few keys of [qemu],
+// Editing pyxforge.toml in place. Set Up Machine changes a few keys of [qemu],
 // [qemu.debug] and [gdb] in a file the user wrote; these functions touch only the lines of
 // those keys, so comments, layout and every other table stay as they were. They edit the
 // plain form PyxForge writes and people usually write, a table header with one key per line;

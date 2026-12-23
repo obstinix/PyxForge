@@ -21,7 +21,7 @@ import (
 	"github.com/obstinix/PyxForge/internal/vt"
 )
 
-// terminalHost runs the Terminal panel (D17, D24): each session is a program on a
+// terminalHost runs the Terminal panel: each session is a program on a
 // pseudo-terminal of its own (internal/term: ConPTY on Windows, a Unix pty elsewhere), the
 // user's shell or a program Run Current File started, or the machine's QEMU serial port or
 // GDB console. The session rail on the right lists them; one or two panes, side by side, show

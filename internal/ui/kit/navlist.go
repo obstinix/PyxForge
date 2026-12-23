@@ -20,7 +20,7 @@ type NavItem struct {
 // navRowHeight is an item's height; headings are as tall, with more space above them.
 const navRowHeight float32 = 32
 
-// NavList is a vertical list of pages under section headings, as in Obsidian's settings: an
+// NavList is a vertical list of pages under section headings: an
 // icon and a label per item, the selected one on a Raised rounded fill. With keyboard focus,
 // Up and Down move a cursor (hover wash and focus ring on that row) and Enter or Space selects
 // it; a click selects at once.

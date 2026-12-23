@@ -11,7 +11,7 @@ import (
 
 // region is one keyboard-navigable part of the workbench. Exactly one is active: the one that
 // holds keyboard focus or was last used. Its active tab is the only tab drawn in the accent
-// (decision A1); every other tab bar stays in the text colour.
+// ; every other tab bar stays in the text colour.
 type region int
 
 const (

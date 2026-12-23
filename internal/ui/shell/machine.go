@@ -29,7 +29,7 @@ import (
 // only; QEMU and GDB report through s.dispatch.
 type machine struct {
 	s         *Shell
-	gdbq      serial // what the user asks GDB, in the order asked (#48)
+	gdbq      serial // what the user asks GDB, in the order asked
 	qemuTab   *container.TabItem
 	gdbTab    *container.TabItem
 	qemuOut   *outputView
@@ -67,7 +67,7 @@ type machine struct {
 	// Editor breakpoints in this GDB session: "file:line" (relative to the project) → GDB's
 	// number. GDB sets breakpoints in a remote target only while it is stopped, so a change
 	// made while the machine runs is kept (bpDirty, bpWant) and PyxForge pauses the machine to
-	// make it, then continues (bpResume, #20).
+	// make it, then continues (bpResume).
 	bpNums   map[string]string
 	bpWant   []Breakpoint
 	bpDirty  bool

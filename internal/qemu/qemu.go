@@ -21,7 +21,7 @@ import (
 	"github.com/obstinix/PyxForge/internal/toolchain"
 )
 
-// Args builds QEMU's command line from [qemu] (2.x parity: qemu.rs build_qemu_args). With
+// Args builds QEMU's command line from [qemu]. With
 // debug, QEMU starts paused with its GDB stub on the configured port. qmp is the loopback
 // address for the QMP server; "" leaves QMP out.
 // d adds the settings every project shares (Settings › Machine) that the project does not set.

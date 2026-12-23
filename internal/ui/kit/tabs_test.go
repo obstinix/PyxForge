@@ -108,7 +108,7 @@ func TestTabsClose(t *testing.T) {
 }
 
 // TestTabsAccent: the selected tab's label and underline are in the accent only while the
-// region is active (decision A1), and moving the accent does not grow memory.
+// region is active, and moving the accent does not grow memory.
 func TestTabsAccent(t *testing.T) {
 	app := test.NewTempApp(t)
 	is := items("Terminal", "Build")

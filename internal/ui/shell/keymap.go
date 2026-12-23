@@ -8,7 +8,7 @@ import (
 	"fyne.io/fyne/v2/driver/desktop"
 )
 
-// The keyboard policy is decision K2 (docs/architecture/KEYMAP.md). PyxForge takes:
+// The keyboard policy (docs/KEYMAP.md). PyxForge takes:
 //
 //   - Ctrl+Shift chords (Cmd+Shift on macOS), its own commands, wherever focus is;
 //   - the conventional editor keys (Ctrl+N, O, S, W, F, H, P; Cmd on macOS), except in the

@@ -5,7 +5,7 @@ import "testing"
 var severities = map[string]bool{"error": true, "warning": true, "note": true, "help": true}
 
 // FuzzDiagnostics feeds compiler output to every diagnostics parser: a build prints whatever
-// its tools print (#43).
+// its tools print.
 func FuzzDiagnostics(f *testing.F) {
 	for _, s := range []string{
 		"boot.asm:10: error: instruction expected",

@@ -62,7 +62,7 @@ func ApplyAppearance(a fyne.App) theme.Tokens {
 func ReduceMotion(a fyne.App) bool { return a.Preferences().Bool(PrefReduceMotion) }
 
 func loadSelection(p fyne.Preferences) theme.Selection {
-	p.RemoveValue("appearance.glass") // the retired glass setting (D18)
+	p.RemoveValue("appearance.glass") // the retired glass setting
 	if c, ok := parseHex(p.String(prefAccentCustom)); ok {
 		theme.SetCustomAccent(c)
 	}

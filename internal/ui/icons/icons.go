@@ -154,7 +154,7 @@ var (
 
 // explicitShapes keeps an icon whole when Fyne recolours a disabled button's icon. That rewrite
 // fills every shape not marked fill="none" itself (Lucide marks only the root), drops <line>
-// elements and the root's stroke, which turned the commit icon into a dot (#50). Lines become
+// elements and the root's stroke, which turned the commit icon into a dot. Lines become
 // paths, and every shape gets the root's stroke and, without a fill of its own, no fill.
 func explicitShapes(svg string) string {
 	var stroke strings.Builder

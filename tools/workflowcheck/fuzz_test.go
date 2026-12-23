@@ -12,7 +12,7 @@ import (
 var fuzzFunc = regexp.MustCompile(`(?m)^func (Fuzz\w+)\(f \*testing\.F\)`)
 
 // TestEveryFuzzTargetRuns checks that each Fuzz function in the module is fuzzed by the nightly
-// Fuzz workflow and by CI's short pass (#43), so a new target can't be left out of both.
+// Fuzz workflow and by CI's short pass, so a new target can't be left out of both.
 func TestEveryFuzzTargetRuns(t *testing.T) {
 	root := filepath.Join("..", "..")
 	targets := map[string]string{} // target -> package directory, slash-separated

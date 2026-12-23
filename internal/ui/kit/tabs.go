@@ -18,7 +18,7 @@ import (
 // inspector's, in place of Fyne's AppTabs and DocTabs, with the same methods.
 //
 // It draws the selected tab's label and 2 px underline in the accent only while SetAccent says
-// its region is active, and in the text colour otherwise (DESIGN_SYSTEM.md §12, decision A1).
+// its region is active, and in the text colour otherwise (DESIGN_SYSTEM.md §12).
 // With Fyne's tabs that takes a container.ThemeOverride, and every ThemeOverride.Refresh gives
 // the objects under it a new theme scope, for which Fyne parses and caches the whole font set
 // again, about 13 MB that is never freed (Fyne 2.8.1). Tabs reads the accent from its own state
@@ -47,7 +47,7 @@ type Tabs struct {
 	OnDragOut func(item *container.TabItem, at fyne.Position, done bool)
 	// Trailing sits at the right end of the tab row: a panel's actions, an overflow menu.
 	Trailing fyne.CanvasObject
-	// DocStyle draws editor tabs as Obsidian does: 30 px high on a sunken row,
+	// DocStyle draws editor tabs: 30 px high on a sunken row,
 	// the selected tab on the editor's own surface so it runs into the file under it, no
 	// underline. A title ending in " ●" (unsaved) shows the dot where the close mark is, and the
 	// close mark when the pointer is on the tab.
@@ -292,7 +292,7 @@ func (r *tabsRenderer) Refresh() {
 	}
 	r.indicator.Hidden = t.Selected() == nil || t.DocStyle
 	tk := theme.Current()
-	r.rowBg.FillColor, r.rowBg.Hidden = theme.Pane(tk.Surface.Sunken), !t.DocStyle // glass under D26
+	r.rowBg.FillColor, r.rowBg.Hidden = theme.Pane(tk.Surface.Sunken), !t.DocStyle
 	r.merge.FillColor, r.merge.Hidden = theme.Plate(tk.Surface.Base), !t.DocStyle || t.Selected() == nil
 	r.rowBg.Refresh()
 	r.merge.Refresh()

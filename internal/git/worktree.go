@@ -7,7 +7,7 @@ import (
 	"strings"
 )
 
-// Worktrees (#68): one repository checked out in several folders at once, each on its own
+// Worktrees: one repository checked out in several folders at once, each on its own
 // branch, so a second line of work needs no stash or second clone.
 
 // Worktree is a folder the repository is checked out in.

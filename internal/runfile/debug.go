@@ -11,7 +11,7 @@ import (
 
 // Debug Current File: the file runs under its language's own debugger, in a
 // terminal, where the debugger's commands are typed: GDB for C, C++ and Rust, built with debug
-// information, which PyxForge can also speak to itself (Plan.Host, #59); pdb for Python; Delve for Go; node inspect for JavaScript; jdb for Java, compiled
+// information, which PyxForge can also speak to itself (Plan.Host); pdb for Python; Delve for Go; node inspect for JavaScript; jdb for Java, compiled
 // with debug information. The breakpoints set in the editor are given to the debugger, which
 // runs to the first of them; without any, GDB and jdb stop at main, and pdb, Delve and node
 // inspect at the start. node inspect takes no breakpoints on its command line, so they are typed
@@ -45,7 +45,7 @@ func (b Breakpoints) at(keep func(file string) bool) []fileLine {
 	return out
 }
 
-// HostDebug is a program to debug under GDB, for the shell to run GDB itself (#59).
+// HostDebug is a program to debug under GDB, for the shell to run GDB itself.
 type HostDebug struct {
 	Language string
 	GDB      string // the debugger's program
@@ -183,7 +183,7 @@ func ForDebug(file, out string, look func(string) (string, error), breaks Breakp
 		// and node inspect then gives up after 3 s.
 		p.Run.Args = append([]string{"inspect", "--port=0"}, p.Run.Args...)
 		// node inspect takes no breakpoints on its command line: they are typed at its first
-		// prompt, where it waits at the program's start, then it continues to them (#63). The
+		// prompt, where it waits at the program's start, then it continues to them. The
 		// script's own lines are sb(line); another file's, sb('name', line).
 		var typed []string
 		for _, b := range breaks.at(inside(dir, filepath.Ext(file))) {

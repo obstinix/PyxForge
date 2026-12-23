@@ -17,8 +17,7 @@ type Variant int
 const (
 	// ButtonDefault is a soft raised button: the Raised surface with a hairline.
 	ButtonDefault Variant = iota
-	// ButtonCTA is the one primary action of a view: an accent fill (A1 allows one or two
-	// accented things per screen, and this is one of them).
+	// ButtonCTA is the one primary action of a view: an accent fill.
 	ButtonCTA
 	// ButtonGhost has no fill until the pointer is on it: toolbar and inline actions.
 	ButtonGhost
@@ -39,7 +38,7 @@ const (
 	StateDisabled
 )
 
-// Button heights (Obsidian-style controls on the 4 px grid).
+// Button heights (on the 4 px grid).
 const (
 	ButtonHeight        float32 = 32
 	ButtonHeightCompact float32 = 28

@@ -13,7 +13,7 @@ import (
 
 // Marker says where a selected IconButton draws its 2 px bar. The bar is Text.Primary, not the
 // accent: rail items mark visible panels, and the accent belongs to the focused region's active
-// tab (decision A1).
+// tab.
 type Marker int
 
 const (

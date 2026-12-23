@@ -299,7 +299,7 @@ func pyxApp(t *testing.T) fyne.App {
 
 // TestButtonIconFollowsItsLabel: a button's icon is drawn in its label's colour, faded with it
 // when disabled; Fyne's own recolouring changed only an SVG's fill, and these icons are strokes
-// (#50).
+// .
 func TestButtonIconFollowsItsLabel(t *testing.T) {
 	pyxApp(t)
 	b := NewButtonWithIcon("Commit", icons.GitCommit, func() {})

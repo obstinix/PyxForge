@@ -7,7 +7,7 @@ import (
 	fynetheme "fyne.io/fyne/v2/theme"
 )
 
-// SystemID selects a palette from the operating system's light or dark preference (Q5).
+// SystemID selects a palette from the operating system's light or dark preference.
 const SystemID = "system"
 
 // House are PyxForge's own themes; Palettes lists every selectable theme in menu order: the

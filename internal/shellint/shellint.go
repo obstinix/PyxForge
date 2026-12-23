@@ -1,4 +1,4 @@
-// Package shellint gives the shells PyxForge starts its shell integration (D24): a script
+// Package shellint gives the shells PyxForge starts its shell integration: a script
 // that marks prompts and commands with OSC 133 and the folder with OSC 7, so the Terminal
 // panel can show command blocks. The scripts are embedded and written to PyxForge's cache;
 // each shell gets them through a wrapper it is started with (bash --rcfile, zsh ZDOTDIR, fish

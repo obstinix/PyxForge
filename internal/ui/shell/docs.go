@@ -11,7 +11,7 @@ import (
 	"github.com/obstinix/PyxForge/internal/ui/notifications"
 )
 
-// Documents shipped with PyxForge (D22): Help opens them from disk, so it works offline. The
+// Documents shipped with PyxForge: Help opens them from disk, so it works offline. The
 // Windows packages put them in a docs folder beside the program, the Linux package in
 // /usr/share/pyxforge/docs (inside the AppImage too; packages before 3.1 used
 // /usr/share/doc/pyxforge, which a system may leave out), the Linux portable archive beside the

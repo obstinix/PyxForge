@@ -1,6 +1,6 @@
-// Package notes is Forge Notes (D25): Markdown notes in a folder of the project, linked to its
+// Package notes is Forge Notes: Markdown notes in a folder of the project, linked to its
 // code with [[…]] links, and the index of which notes link to which files (backlinks). It reads
-// text only; nothing in a note is run (D14).
+// text only; nothing in a note is run.
 //
 // Link forms:
 //

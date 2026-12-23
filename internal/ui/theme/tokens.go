@@ -1,5 +1,5 @@
 // Package theme holds PyxForge's design tokens and the Fyne theme built from them.
-//
+
 // A theme is data: a Palette (surfaces, text, borders, floating overlays, status, syntax) plus an Accent
 // chosen independently. Widgets read semantic tokens through Current and never branch on a
 // theme's name. Every value cites its source in docs/design/DESIGN_SYSTEM.md.
@@ -51,7 +51,7 @@ type States struct {
 // Float is the material of things that float over the workspace: the command palette,
 // menus, dialogs, notifications, tooltips, the floating inspector. Flat (the default), its
 // body is the opaque Overlay surface; a 1 px rim and one soft shadow set it apart from what is
-// underneath. Liquid Glass (D21) replaces the body with a blurred backdrop under GlassTint.
+// underneath. Liquid Glass replaces the body with a blurred backdrop under GlassTint.
 type Float struct {
 	Rim           color.NRGBA // 1 px outline
 	Scrim         color.NRGBA // dims the workspace behind a modal
@@ -59,7 +59,7 @@ type Float struct {
 	ShadowBlur    float32
 	ShadowOffsetY float32
 	// GlassTint is laid over the blurred backdrop when the material is Liquid Glass: the
-	// Overlay colour at about 62 % on dark palettes and 72 % on light ones (D21). Text on bare
+	// Overlay colour at about 62 % on dark palettes and 72 % on light ones. Text on bare
 	// glass is checked against the workspace actually behind it (TestGlassContrast); denser
 	// text sits on an opaque plate.
 	GlassTint color.NRGBA
@@ -125,7 +125,7 @@ type AccentSet struct {
 	OnPrimary color.NRGBA // text on a Primary fill
 }
 
-// Accent is chosen independently of the palette (decision D2).
+// Accent is chosen independently of the palette.
 type Accent struct {
 	ID    string
 	Name  string

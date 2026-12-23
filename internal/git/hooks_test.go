@@ -12,8 +12,8 @@ import (
 
 // TestRepositoryHooksPathNeedsTrust: a repository whose own configuration points
 // core.hooksPath at a folder of its files runs those hooks from PyxForge only once allowed,
-// which the shell does for a trusted workspace (#30). The setting repeated in the user's own
-// configuration is the user's, and .git/hooks keep running as with git (D14).
+// which the shell does for a trusted workspace. The setting repeated in the user's own
+// configuration is the user's, and .git/hooks keep running as with git.
 func TestRepositoryHooksPathNeedsTrust(t *testing.T) {
 	r := newRepo(t)
 	ctx := context.Background()

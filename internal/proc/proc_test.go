@@ -79,7 +79,7 @@ func TestChildrenDieWithAKilledParent(t *testing.T) {
 
 }
 
-// TestDescendants: a process's child is among its descendants (#40: macOS had none).
+// TestDescendants: a process's child is among its descendants.
 func TestDescendants(t *testing.T) {
 	parent := exec.Command(os.Args[0])
 	parent.Env = append(os.Environ(), "PYX_PROC=parent")

@@ -11,7 +11,7 @@ import (
 	"github.com/obstinix/PyxForge/internal/ui/theme"
 )
 
-// TestBackdrop (D26, revised 2026-11-30): the low-poly background is off on a fresh install and
+// TestBackdrop: the low-poly background is off on a fresh install and
 // nothing of it is drawn, kept or timed. Switched on in Settings it shows at once: drawn on a
 // worker at a quarter of the window's size, with facets that show; a theme change draws it again
 // for that theme; None is the base alone; Flat hides it; drift is off by default and starts and

@@ -1,4 +1,4 @@
-// Package vt is the Terminal panel's terminal emulator (D17): it reads a program's output, the
+// Package vt is the Terminal panel's terminal emulator: it reads a program's output, the
 // xterm escape sequences included, into a grid of cells with a scrollback history. It draws
 // nothing and runs nothing; the pseudo-terminal is internal/pty's, the drawing the panel's.
 //

@@ -20,7 +20,7 @@ import (
 var Defer = func(f func()) { fyne.Do(f) }
 
 // SettingRow is one setting: its title and a description on the left, the control on the
-// right, both top aligned, 16 px above and below (Obsidian's settings rows). Keywords are extra
+// right, both top aligned, 16 px above and below . Keywords are extra
 // words a search should find it by.
 type SettingRow struct {
 	widget.BaseWidget
@@ -92,7 +92,7 @@ func (r *SettingRow) CreateRenderer() fyne.WidgetRenderer {
 	rr := &settingRowRenderer{r: r, wash: canvas.NewRectangle(color.Transparent),
 		title: NewText(r.Title, Body, Primary)}
 	// Fyne draws a RichText's (and a Hyperlink's) text inside the theme's inner padding, so the
-	// title is set in by as much: all three share a left edge (#51).
+	// title is set in by as much: all three share a left edge.
 	left := []fyne.CanvasObject{container.New(layout.NewCustomPaddedLayout(0, 0, theme.Space2, 0), rr.title)}
 	if r.Description != "" {
 		rr.desc = widget.NewRichText(&widget.TextSegment{Text: r.Description,

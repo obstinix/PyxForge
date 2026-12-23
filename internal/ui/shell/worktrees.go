@@ -17,7 +17,7 @@ import (
 	"github.com/obstinix/PyxForge/internal/ui/notifications"
 )
 
-// Worktrees (#68): the repository checked out in other folders, each on its own branch. The
+// Worktrees: the repository checked out in other folders, each on its own branch. The
 // palette lists them; one is opened in this window, or removed.
 
 // worktrees lists the repository's worktrees in the palette, after Create Worktree….

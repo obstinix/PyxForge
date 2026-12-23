@@ -184,7 +184,7 @@ func TestGitRemoteWorkflow(t *testing.T) {
 	if gitRun(t, bare, "log", "-1", "--format=%s") != "from other" {
 		t.Error("the rejected push changed the remote")
 	}
-	// Pull cannot fast-forward: it asks how to combine the two (#66); Merge joins them.
+	// Pull cannot fast-forward: it asks how to combine the two; Merge joins them.
 	test.Tap(g.pullBtn)
 	q.pumpUntil(t, "the question after the refused pull", func() bool {
 		return idle() && findButton(s.win.Canvas().Overlays().Top(), "Merge") != nil
@@ -286,7 +286,7 @@ func TestGitConflictInProgress(t *testing.T) {
 	}
 
 	// A rebase stopped at a conflict: resolved and staged, Continue in the banner finishes it
-	// (#66).
+	//.
 	gitRun(t, root, "switch", "--quiet", "-c", "side", "HEAD~1")
 	write("org 0x9000\n")
 	gitRun(t, root, "commit", "--quiet", "-am", "side origin")

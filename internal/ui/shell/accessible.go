@@ -7,7 +7,7 @@ var (
 	_ fyne.Accessible = (*accentCard)(nil)
 )
 
-// AccessibilityLabel names a theme card as Settings shows it, saying which is current (#49).
+// AccessibilityLabel names a theme card as Settings shows it, saying which is current.
 func (c *themeCard) AccessibilityLabel() string {
 	if c.s.sel.PaletteID == c.id {
 		return c.name + " theme (current)"

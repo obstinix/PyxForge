@@ -72,7 +72,7 @@ type View struct {
 	mods     fyne.KeyModifier
 
 	raster *canvas.Raster
-	// Synchronous draws each frame on the UI thread, for review renders that capture once.
+	// Synchronous draws each frame on the UI thread, for tools/snapshot that capture once.
 	Synchronous bool
 	version     int // counts changes to what is drawn
 	drawing     bool
@@ -340,7 +340,7 @@ func (v *View) StopLayout() {
 	v.mu.Unlock()
 }
 
-// Settle runs the layout to rest on this goroutine; for tests and review renders.
+// Settle runs the layout to rest on this goroutine; for tests and renders.
 func (v *View) Settle(max int) {
 	v.StopLayout()
 	if v.lay == nil {
@@ -735,7 +735,7 @@ func (f *frame) shapes(w int) []shape {
 			}
 		}
 	}
-	// Halos (glow, D23: data, not decoration): a soft ring that grows with a node's PageRank.
+	// Halos (glow): a soft ring that grows with a node's PageRank.
 	glowCut := 1.0
 	switch f.s.Glow {
 	case "all":
@@ -785,7 +785,7 @@ func (f *frame) shapes(w int) []shape {
 	return out
 }
 
-// shape fills a node: a disc for a file, a rounded square for a note (D25).
+// shape fills a node: a disc for a file, a rounded square for a note.
 func (f *frame) shape(img *image.RGBA, i int, x, y, r float64, c color.NRGBA) {
 	switch f.g.Nodes[i].Kind {
 	case graph.Note:
@@ -1115,7 +1115,7 @@ func (v *View) setHover(i int) {
 	}
 }
 
-// HoverAt moves the pointer over a point; for tests and review renders.
+// HoverAt moves the pointer over a point; for tests and renders.
 func (v *View) HoverAt(p fyne.Position) { v.setHover(v.nodeAt(p)) }
 
 func (v *View) Cursor() desktop.Cursor {

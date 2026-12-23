@@ -1,6 +1,6 @@
 // Command depreport lists the dependency updates available to PyxForge, as Markdown for the
-// Dependencies workflow's summary (#36): the Go modules go.mod requires, and the actions the
-// workflows pin by commit (#32), each against its latest release. It changes nothing and opens
+// Dependencies workflow's summary: the Go modules go.mod requires, and the actions the
+// workflows pin by commit, each against its latest release. It changes nothing and opens
 // no pull request; updates are applied, tested and committed by a maintainer.
 //
 //	go run ./tools/depreport

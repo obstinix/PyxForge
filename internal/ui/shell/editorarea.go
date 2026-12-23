@@ -56,7 +56,7 @@ func (s *Shell) emptyState() fyne.CanvasObject {
 	note.Wrapping = fyne.TextWrapWord
 	s.emptyNote = note
 	// A label draws its text inside the theme's inner padding (Space2); the title and keys are
-	// set in by as much so all three share a left edge (#51).
+	// set in by as much so all three share a left edge.
 	s.emptyTitle = title
 	head := container.New(layout.NewCustomPaddedLayout(0, 0, theme.Space2, 0), container.NewVBox(title, s.emptyKeys))
 	hero := kit.NewFacet(icons.FileCode) // the Welcome's low-poly medallion; it gives way when short

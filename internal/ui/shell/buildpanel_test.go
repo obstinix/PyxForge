@@ -44,7 +44,7 @@ func TestMain(m *testing.M) {
 	// Test windows are on no screen: the desktop's size must not shape theirs (CI's runner has
 	// a 1024x768 one).
 	screenArea = func() (int, int, float32, bool) { return 0, 0, 0, false }
-	// Glass is the default (D26): without this, every palette, Settings and notification a test
+	// Glass is the default: without this, every palette, Settings and notification a test
 	// opens would capture the window in software for the refraction band. The glass tests
 	// that measure what the glass shows turn it back on.
 	kit.SkipRefraction = true

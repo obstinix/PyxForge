@@ -8,7 +8,7 @@ import (
 	"time"
 )
 
-// Shell integration (D24): a shell that loads PyxForge's script marks where its prompt, the
+// Shell integration: a shell that loads PyxForge's script marks where its prompt, the
 // command typed at it, the command's output and its end are, with OSC 133, and says its folder
 // with OSC 7. The screen records each mark at its absolute position (a history line number
 // that scrolling does not change), so marks survive scrolling and are dropped with the lines
@@ -153,7 +153,7 @@ func (s *Screen) dropMarksFrom(ln int) {
 	s.marks = s.marks[:i]
 }
 
-// Clock is what marks are stamped with; tests and review renders replace it for fixed times.
+// Clock is what marks are stamped with; tests and renders replace it for fixed times.
 var Clock = time.Now
 
 // LineAt is absolute line ln, fitted to the screen's width, and whether it is still kept.

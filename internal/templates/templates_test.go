@@ -54,7 +54,7 @@ func cliIn(dir string, out, errOut *syncBuffer, ctx context.Context, args ...str
 }
 
 // TestPresetsBuild: each preset makes a project that builds as it is; the boot sector boots in
-// QEMU and prints over its serial port, and the C program runs (#72).
+// QEMU and prints over its serial port, and the C program runs.
 func TestPresetsBuild(t *testing.T) {
 	if entries, _ := os.ReadDir(create(t, "empty")); len(entries) != 0 {
 		t.Errorf("the empty preset wrote %v", entries)

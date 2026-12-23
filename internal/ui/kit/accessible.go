@@ -6,7 +6,7 @@ import (
 	"fyne.io/fyne/v2"
 )
 
-// Accessible names and roles (fyne.Accessible, Fyne 2.8; #49). A build with Fyne's
+// Accessible names and roles (fyne.Accessible, Fyne 2.8). A build with Fyne's
 // accessibility support (the accessibility build tag) gives them to Windows UI Automation and
 // macOS's accessibility API, which screen readers read; without it they are not used.
 

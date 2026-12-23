@@ -24,7 +24,7 @@ name = "boot"
 `
 
 // TestSetValue: a key's line changes and keeps its comment; a new key joins its table; a new
-// table goes at the end; every other line is unchanged (#69).
+// table goes at the end; every other line is unchanged.
 func TestSetValue(t *testing.T) {
 	text, err := SetValue(machineToml, "qemu", "memory", `"256M"`)
 	if err != nil {
@@ -86,7 +86,7 @@ func TestSetValue(t *testing.T) {
 }
 
 // TestEditsSkipMultiLineValues: lines inside a multi-line string or array are text, not keys or
-// headers, so an edit never lands inside one (found by FuzzSetValue, #43).
+// headers, so an edit never lands inside one (found by FuzzSetValue).
 func TestEditsSkipMultiLineValues(t *testing.T) {
 	// A "[qemu]" line inside a multi-line string is not the [qemu] table.
 	text := "[project]\nname = \"x\"\nnotes = \"\"\"\n[qemu]\nmachine = \"old\"\n\"\"\"\n"

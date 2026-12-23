@@ -10,7 +10,7 @@ import (
 
 // TestHelpOpensShippedDocs: Help > Documentation… lists every shipped document, found on disk
 // (here in the source checkout, where the packagers read them), and opens the chosen one in the
-// editor; nothing is fetched (D22).
+// editor; nothing is fetched.
 func TestHelpOpensShippedDocs(t *testing.T) {
 	s, _, _ := newEditorShell(t)
 	for _, d := range shipdocs.List {

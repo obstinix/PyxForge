@@ -1,8 +1,7 @@
 package theme
 
-// Crimson is PyxForge's signature accent. No reference concept contains a crimson, so both
-// sets are derived (Q6): the dark set is lifted until it reads as text on every dark Base
-// (4.5:1), the light set is deepened until white text sits on it at 4.5:1. TestContrast pins it.
+// Crimson is PyxForge's own accent. The dark set is light enough to read as text on every dark
+// Base (4.5:1), the light set deep enough for white text on it. TestContrast checks both.
 var Crimson = Accent{
 	ID:   "crimson",
 	Name: "Crimson",

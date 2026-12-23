@@ -15,7 +15,7 @@ import (
 	"github.com/obstinix/PyxForge/internal/ui/kit"
 )
 
-// TestSettingsOpensAndCloses: Settings opens as a modal over the workspace (D22) from the
+// TestSettingsOpensAndCloses: Settings opens as a modal over the workspace from the
 // command and its chord, and closes with Esc (whatever control has focus, but a search field
 // with text clears first), the close button and a click on the scrim.
 func TestSettingsOpensAndCloses(t *testing.T) {

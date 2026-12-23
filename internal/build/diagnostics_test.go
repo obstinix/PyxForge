@@ -7,7 +7,7 @@ import (
 	"testing"
 )
 
-// The cases port the tests of the 2.x core's diagnostics.rs (removed in D19; in git history up to fd193a2) one for one, then add Windows paths
+// PyxForge 2's cases, then Windows paths
 // and GCC's context lines.
 
 func TestParseText(t *testing.T) {
@@ -242,7 +242,7 @@ func TestParseMSVC(t *testing.T) {
 	}
 }
 
-// The 2.x extension's golden inputs (its extension.test.ts, removed in D19), parity row 5.
+// PyxForge 2's inputs.
 func TestParseLegacyGoldenInputs(t *testing.T) {
 	const file = `C:\work\pyx os\mock_file`
 	got := ParseText(file + ".cpp(12) : error C2143: syntax error : missing ';' before '}'\n" +
@@ -263,7 +263,7 @@ func TestParseLegacyGoldenInputs(t *testing.T) {
 
 // TestStructuredDiagnosticsAreCleaned: SARIF and GCC JSON results without a message are
 // dropped, as ParseText drops `file:1: error:`, and a position below 1 means unknown (0), not
-// a line before the file's first (found by FuzzDiagnostics, #43).
+// a line before the file's first (found by FuzzDiagnostics).
 func TestStructuredDiagnosticsAreCleaned(t *testing.T) {
 	gcc := `[{"kind": "error", "message": "", "locations": [{"caret": {"file": "x.c", "line": 2}}]}, {"kind": "warning", "message": "w", "locations": [{"caret": {"file": "x.c", "line": -3, "column": -1}, "finish": {"line": -3, "column": -9}}]}]`
 	if got := ParseGCCJSON(gcc); len(got) != 1 || got[0].Message != "w" || got[0].Line != 0 || got[0].Column != 0 || got[0].EndColumn != 0 {

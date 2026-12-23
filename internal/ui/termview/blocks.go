@@ -23,7 +23,7 @@ import (
 	"github.com/obstinix/PyxForge/internal/vt"
 )
 
-// Command blocks (D24): with BlocksOn, the commands an integrated shell marked are drawn as
+// Command blocks: with BlocksOn, the commands an integrated shell marked are drawn as
 // blocks: a 3 px bar in the gutter coloured by how the command ended, a hairline between
 // blocks, a header with the command and its actions on hover, a single summary line for a
 // collapsed block, and the command pinned at the top while its long output scrolls.

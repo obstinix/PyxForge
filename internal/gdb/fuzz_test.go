@@ -6,7 +6,7 @@ import (
 )
 
 // FuzzParseRecord feeds the GDB/MI parser arbitrary lines: GDB prints the program's and the
-// target's output into the same stream, so any text can arrive (#43; #17 was a panic found
+// target's output into the same stream, so any text can arrive (a panic was found
 // this way).
 func FuzzParseRecord(f *testing.F) {
 	for _, s := range []string{

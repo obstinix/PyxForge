@@ -21,7 +21,7 @@ import (
 	"github.com/obstinix/PyxForge/internal/wallpaper"
 )
 
-// The backdrop under the workbench (D26): the theme's base, which the glass panes show
+// The backdrop under the workbench: the theme's base, which the glass panes show
 // through their tint. With Settings › Appearance › Low-Poly Background on (off by default) and
 // glass on, it is the low-poly ambience instead, blurred: drawn
 // on a worker at a quarter of the window's size, cached for that size, and drawn again 150 ms

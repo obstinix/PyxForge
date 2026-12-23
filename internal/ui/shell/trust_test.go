@@ -53,7 +53,7 @@ func logCount(s *Shell, prefix string) int {
 
 // TestBuildAsksForTrust: the first Build in a folder the user hasn't trusted shows the commands
 // it would run and runs nothing until the folder is trusted; Cancel runs nothing and asks again
-// next time; trusting runs the build and is remembered; revoking makes it ask again (#31).
+// next time; trusting runs the build and is remembered; revoking makes it ask again.
 func TestBuildAsksForTrust(t *testing.T) {
 	s, root, q, store := trustShell(t)
 	b := s.buildp
@@ -164,7 +164,7 @@ const gitWait = 60 * time.Second
 
 // TestCommitAsksToTrustTheRepositoryHooks: in an untrusted folder, Commit in a repository whose
 // own configuration points core.hooksPath at a project folder asks first, listing the hooks;
-// Cancel commits nothing and runs no hook; trusting commits, running them (#30).
+// Cancel commits nothing and runs no hook; trusting commits, running them.
 func TestCommitAsksToTrustTheRepositoryHooks(t *testing.T) {
 	if _, err := exec.LookPath("git"); err != nil {
 		t.Skip("git is not installed")

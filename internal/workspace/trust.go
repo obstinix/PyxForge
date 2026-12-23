@@ -11,7 +11,7 @@ import (
 	"strings"
 )
 
-// Workspace trust (#31, #30). Opening a project runs nothing from it (D14), but Build, Run and
+// Workspace trust. Opening a project runs nothing from it, but Build, Run and
 // Debug in QEMU, Run and Debug Current File and a repository's own Git hooks folder run
 // programs the project's files name. PyxForge asks before the first of them in a folder the user
 // hasn't trusted, showing what would run, and remembers the answer here: in the user's

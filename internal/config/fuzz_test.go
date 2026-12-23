@@ -11,7 +11,7 @@ import (
 )
 
 // FuzzParse feeds pyxforge.toml parsing arbitrary text: a project's file is whatever its
-// author wrote (#43).
+// author wrote.
 func FuzzParse(f *testing.F) {
 	seeds, _ := filepath.Glob(filepath.Join("..", "..", "examples", "*", "pyxforge.toml"))
 	for _, s := range seeds {
@@ -55,7 +55,7 @@ func lookup(doc map[string]any, table, key string) any {
 	return m[key]
 }
 
-// FuzzSetValue checks the in-place editor Set Up Machine uses (#69): whatever it writes is
+// FuzzSetValue checks the in-place editor Set Up Machine uses: whatever it writes is
 // TOML that holds the new value, or it refuses.
 func FuzzSetValue(f *testing.F) {
 	f.Add("[project]\nname = \"x\"\n\n[qemu]\nmachine = \"pc\" # the default\nmemory = 32\n", "qemu", "machine", "q35")

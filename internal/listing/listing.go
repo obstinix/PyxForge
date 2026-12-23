@@ -1,6 +1,6 @@
 // Package listing reads NASM listing files (nasm -l), which say at what offset each source line
 // was assembled. A flat binary, such as a boot sector, has no debug information, so this is how
-// a line of its source becomes an address GDB can stop at, and an address a line (#61).
+// a line of its source becomes an address GDB can stop at, and an address a line.
 package listing
 
 import (

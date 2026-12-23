@@ -1,4 +1,4 @@
-// Package termview is the Terminal panel's widget (D17): it draws an emulated screen
+// Package termview is the Terminal panel's widget: it draws an emulated screen
 // (internal/vt) in the theme's colours and turns keys, pastes and the mouse into what a
 // terminal program reads. Which program, and its pseudo-terminal, are the caller's.
 package termview
@@ -31,7 +31,7 @@ type View struct {
 	// OnResize is called when the view's size in cells changes.
 	OnResize func(cols, rows int)
 	// ShellTakes reports a shortcut as PyxForge's own, which OnShortcut then runs instead
-	// of the program getting it (the K2 key policy: Ctrl+Shift chords, Ctrl+Tab).
+	// of the program getting it (the keyboard policy: Ctrl+Shift chords, Ctrl+Tab).
 	ShellTakes func(fyne.Shortcut) bool
 	OnShortcut func(fyne.Shortcut)
 	OnFocus    func(bool)
@@ -58,7 +58,7 @@ type View struct {
 	selA, selB  vt.Pos // the selection, absolute lines; empty when equal
 	mouseButton int    // the button a program is told is down, -1 none
 
-	// BlocksOn draws command blocks (D24, blocks.go).
+	// BlocksOn draws command blocks (blocks.go).
 	BlocksOn bool
 	// The cursor: its shape, and whether it blinks while focused. It is
 	// drawn in the theme's accent.
@@ -619,7 +619,7 @@ func (v *View) HoveredBlock() (term.Block, bool) {
 	return v.blockBySeq(v.hoverSeq)
 }
 
-// HoverAt moves the pointer over a point of the view; for tests and review renders.
+// HoverAt moves the pointer over a point of the view; for tests and renders.
 func (v *View) HoverAt(p fyne.Position) { v.hover(p) }
 
 func abs(n int) int {
@@ -687,7 +687,7 @@ func (r *renderer) Refresh() {
 	t := theme.Current()
 	size := v.Size()
 	cs := colours{fg: theme.Over(t.Text.Primary, t.Surface.Base), bg: t.Surface.Base, pal: Palette(t)}
-	r.bg.FillColor = theme.Plate(cs.bg) // near-solid under glass: the terminal is text (D26)
+	r.bg.FillColor = theme.Plate(cs.bg) // near-solid under glass: the terminal is text
 	r.bg.Resize(size)
 	objs := []fyne.CanvasObject{r.bg}
 	if v.screen == nil {
@@ -787,7 +787,7 @@ func (r *renderer) Refresh() {
 		objs = append(objs, v.cursor, v.cursorChar)
 	}
 	// In a split: the active pane outlined in the accent at 60 %, 1.5 px,
-	// with no glow (D18); the other dimmed to 85 %.
+	// with no glow; the other dimmed to 85 %.
 	if v.inSplit {
 		if v.activePane {
 			ring := canvas.NewRectangle(color.Transparent)

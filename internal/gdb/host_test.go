@@ -165,7 +165,7 @@ func byName(vs []Variable) map[string]Variable {
 }
 
 // TestHostProgram debugs a C program under the GDB installed here, on a terminal of its own
-// (#59): its stack, each frame's variables with their parts, values that follow a step, its
+// : its stack, each frame's variables with their parts, values that follow a step, its
 // output and input in the terminal, a pause while it runs, and its exit status.
 func TestHostProgram(t *testing.T) {
 	h := startHost(t, "shape.c", hostC, "shape.c:9")

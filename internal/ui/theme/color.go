@@ -66,7 +66,7 @@ func Contrast(fg, bg color.NRGBA) float64 {
 	return (l1 + 0.05) / (l2 + 0.05)
 }
 
-// DeltaE is the CIE76 distance between two opaque sRGB colours in CIELAB (D65).
+// DeltaE is the CIE76 distance between two opaque sRGB colours in CIELAB.
 func DeltaE(a, b color.NRGBA) float64 {
 	la, aa, ba := lab(a)
 	lb, ab, bb := lab(b)

@@ -10,7 +10,7 @@ import (
 )
 
 // Remotes and the network. Fetch, pull and push run git like the rest of the
-// package, with the same rule (decision D14): what the repository's own configuration names
+// package, with the same rule: what the repository's own configuration names
 // as a program to run is refused, here the programs Git runs to reach a remote. Nothing ever
 // waits for a typed answer: Git does not prompt for a user name or password (a credential
 // helper, such as Git Credential Manager, may show its own window), and ssh runs in batch mode
@@ -139,7 +139,7 @@ func (r *Repo) networkWithProgress(ctx context.Context, op string, worktree bool
 
 // batchSSH makes ssh fail at once where it would ask: for a key's passphrase without an agent,
 // or to trust a server it has not seen. Its question would go to a console nobody sees. With an
-// askpass helper in Env, ssh asks through it instead (#67). An ssh command the user chose
+// askpass helper in Env, ssh asks through it instead. An ssh command the user chose
 // (core.sshCommand, GIT_SSH_COMMAND, GIT_SSH) is left as it is.
 func (r *Repo) batchSSH(ctx context.Context) []string {
 	if os.Getenv("GIT_SSH_COMMAND") != "" || os.Getenv("GIT_SSH") != "" || r.asks() {

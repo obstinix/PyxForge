@@ -40,7 +40,7 @@ const (
 func (s *Shell) runOutDir() string {
 	key := filepath.Clean(s.root)
 	if runtime.GOOS == "windows" {
-		key = strings.ToLower(key) // one workspace however it is spelled; Linux tells case apart (#23)
+		key = strings.ToLower(key) // one workspace however it is spelled; Linux tells case apart
 	}
 	sum := sha256.Sum256([]byte(key))
 	return filepath.Join(runfile.CacheDir(), hex.EncodeToString(sum[:8]))
@@ -96,7 +96,7 @@ func (s *Shell) runFile(path string, mode runMode) {
 		return
 	}
 	// The program and its compile steps are the project's code: run them only in a trusted
-	// folder, or once the user trusts it (#31).
+	// folder, or once the user trusts it.
 	cmds := make([][]string, 0, len(plan.Build)+1)
 	for _, st := range plan.Build {
 		cmds = append(cmds, append([]string{st.Tool}, st.Args...))

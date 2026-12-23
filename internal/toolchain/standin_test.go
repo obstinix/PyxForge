@@ -67,7 +67,7 @@ func TestParseAppExecLink(t *testing.T) {
 }
 
 // TestStoreStandInIsNotPython: with only App Installer's python3 alias on PATH, Python is
-// missing, not found (#25); a real Python later in the candidate list is still found.
+// missing, not found; a real Python later in the candidate list is still found.
 func TestStoreStandInIsNotPython(t *testing.T) {
 	stub := filepath.Join("C:", "Users", "u", "AppData", "Local", "Microsoft", "WindowsApps", "python3.exe")
 	python := Tool{ID: "python", Candidates: []string{"py", "python", "python3"}, VersionArgs: []string{"--version"}}

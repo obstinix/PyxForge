@@ -15,7 +15,7 @@ import (
 	"github.com/obstinix/PyxForge/internal/workspace"
 )
 
-// Workspace trust (#31, #30; workspace.TrustStore). Build, Run and Debug in QEMU, Run and Debug
+// Workspace trust (workspace.TrustStore). Build, Run and Debug in QEMU, Run and Debug
 // Current File, a Git operation running a repository's own hooks folder, and some language
 // servers (lsp.Server.RunsProject) run programs the project's files name. In a folder the user hasn't trusted, PyxForge first shows what would run
 // and asks; declining runs nothing, trusting runs it and is remembered.

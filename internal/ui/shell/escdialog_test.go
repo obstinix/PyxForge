@@ -10,7 +10,7 @@ import (
 
 // TestEscClosesADialogFromAFocusedButton: once Tab has moved keyboard focus onto a dialog's
 // button, a key reaches only that button; Esc there still closes the dialog in front, answering
-// as Cancel does, and Return still presses the button (#29).
+// as Cancel does, and Return still presses the button.
 func TestEscClosesADialogFromAFocusedButton(t *testing.T) {
 	s, _ := newTestShell(t)
 	c := s.win.Canvas()

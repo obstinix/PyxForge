@@ -10,7 +10,7 @@ import (
 	"strings"
 )
 
-// Debugging a program on this machine (#59): start it stopped at its first breakpoint, step by
+// Debugging a program on this machine: start it stopped at its first breakpoint, step by
 // source line, and read each stack frame's variables as a tree.
 
 // Program is what to debug.

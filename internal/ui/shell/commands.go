@@ -16,7 +16,7 @@ import (
 )
 
 // registerCommands registers every action once. Only commands that do something real
-// are registered. The keyboard policy is K2 (keymap.go, KEYMAP.md).
+// are registered. The keyboard policy is in keymap.go and docs/KEYMAP.md.
 func (s *Shell) registerCommands() {
 	bind := func(sc *desktop.CustomShortcut, run func()) {
 		s.win.Canvas().AddShortcut(sc, func(fyne.Shortcut) { run() })
@@ -42,7 +42,7 @@ func (s *Shell) registerCommands() {
 	add("view.commands", "View", "Show All Commands", chord(fyne.KeyP), s.ShowCommands)
 	add("go.file", "Go", "Go to File", ctrl(fyne.KeyP), s.QuickOpen)
 	add("go.line", "Go", "Go to Line…", nil, s.goToLine)
-	// The native editor's language features (D16). They act on the document in the selected
+	// The native editor's language features. They act on the document in the selected
 	// tab.
 	onDoc := func(f func(*nativeDoc)) func() {
 		return func() {
@@ -227,7 +227,7 @@ func (s *Shell) registerCommands() {
 	add("terminal.closeExited", "Terminal", "Close Exited Terminals", nil, s.term.closeExited)
 	add("terminal.split", "Terminal", "Split Terminal Right", nil, showTerm(func() { s.term.splitRight(nil) }))
 	add("terminal.unsplit", "Terminal", "Close Terminal Split", nil, s.term.unsplit)
-	// K2: the shell keeps every plain-Ctrl key, so these are Ctrl+Shift chords (D24).
+	// The shell in the terminal keeps every plain-Ctrl key, so these are Ctrl+Shift chords.
 	add("terminal.find", "Terminal", "Find in Terminal Output", chord(fyne.KeyF), s.term.find.open)
 	add("terminal.previousPrompt", "Terminal", "Previous Command in Terminal", chord(fyne.KeyUp), showTerm(func() { s.term.view.JumpPrompt(-1) }))
 	onBlock := func(f func(v *termview.View, b term.Block)) func() {
@@ -330,7 +330,7 @@ func (s *Shell) registerCommands() {
 	add("help.updates", "Help", "Check for Updates…", nil, s.checkForUpdates)
 	add("help.about", "Help", "About PyxForge", nil, s.about)
 	add("help.keys", "Help", "Keyboard Shortcuts", nil, s.ShowCommands) // the palette lists every key
-	add("help.docs", "Help", "Documentation…", nil, s.chooseDoc)        // shipped with PyxForge (D22): offline
+	add("help.docs", "Help", "Documentation…", nil, s.chooseDoc)        // shipped with PyxForge: offline
 }
 
 func (s *Shell) setPalette(id string) {
@@ -346,7 +346,7 @@ func (s *Shell) setAccent(id string) {
 	s.SetSelection(sel)
 }
 
-// chooseTheme lists the themes in the palette (the "Change Theme" action D2 asks for).
+// chooseTheme lists the themes in the palette.
 func (s *Shell) chooseTheme() {
 	mark := func(id string) string {
 		if s.sel.PaletteID == id {

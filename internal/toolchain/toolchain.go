@@ -191,7 +191,7 @@ type Detector struct {
 	BundleDir string           // the folder Bundled paths are relative to; "" skips them
 	Managed   func() []string  // program folders of the toolchains PyxForge installed; nil means none
 	// StandIn reports a program found on PATH or in an install folder that only stands in for
-	// the real one, such as the Microsoft Store's Python installer alias (#25); it is passed
+	// the real one, such as the Microsoft Store's Python installer alias; it is passed
 	// over. nil means none. A path the user set is used whatever it is.
 	StandIn func(path string) bool
 	Timeout time.Duration // per version query

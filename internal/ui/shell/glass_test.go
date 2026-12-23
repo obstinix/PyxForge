@@ -63,7 +63,7 @@ func glassBackdrop(t *testing.T, c fyne.Canvas, f *kit.Float) []color.NRGBA {
 	return out
 }
 
-// TestGlassContrast (D21): text on bare glass (the Settings page list
+// TestGlassContrast: text on bare glass (the Settings page list
 // and header, notification titles, tooltips) is primary and meets 4.5:1 against the glass as
 // drawn over the workspace actually behind it, a busy editor with a selection and an accent
 // button, at the weakest blur, in a narrow and a wide window; secondary and tertiary text do not
@@ -163,7 +163,7 @@ func glassContrastAt(t *testing.T, size fyne.Size) {
 	}
 }
 
-// TestGlassIsDefault (D26, superseding D21's opt-in): with no material saved, glass is on. The
+// TestGlassIsDefault: with no material saved, glass is on. The
 // docked panes are tinted glass within 0.55–0.75, the text's plates at least 0.85, floating
 // surfaces are glass, and the backdrop is drawn. An explicit Flat is kept, and is opaque.
 func TestGlassIsDefault(t *testing.T) {
@@ -206,8 +206,8 @@ func TestGlassIsDefault(t *testing.T) {
 }
 
 // TestGlassSettings: the material is a setting, not a command; choosing Liquid Glass applies it
-// to the surfaces D21 lists and not to menus; the blur strength sets the radius; Flat brings
-// everything back. The glass preference of the 2.x stack (D18) is still dropped.
+// to floating surfaces and not to menus; the blur strength sets the radius; Flat brings
+// everything back. The old glass preference is dropped.
 func TestGlassSettings(t *testing.T) {
 	s, _ := newTestShell(t)
 	if _, ok := s.Commands().Get("prefs.glass"); ok {

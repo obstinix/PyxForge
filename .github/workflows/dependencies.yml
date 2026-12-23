@@ -1,6 +1,6 @@
 name: Dependencies
 
-# Watches PyxForge's dependencies without any bot opening pull requests (#36, #32): every week,
+# Watches PyxForge's dependencies without any bot opening pull requests: every week,
 # and when run by hand, it checks the Go modules and the Go standard library for known
 # vulnerabilities that PyxForge's code reaches (govulncheck, failing the run when there is one)
 # and lists every Go module and pinned action with a newer release in the run's summary

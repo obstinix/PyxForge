@@ -90,7 +90,7 @@ func TestCacheReturnsSameResource(t *testing.T) {
 
 // TestDisabledIconsKeepTheirShape: Fyne recolours a disabled button's SVG icon; the result
 // must cover about as much as the icon itself, not fill its outlines in or lose its lines (the
-// commit icon became a dot, #50).
+// commit icon became a dot).
 func TestDisabledIconsKeepTheirShape(t *testing.T) {
 	test.NewTempApp(t)
 	ink := func(r fyne.Resource) int {

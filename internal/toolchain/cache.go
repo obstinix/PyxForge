@@ -11,7 +11,7 @@ import (
 )
 
 // VersionCache remembers the version each tool reported, by the executable's path, size and
-// modification time, so a start-up check need not run every tool again (#53). A changed or
+// modification time, so a start-up check need not run every tool again. A changed or
 // replaced executable is asked again; a failed query is never remembered.
 type VersionCache struct {
 	File string // where it is kept; "" keeps it in memory only

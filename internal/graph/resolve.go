@@ -139,7 +139,7 @@ func (e *env) resolve(from string, r ref) (string, bool) {
 		}
 	case "md":
 		if r.kind == "wikilink" {
-			// Forge Notes (D25): [[file.c]], [[file.c:42]] and [[path/file.c]] link to files.
+			// Forge Notes: [[file.c]], [[file.c:42]] and [[path/file.c]] link to files.
 			ref := strings.TrimSpace(r.ref)
 			if i := strings.LastIndex(ref, ":"); i > 0 && strings.Trim(ref[i+1:], "0123456789") == "" {
 				ref = ref[:i]
@@ -177,7 +177,7 @@ func (e *env) resolve(from string, r ref) (string, bool) {
 			if len(ids) == 0 {
 				return "", false
 			}
-			// The shortest path, as Obsidian picks among notes of one name.
+			// The shortest path.
 			best := ids[0]
 			for _, id := range ids[1:] {
 				if len(id) < len(best) || len(id) == len(best) && id < best {

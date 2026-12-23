@@ -84,7 +84,7 @@ func Order(c *config.Config, names ...string) ([]string, error) {
 	var visit func(name string) error
 	visit = func(name string) error {
 		if visiting[name] {
-			//lint:ignore ST1005 the message matches the 2.x core word for word (parity)
+			//lint:ignore ST1005 the message starts with the setting's name
 			return fmt.Errorf("Circular dependency detected involving '%s'", name)
 		}
 		if done[name] {

@@ -9,7 +9,7 @@ import (
 )
 
 // TestAmbienceKeepsContrast draws every preset under every theme and takes the backdrop's
-// darkest and lightest pixels (D26). Over each, a pane at its most transparent
+// darkest and lightest pixels. Over each, a pane at its most transparent
 // must keep every text colour at 4.5:1, and the editor's plate every code colour.
 func TestAmbienceKeepsContrast(t *testing.T) {
 	alpha := func(c color.NRGBA, a float32) color.NRGBA {

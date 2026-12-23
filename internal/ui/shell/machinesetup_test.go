@@ -49,7 +49,7 @@ func TestMachineFile(t *testing.T) {
 		t.Errorf("kernel setup:\n%s", text)
 	}
 
-	// A second setup changes the machine in place (#69): memory, the boot file's kind and the
+	// A second setup changes the machine in place: memory, the boot file's kind and the
 	// port change; the comment, the profile and every other line stay.
 	commented := strings.Replace(text, "memory = ", "# the machine\nmemory = ", 1)
 	again := draftOf(mustParse(t, commented))
@@ -128,7 +128,7 @@ func TestSetUpMachine(t *testing.T) {
 	}
 	port := l.Addr().(*net.TCPAddr).Port
 	l.Close()
-	// With no file to boot, Save is off from the start and does nothing (#26).
+	// With no file to boot, Save is off from the start and does nothing.
 	save := findButton(s.win.Canvas().Overlays().Top(), "Save")
 	if save == nil || !save.Disabled() {
 		t.Fatal("Save is enabled while the file to boot is empty")

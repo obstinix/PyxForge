@@ -39,7 +39,7 @@ func (q queue) pumpWithin(t *testing.T, what string, d time.Duration, cond func(
 	}
 }
 
-// newEditorShell is a shell that edits files (PyxForge's editor, D16), with a queue for work
+// newEditorShell is a shell that edits files (PyxForge's editor), with a queue for work
 // posted to the UI thread, in an empty workspace.
 func newEditorShell(t *testing.T) (*Shell, string, queue) {
 	t.Helper()
@@ -58,7 +58,7 @@ func editorFocused(s *Shell) bool {
 
 // TestStopLine: when a debugger stops at a source line, the editor opens the file and marks the
 // line; running on clears the mark; a stop without a source line (a boot sector) marks nothing
-// (#58).
+// .
 func TestStopLine(t *testing.T) {
 	s, root, _ := newEditorShell(t)
 	src := filepath.Join(root, "hello.c")

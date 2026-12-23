@@ -80,7 +80,7 @@ func variable(s *Shell, path string) *varNode {
 
 func (n *varNode) is(value string) bool { return n != nil && n.Value == value }
 
-// TestDebugShowsCallsAndVariables is issue #59 end to end: a C program stopped at an editor
+// TestDebugShowsCallsAndVariables debugs a C program stopped at an editor
 // breakpoint shows its call stack and the variables of the chosen call; a structure opens, and
 // stays open with new values over a step; choosing the caller moves the editor to it.
 func TestDebugShowsCallsAndVariables(t *testing.T) {

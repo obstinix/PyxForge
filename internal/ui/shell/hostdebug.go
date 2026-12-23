@@ -13,7 +13,7 @@ import (
 	"github.com/obstinix/PyxForge/internal/ui/notifications"
 )
 
-// Debug Current File for C, C++ and Rust (#59). GDB runs on pipes, where PyxForge speaks to it,
+// Debug Current File for C, C++ and Rust. GDB runs on pipes, where PyxForge speaks to it,
 // and the program has a Terminal session to itself. Each stop fills the Debugger panel's call
 // stack and the Variables panel, and moves the editor to the line. The panels are in
 // debugpanels.go; a machine in QEMU has its own session and views (machine.go).
@@ -618,7 +618,7 @@ func (h *hostDebugger) expand(n *varNode, limit int) {
 // DebugPaused reports a debugged program that is paused, with its calls and variables shown.
 func (s *Shell) DebugPaused() bool { return s.host.state == hostStopped && len(s.host.frames) > 0 }
 
-// OpenVariable opens the row of a variable named by its path ("/s/at"), for review renders.
+// OpenVariable opens the row of a variable named by its path ("/s/at"), for tools/snapshot.
 func (s *Shell) OpenVariable(path string) {
 	for _, n := range s.host.view.shown {
 		if n.path == path && n.Name != "" && !n.open {
