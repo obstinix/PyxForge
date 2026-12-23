@@ -377,7 +377,9 @@ func NewWithOptions(a fyne.App, root string, opts Options) *Shell {
 	}
 	s.win.SetCloseIntercept(s.confirmQuit)
 	s.win.SetOnDropped(s.dropped)            // a folder dropped on the window opens as the workspace
-	s.win.Canvas().SetOnTypedKey(s.modalKey) // Esc and Enter for dialogs (modal.go)
+	s.win.Canvas().SetOnTypedKey(s.looseKey) // Esc and Enter for dialogs, else the editor (loosekeys.go)
+	s.win.Canvas().SetOnTypedRune(s.looseRune)
+	s.looseShortcuts()
 	if dc, ok := s.win.Canvas().(desktop.Canvas); ok {
 		dc.SetOnKeyDown(s.settingsKey) // Esc closes Settings whatever control has focus
 	}
@@ -458,11 +460,12 @@ func (s *Shell) build() *fyne.Container {
 	if s.root == "" {
 		explorerBody = container.NewCenter(container.NewVBox(kit.Title("No Folder Open"), kit.NewButton("Open Folder", s.openFolder)))
 	}
-	s.explorerFrame = kit.NewFocusFrame(explorerBody)
-	// A click or Enter opens a file for editing, and the editor takes keyboard focus; Space
-	// previews it, and keyboard focus stays in the tree.
-	s.explorer.OnOpen = s.OpenFile
-	s.explorer.OnPreview = func(p string) { s.openFile(p, false) }
+	// Clear of the focus ring, which crossed the first row.
+	s.explorerFrame = kit.NewFocusFrame(container.New(layout.NewCustomPaddedLayout(theme.Space1, theme.Space1, 0, 0), explorerBody))
+	// A double click or Enter opens a file for editing, and the editor takes keyboard focus; a
+	// click or Space previews it, and keyboard focus stays in the tree.
+	s.explorer.OnOpen = func(p string) { s.OpenFile(p); s.keepTab(s.editors.Selected()) }
+	s.explorer.OnPreview = s.previewFile
 	s.explorer.OnContext = func(p string, dir bool, at fyne.Position) { s.showMenuAt(s.explorerMenu(p, dir), at) }
 	s.explorer.OnRename = func(p string, _ bool) { s.renameEntry(p) }
 	s.explorer.OnTrash = s.trashEntry
@@ -470,7 +473,7 @@ func (s *Shell) build() *fyne.Container {
 	s.explorer.OnUndo = s.undoLastMove
 	s.explorer.OnErr = func(err error) { s.Notify(notifications.Error, "Cannot read folder", err.Error()) }
 	s.explorer.OnFocus = func(on bool) {
-		s.explorerFrame.SetFocused(on)
+		s.explorerFrame.SetFocused(on && !s.explorer.ByPointer())
 		switch {
 		case on:
 			s.activate(regionExplorer)

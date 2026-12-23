@@ -16,6 +16,7 @@ import (
 // without opening it.
 type Dropdown struct {
 	widget.BaseWidget
+	Clicks
 	Options   []string
 	Selected  string
 	Label     string // its accessible name (the setting row's title)
@@ -71,6 +72,9 @@ func (d *Dropdown) Menu() *fyne.Menu {
 }
 
 func (d *Dropdown) Tapped(*fyne.PointEvent) { d.open() }
+
+// DragEnd is a click whose pointer moved (kit.Clicks).
+func (d *Dropdown) DragEnd() { d.Click(d, d.Tapped) }
 
 func (d *Dropdown) open() {
 	if d.disabled {

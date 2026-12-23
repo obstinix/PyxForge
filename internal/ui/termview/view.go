@@ -458,7 +458,12 @@ func (v *View) Dragged(e *fyne.DragEvent) {
 	v.Refresh()
 }
 
-func (v *View) DragEnd() { v.selecting = false }
+// DragEnd ends a selection. Fyne takes the keyboard from the view when the pointer is let go outside
+// it: the view takes it back.
+func (v *View) DragEnd() {
+	v.selecting = false
+	v.Tapped(nil)
+}
 
 // Tapped focuses the view; a click without a drag leaves no selection.
 func (v *View) Tapped(*fyne.PointEvent) {

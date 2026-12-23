@@ -99,6 +99,7 @@ func (r *sessionRail) refresh() {
 // railRow is one session in the rail.
 type railRow struct {
 	widget.BaseWidget
+	kit.Clicks
 	r       *sessionRail
 	ts      *termSession
 	hovered bool
@@ -111,6 +112,9 @@ func newRailRow(r *sessionRail, ts *termSession) *railRow {
 }
 
 func (row *railRow) Tapped(*fyne.PointEvent) { row.r.t.selectSession(row.ts) }
+
+// DragEnd is a click whose pointer moved (kit.Clicks).
+func (row *railRow) DragEnd() { row.Click(row, row.Tapped) }
 
 // TappedSecondary opens the session's menu.
 func (row *railRow) TappedSecondary(e *fyne.PointEvent) {

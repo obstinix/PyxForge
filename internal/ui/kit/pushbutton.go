@@ -97,6 +97,7 @@ func ButtonColors(t theme.Tokens, v Variant, st ButtonState) (fill, text, outlin
 // with a 2 px focus ring for keyboard focus. It replaces Fyne's widget.Button in the shell.
 type Button struct {
 	widget.BaseWidget
+	Clicks
 	Text     string
 	Icon     icons.Name // a leading icon, or "" for none
 	Variant  Variant
@@ -163,6 +164,9 @@ func (b *Button) Tapped(*fyne.PointEvent) {
 		b.OnTapped()
 	}
 }
+
+// DragEnd is a click whose pointer moved (kit.Clicks).
+func (b *Button) DragEnd() { b.Click(b, b.Tapped) }
 
 func (b *Button) MouseIn(*desktop.MouseEvent) {
 	b.hovered = true

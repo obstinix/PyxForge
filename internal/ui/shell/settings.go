@@ -18,6 +18,7 @@ import (
 // alike (an accent stroke for "selected" read as a focus ring).
 type themeCard struct {
 	widget.BaseWidget
+	kit.Clicks
 	s                *Shell
 	id               string
 	name, note       string
@@ -48,6 +49,9 @@ func (c *themeCard) Tapped(*fyne.PointEvent) {
 	sel.PaletteID = c.id
 	c.s.SetSelection(sel)
 }
+
+// DragEnd is a click whose pointer moved (kit.Clicks).
+func (c *themeCard) DragEnd()                       { c.Click(c, c.Tapped) }
 func (c *themeCard) MouseIn(*desktop.MouseEvent)    { c.hovered = true; c.Refresh() }
 func (c *themeCard) MouseMoved(*desktop.MouseEvent) {}
 func (c *themeCard) MouseOut()                      { c.hovered = false; c.Refresh() }
@@ -243,6 +247,7 @@ func miniature(t theme.Tokens, x, w float32) []fyne.CanvasObject {
 // the theme cards.
 type accentCard struct {
 	widget.BaseWidget
+	kit.Clicks
 	s                *Shell
 	a                theme.Accent
 	hovered, focused bool
@@ -258,6 +263,9 @@ func newAccentCard(s *Shell, a theme.Accent) *accentCard {
 func (c *accentCard) Tapped(*fyne.PointEvent) {
 	c.s.setAccent(c.a.ID)
 }
+
+// DragEnd is a click whose pointer moved (kit.Clicks).
+func (c *accentCard) DragEnd()                       { c.Click(c, c.Tapped) }
 func (c *accentCard) MouseIn(*desktop.MouseEvent)    { c.hovered = true; c.Refresh() }
 func (c *accentCard) MouseMoved(*desktop.MouseEvent) {}
 func (c *accentCard) MouseOut()                      { c.hovered = false; c.Refresh() }

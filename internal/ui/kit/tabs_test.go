@@ -186,7 +186,9 @@ func TestTabsPinAndMove(t *testing.T) {
 	tabs.OnMoved = func(*container.TabItem) { moved++ }
 	ba, bb := tabs.button(is[0]), tabs.button(is[1])
 	abs := fyne.CurrentApp().Driver().AbsolutePositionForObject(bb)
-	ba.Dragged(&fyne.DragEvent{PointEvent: fyne.PointEvent{AbsolutePosition: abs.Add(fyne.NewPos(2, 2))}})
+	from := fyne.CurrentApp().Driver().AbsolutePositionForObject(ba)
+	ba.Dragged(&fyne.DragEvent{PointEvent: fyne.PointEvent{AbsolutePosition: abs.Add(fyne.NewPos(2, 2))},
+		Dragged: fyne.NewDelta(abs.X+2-from.X, abs.Y+2-from.Y)})
 	ba.DragEnd()
 	if got := order(); got != "[c* d* a b]" || moved != 1 {
 		t.Fatalf("after dragging a onto b: %s, moves reported %d", got, moved)
