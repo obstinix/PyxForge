@@ -9,6 +9,7 @@
 package vt
 
 import (
+	"slices"
 	"strings"
 	"sync"
 	"unicode/utf8"
@@ -109,8 +110,9 @@ type Screen struct {
 	main, alt  []Line
 	lines      []Line // main or alt, whichever shows
 	altOn      bool
-	history    []Line // lines scrolled off the top of the main screen, oldest first
+	history    []Line // lines scrolled off the top of the main screen, oldest first, as compact leaves them
 	dropped    int    // history lines dropped from the start (MaxHistory)
+	gone       []Line // scrollUp's own, kept for its storage
 	maxHistory int
 
 	cur      cursor
@@ -191,9 +193,7 @@ func blankLines(cols, rows int, blank Cell) []Line {
 
 func blankLine(cols int, blank Cell) Line {
 	cs := make([]Cell, cols)
-	for i := range cs {
-		cs[i] = blank
-	}
+	fillCells(cs, blank)
 	return Line{Cells: cs}
 }
 
@@ -346,7 +346,7 @@ func (s *Screen) scrollUp(n int) {
 	}
 	if s.top == 0 && !s.altOn {
 		for i := range n {
-			s.history = append(s.history, s.lines[i])
+			s.history = append(s.history, compact(s.lines[i]))
 		}
 		// Trimmed in chunks, not every line: dropping the oldest line copied the whole history,
 		// which made yes | head -n 2000000 take a minute and a half (owner review F13).
@@ -354,9 +354,40 @@ func (s *Screen) scrollUp(n int) {
 			s.trimHistory()
 		}
 	}
+	// The lines that leave come back as the blank ones: nothing else holds their cells.
+	s.gone = append(s.gone[:0], s.lines[s.top:s.top+n]...)
 	copy(s.lines[s.top:], s.lines[s.top+n:s.bot+1])
-	for i := s.bot - n + 1; i <= s.bot; i++ {
-		s.lines[i] = blankLine(s.cols, s.blank())
+	blank := s.blank()
+	for i, l := range s.gone {
+		if len(l.Cells) != s.cols {
+			l = blankLine(s.cols, blank)
+		}
+		l.Wrapped = false
+		fillCells(l.Cells, blank)
+		s.lines[s.bot-n+1+i] = l
+	}
+}
+
+// compact is a copy of a line for the history without the blank cells at its end, most of a line
+// as a rule, which fitLine puts back. A wrapped line is full.
+func compact(l Line) Line {
+	n := len(l.Cells)
+	if !l.Wrapped {
+		for n > 0 && l.Cells[n-1] == (Cell{Width: 1}) {
+			n--
+		}
+	}
+	return Line{Cells: append(make([]Cell, 0, n), l.Cells[:n]...), Wrapped: l.Wrapped}
+}
+
+// fillCells makes every cell c.
+func fillCells(cs []Cell, c Cell) {
+	if len(cs) == 0 {
+		return
+	}
+	cs[0] = c
+	for n := 1; n < len(cs); n *= 2 {
+		copy(cs[n:], cs[:n])
 	}
 }
 
@@ -401,7 +432,7 @@ func (s *Screen) Resize(cols, rows int) {
 		}
 		for len(ls) > rows {
 			if keepTop {
-				s.history = append(s.history, ls[0])
+				s.history = append(s.history, compact(ls[0]))
 			}
 			ls = ls[1:]
 			cy--
@@ -440,8 +471,9 @@ func fitLine(l Line, cols int) Line {
 	switch {
 	case len(l.Cells) > cols:
 		l.Cells = l.Cells[:cols:cols]
-		if last := &l.Cells[cols-1]; last.Width == 2 {
-			*last = Cell{BG: last.BG, Width: 1}
+		if last := l.Cells[cols-1]; last.Width == 2 {
+			l.Cells = slices.Clone(l.Cells) // the line itself, in the history, stays whole
+			l.Cells[cols-1] = Cell{BG: last.BG, Width: 1}
 		}
 		l.Wrapped = false
 	case len(l.Cells) < cols:
@@ -544,7 +576,7 @@ func (s *Screen) line(ln int) (Line, bool) {
 	case i < 0:
 		return Line{}, false
 	case i < len(s.history):
-		return s.history[i], true
+		return fitLine(s.history[i], max(s.cols, len(s.history[i].Cells))), true
 	case i-len(s.history) < s.rows:
 		return s.lines[i-len(s.history)], true
 	}

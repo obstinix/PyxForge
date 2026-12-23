@@ -1,6 +1,8 @@
 package vt
 
 import (
+	"fmt"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -331,4 +333,42 @@ func TestScrollingPastAFullHistory(t *testing.T) {
 	if ratio > 8 {
 		t.Errorf("past a full history, a line costs %.1f× more with 64 times the history: dropping the oldest line copies the history", ratio)
 	}
+}
+
+// TestHistoryKeepsLines: a line in the history shows as it did on the screen, its blanks and
+// their colours included, whatever comes after it, and a narrower look at it does not change it.
+func TestHistoryKeepsLines(t *testing.T) {
+	const cols = 12
+	s, whole := New(cols, 3), New(cols, 40)
+	for i := range 20 {
+		out := fmt.Sprintf("l%d \x1b[41m x \x1b[0m\r\n", i)
+		switch i % 4 {
+		case 1:
+			out = "\x1b[44m\x1b[K\x1b[0m\r\n" // blank to its end, in a colour
+		case 2:
+			out = "0123456789 \u4e2d wrapped\r\n" // wraps, at a wide character
+		case 3:
+			out = "\r\n"
+		}
+		fmt.Fprint(s, out)
+		fmt.Fprint(whole, out)
+	}
+	if got, want := s.String(), whole.String(); got != want {
+		t.Errorf("text:\n%s\nwant\n%s", got, want)
+	}
+	check := func() {
+		t.Helper()
+		want := whole.View(0).Lines
+		n := s.View(0).History
+		for back := n; back > 0; back-- {
+			if got := s.View(back).Lines[0]; !slices.Equal(got.Cells, want[n-back].Cells) || got.Wrapped != want[n-back].Wrapped {
+				t.Fatalf("history line %d: %+v\nwant %+v", n-back, got, want[n-back])
+			}
+		}
+	}
+	check()
+	s.Resize(cols-1, 3) // cuts the wide character in two
+	s.View(s.View(0).History)
+	s.Resize(cols, 3)
+	check()
 }
