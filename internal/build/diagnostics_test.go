@@ -278,3 +278,17 @@ func TestStructuredDiagnosticsAreCleaned(t *testing.T) {
 		t.Errorf("Cargo: %+v", got)
 	}
 }
+
+// TestCargoLinkFailure: an error Cargo reports with no place in a file, and another tool's in
+// the same build, are problems too.
+func TestCargoLinkFailure(t *testing.T) {
+	got := ParseDiagnostics(`boot.asm:3: warning: uninitialized space
+{"reason":"compiler-message","message":{"message":"linking with ` + "`cc`" + ` failed: exit status: 1","level":"error","spans":[]}}
+{"reason":"compiler-message","message":{"message":"aborting due to 1 previous error","level":"error","spans":[]}}
+{"reason":"build-finished","success":false}
+`)
+	if len(got) != 2 || got[0].Tool != "rustc" || got[0].File != "" || !strings.HasPrefix(got[0].Message, "linking with") ||
+		got[1].File != "boot.asm" || got[1].Line != 3 {
+		t.Errorf("problems %+v", got)
+	}
+}
