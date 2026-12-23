@@ -25,51 +25,62 @@ func (s *Shell) showWelcome() {
 	s.syncEditor()
 }
 
-func welcomeLink(label string, run func()) *widget.Hyperlink {
-	link := widget.NewHyperlink(label, nil)
-	link.OnTapped = run
-	return link
-}
-
+// welcomeView is the Welcome page: what to start with and its keys beside the projects opened
+// before, which is what most visits are for.
 func (s *Shell) welcomeView() fyne.CanvasObject {
-	title := container.NewHBox(s.brandRow(56, theme.TextDisplay, true), container.NewCenter(welcomeChip("Beta", kit.Accent)))
-	subtitle := kit.NewText("Edit, build, boot in QEMU and debug with GDB, in one window.", kit.Body, kit.Secondary)
-	subtitle.TextSize = theme.TextLarge
-	openFolder := newWelcomeTile(icons.FolderOpen, "Open Folder", "Work on a project you have", s.openFolder)
-	openFolder.primary = true
-	start := container.NewVBox(kit.Title("Start"),
-		openFolder,
-		newWelcomeTile(icons.Layers, "New Project", "An empty folder, a boot sector or a C program", s.newProject),
-		newWelcomeTile(icons.GitFork, "Clone Repository", "Copy a Git repository and open it", s.cloneRepository))
-	open := container.NewVBox(kit.Title("Open"),
-		newWelcomeTile(icons.File, "Open File", "Edit a single file", s.openFileDialog),
-		newWelcomeTile(icons.Plus, "New File", "An empty, untitled file", s.newUntitled),
-		newWelcomeTile(icons.Command, "Command Palette", "Every command, by name ("+s.keyLabel("view.commands")+")", s.ShowCommands))
-	next := container.NewHBox(
+	title := container.NewHBox(s.brandRow(48, theme.TextDisplay, true), container.NewCenter(welcomeChip("Beta", kit.Accent)))
+	about := kit.NewText("Edit, build, boot in QEMU and debug with GDB, in one window.", kit.Body, kit.Secondary)
+	about.TextSize = theme.TextLarge
+
+	row := func(icon icons.Name, title, command string, run func()) *welcomeRow {
+		return newWelcomeRow(&welcomeRow{icon: icon, title: title, keys: s.keyLabel(command), run: run})
+	}
+	first := row(icons.FolderOpen, "Open Folder…", "file.openFolder", s.openFolder)
+	first.primary = true
+	start := welcomeSection("Start", container.New(layout.NewCustomPaddedVBoxLayout(theme.Space1/2),
+		first,
+		row(icons.Layers, "New Project…", "file.newProject", s.newProject),
+		row(icons.GitFork, "Clone Repository…", "git.clone", s.cloneRepository),
+		row(icons.File, "Open File…", "file.open", s.openFileDialog),
+		row(icons.Plus, "New File", "file.new", s.newUntitled),
+		row(icons.Command, "All Commands", "view.commands", s.ShowCommands)))
+	s.welcomeRecent = container.New(layout.NewCustomPaddedVBoxLayout(theme.Space1 / 2))
+	recent := welcomeSection("Recent projects", s.welcomeRecent)
+
+	help := container.NewHBox(
 		welcomeAction(icons.Hammer, "Set Up Tools", func() { s.cmds.Run("help.setup") }),
 		welcomeAction(icons.Palette, "Themes and Settings", s.OpenSettings),
 		welcomeAction(icons.Command, "Keyboard Shortcuts", func() { s.OpenSettingsAt("hotkeys") }),
 		welcomeAction(icons.BookOpen, "Documentation", func() { s.cmds.Run("help.docs") }))
-	s.welcomeRecent = container.NewVBox()
+	if s.root != "" {
+		help.Add(welcomeAction(icons.X, "Close Workspace", s.closeWorkspace))
+	}
 	check := widget.NewCheck("Show this page on start-up", func(on bool) { s.app.Preferences().SetBool(prefWelcome, on) })
 	check.Checked = s.app.Preferences().BoolWithFallback(prefWelcome, true)
-	body := container.NewVBox(title, subtitle,
-		container.New(&welcomeColumns{}, start, open),
-		kit.Title("Next steps"), container.New(layout.NewCustomPaddedLayout(0, 0, -theme.Space3, 0), next), // a ghost button's icon on the column's edge
-		container.New(layout.NewCustomPaddedLayout(theme.Space4, 0, 0, 0), kit.Title("Recent projects")), s.welcomeRecent)
-	if s.root != "" {
-		body.Add(container.New(layout.NewCustomPaddedLayout(0, 0, -theme.Space3, 0),
-			container.NewHBox(welcomeAction(icons.Folder, "Close Workspace", s.closeWorkspace))))
-	}
-	version := kit.NewText("PyxForge "+buildinfo.Version+" · works offline · drop a folder here to open it", kit.Body, kit.Tertiary)
+	version := kit.NewText(buildinfo.Version, kit.Body, kit.Tertiary)
 	version.TextSize = theme.TextSmall
-	body.Add(container.New(layout.NewCustomPaddedLayout(theme.Space4, 0, 0, 0), container.NewBorder(nil, nil,
-		container.New(layout.NewCustomPaddedLayout(0, 0, -theme.Space2, 0), check), nil, container.NewHBox(layout.NewSpacer(), version))))
+
+	edge := func(o fyne.CanvasObject) fyne.CanvasObject { // a ghost button's icon and a check's box on the column's edge
+		return container.New(layout.NewCustomPaddedLayout(0, 0, -theme.Space2, 0), o)
+	}
+	body := container.New(layout.NewCustomPaddedVBoxLayout(0),
+		title, container.New(layout.NewCustomPaddedLayout(theme.Space1, 0, 0, 0), about),
+		container.New(layout.NewCustomPaddedLayout(theme.Space6+theme.Space3, theme.Space6, 0, 0), container.New(&welcomeColumns{}, start, recent)),
+		kit.NewRule(false),
+		container.New(layout.NewCustomPaddedLayout(theme.Space3, 0, 0, 0), edge(container.NewHScroll(help))),
+		container.New(layout.NewCustomPaddedLayout(theme.Space1, 0, 0, 0), container.NewBorder(nil, nil, edge(check), version)))
 	s.welcomeScroll = container.NewVScroll(container.New(&welcomeLayout{}, body))
 	return s.welcomeScroll
 }
 
-// welcomeAction is a compact action under Next steps: an icon and a name, as a ghost button.
+// welcomeSection is a titled list of the page.
+func welcomeSection(title string, rows fyne.CanvasObject) fyne.CanvasObject {
+	t := kit.NewText(title, kit.Strong, kit.Primary)
+	t.TextSize = theme.TextLarge
+	return container.NewVBox(container.New(layout.NewCustomPaddedLayout(0, theme.Space1, 0, 0), t), rows)
+}
+
+// welcomeAction is a compact action at the page's foot: an icon and a name, as a ghost button.
 func welcomeAction(icon icons.Name, label string, run func()) fyne.CanvasObject {
 	b := kit.NewButtonWithIcon(label, icon, run)
 	b.Variant = kit.ButtonGhost
@@ -91,7 +102,9 @@ func (s *Shell) refreshWelcomeRecent() {
 	s.welcomeRecent.RemoveAll()
 	paths := s.welcomeFolders()
 	if len(paths) == 0 {
-		s.welcomeRecent.Add(kit.NewText("No recent projects. Open a folder, or drop one on this window.", kit.Body, kit.Secondary))
+		note := kit.NewNote("No recent projects. Folders you open are listed here. You can also drop one on this window.")
+		note.Wrapping = fyne.TextWrapWord
+		s.welcomeRecent.Add(note)
 		s.relayoutWelcome()
 		return
 	}
@@ -110,23 +123,27 @@ func (s *Shell) relayoutWelcome() {
 	}
 }
 
+// welcomeWidth is the page's widest.
+const welcomeWidth float32 = 820
+
 // These layouts affect only the Welcome tab. Scrolling keeps ten recent projects usable
-// in a short editor; the two action groups stack when the editor is narrow.
+// in a short editor; the two lists stack when the editor is narrow.
 type welcomeLayout struct{}
 
 func (*welcomeLayout) Layout(objects []fyne.CanvasObject, size fyne.Size) {
-	w := max(float32(0), min(float32(760), size.Width-2*theme.Space6))
+	w := max(float32(0), min(welcomeWidth, size.Width-2*theme.Space6))
 	o := objects[0]
 	o.Resize(fyne.NewSize(w, o.MinSize().Height))
 	h := o.MinSize().Height
 	o.Resize(fyne.NewSize(w, h))
-	o.Move(fyne.NewPos((size.Width-w)/2, max(theme.Space4, (size.Height-h)/2)))
+	o.Move(fyne.NewPos((size.Width-w)/2, max(theme.Space6, (size.Height-h)*0.42))) // a little above the middle, where it looks centred
 }
 func (*welcomeLayout) MinSize(objects []fyne.CanvasObject) fyne.Size {
-	return fyne.NewSize(0, objects[0].MinSize().Height+2*theme.Space4)
+	return fyne.NewSize(0, objects[0].MinSize().Height+2*theme.Space6)
 }
 
-// welcomeColumns puts the two link groups side by side, or stacks them under 480 points.
+// welcomeColumns puts the two lists side by side, the second the wider, or stacks them when the page is
+// narrower than 600 points.
 type welcomeColumns struct{ width float32 } // the width it was last laid out at
 
 func (l *welcomeColumns) Layout(objects []fyne.CanvasObject, size fyne.Size) {
@@ -140,14 +157,15 @@ func (l *welcomeColumns) Layout(objects []fyne.CanvasObject, size fyne.Size) {
 		}
 		return
 	}
-	w := (size.Width - theme.Space4) / 2
-	for i, o := range objects {
-		o.Move(fyne.NewPos(float32(i)*(w+theme.Space4), theme.Space4))
-		o.Resize(fyne.NewSize(w, o.MinSize().Height))
-	}
+	gap := 2 * theme.Space6
+	first := (size.Width - gap) * 0.42
+	objects[0].Move(fyne.NewPos(0, 0))
+	objects[0].Resize(fyne.NewSize(first, objects[0].MinSize().Height))
+	objects[1].Move(fyne.NewPos(first+gap, 0))
+	objects[1].Resize(fyne.NewSize(size.Width-gap-first, objects[1].MinSize().Height))
 }
 
-func (l *welcomeColumns) stacked() bool { return l.width < 480 }
+func (l *welcomeColumns) stacked() bool { return l.width < 600 }
 
 // MinSize is the stacked height until the first layout says the columns fit side by side, so
 // a first pass at a narrow width never overlaps; after that, the taller column's.
@@ -156,7 +174,7 @@ func (l *welcomeColumns) MinSize(objects []fyne.CanvasObject) fyne.Size {
 	if l.stacked() {
 		return fyne.NewSize(0, a+b+3*theme.Space4)
 	}
-	return fyne.NewSize(0, max(a, b)+2*theme.Space4)
+	return fyne.NewSize(0, max(a, b))
 }
 
 // brandRow is PyxForge's mark beside its name, as the logo has them: the mark for the theme's
