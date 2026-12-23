@@ -77,7 +77,7 @@ func runRun(env Env, args []string) Result {
 		}
 	}
 	inst, err := qemu.Launch(env.Ctx, c.Qemu, qemu.Options{Root: root, Debug: *debug,
-		OnOutput: func(line string) { fmt.Fprintln(env.Stdout, line) }})
+		OnOutput: func(text string) { fmt.Fprint(env.Stdout, text) }})
 	if err != nil {
 		fmt.Fprintf(env.Stderr, "pyxforge run: %v\n", err)
 		return Result{Exit: ExitFailure}
