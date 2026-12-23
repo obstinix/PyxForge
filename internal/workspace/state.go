@@ -78,19 +78,6 @@ func DefaultStateStore() (StateStore, error) {
 	return StateStore{Dir: filepath.Join(base, "PyxForge", "workspaces")}, nil
 }
 
-// ShadaFile is where the workspace's editor keeps Neovim's history (PXF-DEF-001): beside its
-// state, so the jumplist and old files of one project never open another's files. Its folder
-// is made if need be. Without a workspace (root ""), files opened on their own share a history
-// of their own, never Neovim's default one, which every PyxForge window would read.
-func (st StateStore) ShadaFile(root string) string {
-	p := filepath.Join(st.Dir, "no-workspace.shada")
-	if root != "" {
-		p = strings.TrimSuffix(st.path(root), ".json") + ".shada"
-	}
-	_ = os.MkdirAll(filepath.Dir(p), 0o755)
-	return p
-}
-
 // path names a workspace's file by a hash of its folder, so any path is a safe file name.
 func (st StateStore) path(root string) string {
 	key := filepath.Clean(root)
@@ -112,14 +99,18 @@ func (st StateStore) Load(root string) State {
 	if json.Unmarshal(data, &s) != nil || !strings.EqualFold(filepath.Clean(s.Root), filepath.Clean(root)) {
 		return State{Root: root}
 	}
-	// Forget files that are gone.
-	kept := s.Files[:0]
-	for _, f := range s.Files {
+	// Forget files that are gone, each with its group.
+	grouped := len(s.Groups) == len(s.Files)
+	kept, groups := s.Files[:0], s.Groups[:0]
+	for i, f := range s.Files {
 		if fi, err := os.Stat(f); err == nil && fi.Mode().IsRegular() {
 			kept = append(kept, f)
+			if grouped {
+				groups = append(groups, s.Groups[i])
+			}
 		}
 	}
-	s.Files = kept
+	s.Files, s.Groups = kept, groups
 	return s
 }
 
@@ -163,8 +154,8 @@ func (st StateStore) Forget(root string) error {
 	return err
 }
 
-// Prune removes the saved state and editor history of every workspace whose folder no longer
-// exists (#54). It returns the files it removed.
+// Prune removes the saved state of every workspace whose folder no longer exists (#54), and the
+// .shada editor history PyxForge 2 kept beside it. It returns the files it removed.
 func (st StateStore) Prune() ([]string, error) {
 	entries, err := os.ReadDir(st.Dir)
 	if err != nil {
