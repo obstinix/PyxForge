@@ -1,6 +1,7 @@
-# What PyxForge 3.0 does, by platform
+# What PyxForge does, by platform
 
-Each feature, on each platform, with how it is known to work. Status as of 2026-11-02.
+Each feature, on each platform, with how it is known to work. Status as of 2026-12-23,
+3.1.0-beta.2.
 
 - **CI**: a test that drives the real thing (a language server, GDB, QEMU, Git, a compiler) passes on
   GitHub Actions on every push: `windows-latest` (Windows Server, x64) and `ubuntu-latest`
@@ -29,16 +30,16 @@ macOS is compile-checked on CI only: nothing has been run there, so every macOS 
 | Explorer: follows the disk, Quick Open, preview with Space | CI | CI | `TestWatchCreateExpandReveal`, `TestListingAndQuickOpen`, `TestOpenPreviewAndActiveRow` |
 | Explorer: rename (F2), move to Recycle Bin or Trash (Delete), context menu | CI | CI | `TestRename`, `TestRenameAndTrashKeys`, `TestExplorerContextMenu`; the real trash: `TestMove`, Local on Windows only (opt-in) |
 | Terminal panel (D17): sessions, restart, output kept after exit, history | CI | CI | `TestTerminalSessions`, `TestShellSession`, `TestProgramOutputAndStatus` |
-| Forge Notes (identity prompt Phase 6, D25): Markdown notes in `notes/` (`[notes] dir`) with `[[file]]`, `[[file:42]]`, `[[file#symbol]]`, `[[note]]` links and `#tags`; Markdown preview beside the note; Backlinks (linking notes, unlinked mentions, links that lead nowhere); New Note, New Note from Selection, Today's Dev Log, Insert Link to Current Location; notes as their own nodes in the graph | Local | Local (WSL) | `internal/notes` and `internal/ui/mdview` tests, `TestNoteCommands`, `TestBacklinksPanel`, `TestMarkdownPreview`; renders `notes-preview-*`, `backlinks-*` |
-| Graph view (identity prompt Phase 5, D23): the project's files and notes linked by real includes and imports (C/C++, NASM, Go, Rust, Python, JS/TS, Markdown links and wikilinks), PageRank, clusters, a deterministic force layout in one raster; filters (`path:`, `ext:`, `tag:`, `-`), groups, display and force controls, presets; Theme, Spectrum and Galaxy colours from the theme; Local Graph of the current file at depth 1–3 | Local | Local (WSL) | `internal/graph` and `internal/ui/graphview` tests, `TestGraphView`, `TestLocalGraph`, `TestGraphFollowsChanges`, `TestGraphPresetsPersist`; renders `graph-*` |
-| Terminal rework (identity prompt Phase 4, D24): session rail (kind, status dot, exit and duration; 40 px icons under 700 px), two panes with a sash, QEMU serial and GDB as sessions with Send input, command blocks through shell integration (bash, zsh, fish, PowerShell; never your rc files), block header with Copy Command, Copy Output, Rerun, Collapse and Send to Problems, sticky command, search in output, Ctrl+Shift+Up/Down between commands, `path:line` links inside the project | Local | Local (WSL) | `TestIntegratedShells`, `TestTerminalCommandBlocks`, `TestSessionRail`, `TestTerminalSplit`, `TestSerialSession`, `TestTerminalLinkResolution`, `TestSendBlockToProblems`, `internal/vt` and `internal/ui/termview` block tests; renders `terminal-*` |
+| Forge Notes (D25): Markdown notes in `notes/` (`[notes] dir`) with `[[file]]`, `[[file:42]]`, `[[file#symbol]]`, `[[note]]` links and `#tags`; Markdown preview beside the note; Backlinks (linking notes, unlinked mentions, links that lead nowhere); New Note, New Note from Selection, Today's Dev Log, Insert Link to Current Location; notes as their own nodes in the graph | Local | Local (WSL) | `internal/notes` and `internal/ui/mdview` tests, `TestNoteCommands`, `TestBacklinksPanel`, `TestMarkdownPreview`; renders `notes-preview-*`, `backlinks-*` |
+| Graph view (D23): the project's files and notes linked by real includes and imports (C/C++, NASM, Go, Rust, Python, JS/TS, Markdown links and wikilinks), PageRank, clusters, a deterministic force layout in one raster; filters (`path:`, `ext:`, `tag:`, `-`), groups, display and force controls, presets; Theme, Spectrum and Galaxy colours from the theme; Local Graph of the current file at depth 1–3 | Local | Local (WSL) | `internal/graph` and `internal/ui/graphview` tests, `TestGraphView`, `TestLocalGraph`, `TestGraphFollowsChanges`, `TestGraphPresetsPersist`; renders `graph-*` |
+| Terminal sessions and command blocks (D24): session rail (kind, status dot, exit and duration; 40 px icons under 700 px), two panes with a sash, QEMU serial and GDB as sessions with Send input, command blocks through shell integration (bash, zsh, fish, PowerShell; never your rc files), block header with Copy Command, Copy Output, Rerun, Collapse and Send to Problems, sticky command, search in output, Ctrl+Shift+Up/Down between commands, `path:line` links inside the project | Local | Local (WSL) | `TestIntegratedShells`, `TestTerminalCommandBlocks`, `TestSessionRail`, `TestTerminalSplit`, `TestSerialSession`, `TestTerminalLinkResolution`, `TestSendBlockToProblems`, `internal/vt` and `internal/ui/termview` block tests; renders `terminal-*` |
 | Command palette, menus, keyboard policy | CI | CI | `TestKeyboardPolicy`, `TestKeymapDocumentsEveryChord` |
-| Themes (four, two accents) | CI | CI | `TestContrast` |
+| Themes: 24, three of them for contrast, with nine accents and a custom one | CI | CI | `TestContrast` |
 | Language servers: C and C++ (clangd): diagnostics, completion, hover, definition, rename | CI | CI | `TestClangd`, `TestNativeEditorLanguageServer` |
 | Language servers: Python (pyright, basedpyright) | Not tried | Not tried | `TestServerTable` checks how the server is chosen |
 | Language servers: Go, Rust, assembly, Lua, JavaScript/TypeScript, TOML, Markdown, shell | Not tried | Not tried | Configured in `internal/lsp/servers.go`; `TestServerTable` checks how a server is chosen |
 
-## Interface components (3.1, identity prompt)
+## Interface
 
 | Feature | Windows | Linux | Tests |
 |---|---|---|---|
@@ -50,10 +51,10 @@ macOS is compile-checked on CI only: nothing has been run there, so every macOS 
 | Hotkeys can be changed (D33): Change captures the next chord, within the keyboard policy; a key another command has moves after a question; Reset and Reset All Keys; kept across restarts | Local | Local (WSL) | `TestHotkeyRebinding`, `TestKeyboardPolicy`, `TestKeymapDocumentsEveryChord`; render `settings-hotkeys-*` |
 | Settings › Machine (D34): this project's machine with Set Up Machine…; QEMU's accelerator (WHPX on Windows, KVM on Linux) and window for every project, unless the project's `extra_args` choose them | Local | Local (WSL) | `TestMachineSettings`, `TestDefaultsArgs`; render `settings-machine-*` |
 | Settings › Source Control (D34): name, email and first branch in Git's global settings; fetch in the background every 5, 15 or 30 minutes, quietly | Local | Local (WSL) | `TestSourceControlSettings`, `TestGlobalConfig`, `TestBackgroundFetch`; render `settings-source-control-*` |
-| Setup wizard installs (refinement after Phase 13): Install on each missing tool, a managed toolchain by download, another by its own installer (winget, npm, go install, rustup, cargo, pip, apt-get) in a terminal session, the wizard stepping aside meanwhile | Local | Local (WSL) | `TestSetupWizard`, `TestSetupWizardInstallsByCommand`, `TestInstallCommand` |
-| Ribbon, sidebars and menus (refinement after Phase 13): an entry marks and puts away its panel in any area; the sidebars are glass cards with Hide; every menu on the floating material | Local | Local (WSL) | `TestRibbonHasNoDeadEntries`, `TestMenus`; renders `inspector-all-*`, `menu-*` |
-| Welcome page (Beta): actions as cards reachable with Tab, next steps, recent projects with missing folders marked | Local | Local (WSL) | `TestEmptyStartupAndPreference`, `TestWelcomeHistoryAndPreferenceSurviveNewShell`; render `welcome-*` |
-| Panels start collapsed (Beta): a workspace with no saved layout opens with the editor alone; Reset Layout returns there; a saved layout comes back | CI | CI | `TestPanelsStartCollapsed`, `TestWorkspaceStateRestores` |
+| Setup wizard installs: Install on each missing tool, a managed toolchain by download, another by its own installer (winget, npm, go install, rustup, cargo, pip, apt-get) in a terminal session, the wizard stepping aside meanwhile | Local | Local (WSL) | `TestSetupWizard`, `TestSetupWizardInstallsByCommand`, `TestInstallCommand` |
+| Ribbon, sidebars and menus: an entry marks and puts away its panel in any area; the sidebars are glass cards with Hide; every menu on the floating material | Local | Local (WSL) | `TestRibbonHasNoDeadEntries`, `TestMenus`; renders `inspector-all-*`, `menu-*` |
+| Welcome page: actions as cards reachable with Tab, next steps, recent projects with missing folders marked | Local | Local (WSL) | `TestEmptyStartupAndPreference`, `TestWelcomeHistoryAndPreferenceSurviveNewShell`; render `welcome-*` |
+| Panels start collapsed: a workspace with no saved layout opens with the editor alone; Reset Layout returns there; a saved layout comes back | CI | CI | `TestPanelsStartCollapsed`, `TestWorkspaceStateRestores` |
 | Setup wizard keeps one width, opens each step at its top, offers a toolchain once | CI | CI | `TestSetupWizardOffersAToolchainOnce` |
 | Graph symbols and linker scripts (D32): the Symbols switch adds each code file's definitions and the calls between files; linker scripts link to what they include and input and to the sources of their objects, `ENTRY` to its symbol | Local | Local (WSL) | `TestSymbols`, `TestLinkerScript`, `TestGraphSymbols`, `TestScan`; renders `graph-symbols-*` |
 | Terminal skin (D31): 14/10 px inset, beam, block or underline cursor in the accent with a fade blink, bold as weight or bright, split outline and dimming, session pills, exit chips, floating-card mode, Ctrl+` to show and hide, the Starship prompt preset written after asking; redraws at most once a frame | Local | Local (WSL) | `TestTerminalLook`, `TestPromptPreset`, `TestTerminalFlood`, `TestScrollingPastAFullHistory`, `TestBlockBars`; renders `terminal-skin-*` |
@@ -81,7 +82,7 @@ macOS is compile-checked on CI only: nothing has been run there, so every macOS 
 | Editor breakpoints and the stopped line in an ELF kernel with debug information | Local | CI | `TestBreakpointInAnELFKernel` |
 | Call stack of a QEMU debug session (Stack tab), with source lines from DWARF or a NASM listing | Local | CI | `TestBreakpointInAnELFKernel`, `TestBreakpointInABootSector` |
 | A breakpoint set while the machine runs takes effect at once; Pause | Local | CI | `TestBreakpointWhileRunning` |
-| Workspace trust: Build, Run and Debug in QEMU, Run and Debug Current File and a repository's own hooks folder ask first in an untrusted folder | CI | CI | `TestBuildAsksForTrust`, `TestMachineAndRunCurrentFileAskForTrust`, `TestCommitAsksToTrustTheRepositoryHooks`, `TestRepositoryHooksPathNeedsTrust`, `TestTrustStore` |
+| Workspace trust: Build, Run and Debug in QEMU, Run and Debug Current File and a repository's own hooks folder ask first in an untrusted folder; language servers that can run a project's code wait for trust; reading and staging run no program or hook of the project | CI | CI | `TestBuildAsksForTrust`, `TestMachineAndRunCurrentFileAskForTrust`, `TestCommitAsksToTrustTheRepositoryHooks`, `TestRepositoryHooksPathNeedsTrust`, `TestTrustStore` |
 | Machine snapshots (qcow2 overlay) | Local | CI | `TestSnapshotsInTheShell`, `TestMachineSnapshots` |
 | Set Up Machine: write or edit `[qemu]` and `[gdb]` | Local | CI | `TestSetUpMachine`, `TestMachineFile` |
 | Git tab: status, diff, stage, commit, branches, stash | CI | CI | `TestGitPanel`, `TestGitBranchesAndStashes` |
@@ -104,4 +105,4 @@ macOS is compile-checked on CI only: nothing has been run there, so every macOS 
 | AppImage | No | CI | CI builds it, runs it and checks its SHA-256 |
 | Update check against GitHub Releases, SHA-256 verified download | CI | CI | `internal/update` tests, against local test servers |
 | `pyxforge clean`, including the Neovim configuration release candidates left | CI | CI | `TestClean` |
-| The whole suite passes with the network cut (Phase 16): only loopback, the cut proved first | No | CI | `TestOfflineJobRunsTheWholeSuite`; CI job `Go (Ubuntu, network cut)` |
+| The whole suite passes with the network cut: only loopback, the cut proved first | No | CI | `TestOfflineJobRunsTheWholeSuite`; CI job `Go (Ubuntu, network cut)` |

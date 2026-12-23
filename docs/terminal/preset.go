@@ -1,5 +1,5 @@
 // Package terminal holds PyxForge's terminal documents: the Starship prompt preset that
-// Settings > Terminal > Install Prompt Preset writes (owner review F13, Phase 10).
+// Settings > Terminal > Install Prompt Preset writes.
 package terminal
 
 import _ "embed"

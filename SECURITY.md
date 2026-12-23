@@ -30,7 +30,8 @@ PyxForge runs programs and reads files on your behalf, so these matter most:
 
 - a project, a file in it, or a Git repository's configuration that makes PyxForge run code
   before the folder is trusted (PyxForge asks before running a project's builds, machine, hooks
-  and Git programs in a folder you have not trusted);
+  and Git programs in a folder you have not trusted, and starts no language server there that can run
+  the project's code);
 - a path that escapes the project folder where PyxForge promises to stay inside it;
 - a toolchain or update download that is installed without its checksum being checked;
 - a crash or hang that a file, a terminal's output, a debugger's or QEMU's reply can trigger.

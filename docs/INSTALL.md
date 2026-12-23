@@ -15,8 +15,7 @@ Download `PyxForge-Beta-Windows-x64.exe` from the
 Get-FileHash .\PyxForge-Beta-Windows-x64.exe -Algorithm SHA256
 ```
 
-(Releases before the 3.1 Beta named it `PyxForge-Setup-<version>.exe`.) Every release from the
-Beta carries signed build provenance. With the [GitHub CLI](https://cli.github.com/),
+Every release carries signed build provenance. With the [GitHub CLI](https://cli.github.com/),
 
 ```powershell
 gh attestation verify .\PyxForge-Beta-Windows-x64.exe --repo obstinix/PyxForge
@@ -170,7 +169,8 @@ The clipboard goes through the window system (Fyne), so no xclip, xsel or wl-cop
 
 ## Build from source
 
-Requirements: Go 1.27.5 or newer (an older Go 1.21+ downloads it by itself) and a C compiler for cgo (Fyne draws with OpenGL).
+Requirements: Go 1.27.5 or newer (an older Go 1.21+ downloads it by itself) and a C compiler for cgo
+(Fyne draws with OpenGL).
 
 On Linux, also install Fyne's build dependencies:
 
@@ -194,11 +194,11 @@ On Windows, with Go, a C compiler for cgo, Git and [Inno Setup 6](https://jrsoft
 (`winget install JRSoftware.InnoSetup`):
 
 ```powershell
-go run ./tools/winpkg -version 3.0.0
+go run ./tools/winpkg -version 3.1.0
 ```
 
-writes `dist\windows\PyxForge-Setup-3.0.0.exe`, `PyxForge-Portable-3.0.0.zip`, the SBOM
-`PyxForge-3.0.0.spdx.json`, `SHA256SUMS.txt` and the staged folder `PyxForge-3.0.0` (a GitHub
+writes `dist\windows\PyxForge-Setup-3.1.0.exe`, `PyxForge-Portable-3.1.0.zip`, the SBOM
+`PyxForge-3.1.0.spdx.json`, `SHA256SUMS.txt` and the staged folder `PyxForge-3.1.0` (a GitHub
 Release carries the installer, the archive and the SBOM under its channel's name, such as
 `PyxForge-Beta-Windows-x64.exe`: `.github/scripts/release-assets.sh`). It:
 
@@ -230,21 +230,21 @@ replacing anything, and then downloads the attached files and checks them agains
 ### Release builds
 
 ```sh
-go run ./tools/release -version 3.0.0
+go run ./tools/release -version 3.1.0
 ```
 
 builds `dist/pyxforge-<version>-<os>-<arch>` with `-trimpath` and an empty build ID, builds it a
 second time to check the bytes match, and writes an archive (zip on Windows, tar.gz elsewhere)
 with the binary, README, LICENSE and this guide, reads the archive back to check it holds that
 binary, and writes a `SHA256SUMS` file (`sha256sum -c` checks it). The version must be a
-semantic version such as `3.0.0` or `3.1.0-rc.1`. If any step fails, the files it wrote are
+semantic version such as `3.1.0` or `3.1.0-rc.1`. If any step fails, the files it wrote are
 removed. Fyne needs cgo, so each platform is built on that platform; CI builds Windows and Linux
 archives on every push and keeps them as workflow artifacts. Nothing is published.
 
 ### Linux packages
 
 ```sh
-go run ./tools/linuxpkg -version 3.0.0 -binary dist/pyxforge-3.0.0-linux-amd64
+go run ./tools/linuxpkg -version 3.1.0 -binary dist/pyxforge-3.1.0-linux-amd64
 ```
 
 writes `dist/linux/PyxForge-<version>-linux-x64.deb`, a Debian package that installs `pyxforge`
@@ -294,8 +294,8 @@ is `%LocalAppData%` and `~/.cache`.
 PyxForge also leaves an empty `%LocalAppData%\fyne` on Windows. Release candidates before 3.0's
 own editor (D16) unpacked a Neovim configuration into `PyxForge/nvim-runtime` in the user cache
 folder and kept Neovim data in `%LocalAppData%\pyxforge-data`; `pyxforge clean` removes the
-first, and the second can be deleted by hand. The installer's uninstaller offers to delete PyxForge's folders, never
-your projects. Without the installer, delete the program and the folders above.
+first, and the second can be deleted by hand. The installer's uninstaller offers to delete
+PyxForge's folders, never your projects. Without the installer, delete the program and the folders above.
 
 ## Troubleshooting
 
@@ -320,6 +320,7 @@ your projects. Without the installer, delete the program and the folders above.
 Opening a project runs nothing from it: PyxForge reads `pyxforge.toml`, lists files and runs
 `git status` with Git's file-system-monitor hook and the repository's own filters disabled
 (decision D14). Language servers start for files you
-open. Build, Run and Debug run the tools `pyxforge.toml` names, with their arguments passed
+open; one that can run the project's own code (rust-analyzer, gopls, pyright, TypeScript's, asm-lsp,
+lua-language-server) starts only in a folder you trust. Build, Run and Debug run the tools `pyxforge.toml` names, with their arguments passed
 directly (never through a shell), only when you ask; review that file in a project you did not
 write. Builds cannot create their output folder outside the project.
