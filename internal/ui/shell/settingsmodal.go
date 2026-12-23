@@ -421,7 +421,10 @@ func (m *settingsModal) appearancePage() *settingsPage {
 func (m *settingsModal) terminalPage() *settingsPage {
 	s := m.s
 	p := &settingsPage{id: "terminal", title: "Terminal", icon: icons.Terminal}
-	shells := pty.Shells()
+	var shells []pty.Shell
+	if !s.indexing { // the index needs the row, not the shells, which take a while to find
+		shells = pty.Shells()
+	}
 	var names []string
 	for _, sh := range shells {
 		names = append(names, sh.Name)
@@ -613,7 +616,9 @@ func (r *scrimRenderer) Destroy()                     {}
 // every setting is reachable from it). It builds a Settings view to read them and lets it go.
 func (s *Shell) settingsIndex() (pages [][2]string, rows [][3]string) {
 	hooks := s.settingsHooks
+	s.indexing = true
 	m := s.newSettingsModal()
+	s.indexing = false
 	s.settingsHooks = hooks // the throwaway view must not take the open one's hooks
 	for _, p := range m.pages {
 		pages = append(pages, [2]string{p.id, p.title})

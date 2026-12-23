@@ -109,6 +109,7 @@ type Shell struct {
 	startInstaller func(path string) error
 	machineShown   bool        // the machine's panels are in their areas (machinetools.go)
 	machineFile    projectRead // what machineProject last read
+	indexing       bool        // settingsIndex is building its throwaway Settings view
 	shellFound     shellFound  // what terminalShell last found
 
 	// settingsHooks refresh the open Settings view after an appearance change. They are

@@ -191,11 +191,11 @@ var markPos = fyne.NewPos((560-markSide)/2, markTop)
 
 // introLength is the whole entrance. Start-up work runs meanwhile, off the UI thread; the
 // entrance never waits for it and it never waits for the entrance.
-const introLength = 800 * time.Millisecond
+const introLength = 600 * time.Millisecond
 
 // MinDuration is how long the screen stays up at least with motion on: the entrance and a
 // moment to read it. A start that takes longer is never held up by it.
-const MinDuration = introLength + 150*time.Millisecond
+const MinDuration = introLength + 100*time.Millisecond
 
 // MinStillDuration is the same with motion reduced: the screen is drawn still, and stays long
 // enough to be seen rather than flashing on and off on a fast start.

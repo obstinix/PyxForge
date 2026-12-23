@@ -18,6 +18,7 @@ import (
 	"github.com/obstinix/PyxForge/internal/cli"
 	"github.com/obstinix/PyxForge/internal/crash"
 	"github.com/obstinix/PyxForge/internal/proc"
+	"github.com/obstinix/PyxForge/internal/pty"
 	"github.com/obstinix/PyxForge/internal/toolchain"
 	"github.com/obstinix/PyxForge/internal/ui/brand"
 	"github.com/obstinix/PyxForge/internal/ui/notifications"
@@ -84,6 +85,7 @@ func main() {
 			for _, name := range []string{"git", "gcc", "nasm", "gdb", "qemu-system-x86_64"} {
 				_, _ = toolchain.LookPath(name)
 			}
+			_ = pty.Shells() // asks WSL for its distributions, once a run: not on the UI thread
 			return nil
 		}},
 	}
