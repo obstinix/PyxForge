@@ -5,7 +5,6 @@ import (
 	"os"
 	"slices"
 	"strings"
-	"sync/atomic"
 	"time"
 
 	"fyne.io/fyne/v2"
@@ -45,106 +44,6 @@ type terminalHost struct {
 	split    float32
 }
 
-// sessionKind is what a session runs.
-type sessionKind int
-
-const (
-	kindShell sessionKind = iota
-	kindRun
-	kindDebug
-	kindSerial // the machine's serial port (QEMU -serial stdio)
-	kindGDB    // the debugger's console
-)
-
-func (k sessionKind) icon() icons.Name {
-	switch k {
-	case kindRun:
-		return icons.Play
-	case kindDebug:
-		return icons.Bug
-	case kindSerial:
-		return icons.Server
-	case kindGDB:
-		return icons.Binary
-	}
-	return icons.Terminal
-}
-
-func (k sessionKind) label() string {
-	return [...]string{"Shell", "Run", "Debug", "QEMU serial", "GDB"}[k]
-}
-
-// termSession is one shell, a program Run Current File started, or the machine's serial port
-// or GDB console.
-type termSession struct {
-	name   string
-	kind   sessionKind
-	t      *term.Session // a program on a pseudo-terminal; nil for serial and GDB
-	screen *vt.Screen    // what it shows: t.Screen, or the serial or GDB console's own
-	done   bool          // the program exited
-	status int           // its exit status, once done
-	start  time.Time
-	end    time.Time
-	argv   []string // the program, for a session that runs one instead of the shell
-	dir    string   // and its folder
-
-	// Serial and GDB sessions are read only until Send input is on; send then takes what
-	// is typed.
-	send      func([]byte)
-	sendInput bool
-
-	shell      *pty.Shell // the shell, when not the one Settings chose
-	blocks     bool       // the shell loaded PyxForge's integration: its commands are blocks
-	redraw     atomic.Bool
-	lastDraw   atomic.Int64     // when it was last redrawn, in Unix nanoseconds
-	plainShell bool             // a shell that cannot be integrated (cmd.exe) while blocks are on
-	named      bool             // the user named it: its pill shows that name
-	onEnd      func(status int) // runs when its program exits (the setup wizard's installs)
-
-	// A debugged program's session runs GDB, which PyxForge speaks to over pipes, on the
-	// program's terminal (hostdebug.go).
-	pipes  bool
-	result string // how the debugged program ended, said in place of GDB's own exit
-	failed bool   // that was not a clean exit
-	again  func() // debugs it once more, for Restart
-}
-
-// ending says how a session's program ended, and whether that was a failure.
-func (ts *termSession) ending() (string, bool) {
-	if ts.result != "" {
-		return ts.result, ts.failed
-	}
-	return exitDescription(ts.who(), ts.status), ts.status != 0
-}
-
-// Screen is what the session shows.
-func (ts *termSession) Screen() *vt.Screen {
-	if ts.t != nil {
-		return ts.t.Screen
-	}
-	return ts.screen
-}
-
-func (ts *termSession) running() bool { return !ts.done }
-
-// write types into the session's program, when it takes input.
-func (ts *termSession) write(b []byte) {
-	switch {
-	case ts.t != nil && !ts.done:
-		_ = ts.t.Write(b)
-	case ts.send != nil && ts.sendInput:
-		ts.send(b)
-	}
-}
-
-// termPane is one of the panel's (at most two) side-by-side views and the session it shows.
-type termPane struct {
-	h       *terminalHost
-	view    *termview.View
-	session *termSession
-	box     *fyne.Container // a line about the session (exited, read only) above the view
-}
-
 // frame is the least time between two redraws of a session: about 60 a second.
 const frame = 16 * time.Millisecond
 
@@ -168,67 +67,6 @@ func (s *Shell) buildTerminal() *container.TabItem {
 	s.applyTermCard()
 	return t.tab
 }
-
-// addPane makes a pane with its own view.
-func (t *terminalHost) addPane() *termPane {
-	s := t.s
-	p := &termPane{h: t, view: termview.New()}
-	v := p.view
-	v.SetTextSize(s.textSize(prefTerminalTextSize))
-	s.applyTermLook(v)
-	v.ShellTakes = s.takesFromTerminal
-	v.OnShortcut = func(sc fyne.Shortcut) { s.runChord(sc) }
-	v.Dispatch = s.dispatch
-	v.OnFocus = func(on bool) {
-		if on {
-			t.activate(p)
-			s.activate(regionPanel)
-		}
-	}
-	v.Input = func(b []byte) {
-		if p.session != nil {
-			p.session.write(b)
-		}
-	}
-	v.OnResize = func(cols, rows int) {
-		switch {
-		case p.session == nil:
-		case p.session.t != nil:
-			p.session.t.Resize(cols, rows)
-		default: // a serial or GDB console: its screen takes the pane's size
-			p.session.screen.Resize(cols, rows)
-		}
-	}
-	v.ResolveLink = s.resolveTerminalLink
-	v.OnOpenLink = func(path string, line, col int) { s.openAt(path, max(line-1, 0), max(col-1, 0)) }
-	v.OnSendToProblems = func(b term.Block, out string) { s.sendBlockToProblems(b, out) }
-	p.box = container.NewBorder(nil, nil, nil, nil, v)
-	t.panes = append(t.panes, p)
-	if len(t.panes) == 1 {
-		t.view = v
-	}
-	return p
-}
-
-// activate makes a pane the one keys and the rail act on.
-func (t *terminalHost) activate(p *termPane) {
-	i := slices.Index(t.panes, p)
-	if i < 0 || i == t.active && t.view == p.view {
-		return
-	}
-	t.active, t.view, t.current = i, p.view, p.session
-	t.markPanes()
-	t.rail.refresh()
-}
-
-// markPanes tells each pane whether it is in a split and whether it is the active one.
-func (t *terminalHost) markPanes() {
-	for i, p := range t.panes {
-		p.view.SetSplit(len(t.panes) > 1, i == t.active)
-	}
-}
-
-func (t *terminalHost) pane() *termPane { return t.panes[t.active] }
 
 // placeholderAction is a placeholder with one button under its text.
 func placeholderAction(icon icons.Name, title, detail, label string, run func()) fyne.CanvasObject {
@@ -591,46 +429,6 @@ func (t *terminalHost) unshown() *termSession {
 	return nil
 }
 
-// splitRight shows a second pane to the right of the first: the given session, another one
-// no pane shows, or a new shell. There are at most two.
-func (t *terminalHost) splitRight(ts *termSession) {
-	if len(t.panes) >= 2 {
-		t.s.Notify(notifications.Info, "The terminal is split already", "It shows two sessions at most; close one first.")
-		return
-	}
-	if len(t.sessions) == 0 {
-		t.newSession()
-	}
-	p := t.addPane()
-	t.active, t.view = len(t.panes)-1, p.view
-	switch {
-	case ts != nil && ts != t.panes[0].session:
-		t.showSession(ts)
-	case t.unshown() != nil:
-		t.showSession(t.unshown())
-	default:
-		t.newSession()
-	}
-	if p.session == nil { // the shell did not start
-		t.closePane(1)
-	}
-	t.sync()
-}
-
-// closePane removes the second pane; its session keeps running, listed in the rail.
-func (t *terminalHost) closePane(i int) {
-	if i <= 0 || i >= len(t.panes) {
-		return
-	}
-	t.panes = slices.Delete(t.panes, i, i+1)
-	t.active = min(t.active, len(t.panes)-1)
-	t.view, t.current = t.pane().view, t.pane().session
-	t.sync()
-}
-
-// unsplit closes the second pane.
-func (t *terminalHost) unsplit() { t.closePane(1) }
-
 // renameCurrent asks for a new name for the active session.
 func (t *terminalHost) renameCurrent() { t.renameSession(t.current) }
 
@@ -688,18 +486,6 @@ func (t *terminalHost) chooseSession() {
 	t.s.palette.Show("Switch to a terminal", items)
 }
 
-// sessionState says how a session is: running, or how it ended and after how long.
-func sessionState(ts *termSession) string {
-	if !ts.done {
-		return "running"
-	}
-	s := fmt.Sprintf("exit %d", ts.status)
-	if !ts.start.IsZero() && !ts.end.IsZero() {
-		s += " · " + termview.FormatDuration(ts.end.Sub(ts.start))
-	}
-	return s
-}
-
 // sync shows the panes, each its session with a line above it when there is something to say
 // (it ended; it is read only; its shell has no command blocks), and the rail.
 func (t *terminalHost) sync() {
@@ -746,14 +532,6 @@ func (t *terminalHost) sync() {
 	}
 }
 
-// dragSplit moves the line between the two panes.
-func (t *terminalHost) dragSplit(dx float32) {
-	if w := t.body.Size().Width; w > 0 {
-		t.split = min(max(t.split+dx/w, 0.2), 0.8)
-		t.body.Refresh()
-	}
-}
-
 // inputStrip is the line above a serial or GDB session: read only, or sending what is typed.
 func (t *terminalHost) inputStrip(ts *termSession) fyne.CanvasObject {
 	note := kit.NewText("Read only: Send input types into "+ts.kind.label()+".", kit.Body, kit.Secondary)
@@ -781,20 +559,6 @@ func (t *terminalHost) noBlocksStrip() fyne.CanvasObject {
 		container.NewHBox(open, dismiss), note)
 }
 
-// exitStrip is the line above an ended session's output: how it ended, and Restart. The note
-// wraps between the icon and the button, so a long status never pushes Restart out of a narrow
-// panel (PXF-DEF-006).
-func exitStrip(text string, failed bool, restart func()) fyne.CanvasObject {
-	role := kit.Secondary
-	if failed {
-		role = kit.Warning
-	}
-	note := widget.NewLabel(text)
-	note.Wrapping = fyne.TextWrapWord
-	return container.NewBorder(nil, kit.NewRule(false), kit.NewIcon(icons.Terminal, role),
-		container.NewVBox(kit.NewButton("Restart", restart)), note)
-}
-
 // closed records a program's exit; its output stays on view under a line saying how it ended
 // (PXF-DEF-015). The exit of a program a restart or a close replaced is not the session's.
 func (t *terminalHost) closed(ts *termSession, sess *term.Session, status int) {
@@ -808,43 +572,6 @@ func (t *terminalHost) closed(ts *termSession, sess *term.Session, status int) {
 	if ts.onEnd != nil {
 		ts.onEnd(status)
 	}
-}
-
-// exitDescription says how a session's shell or program (who) ended, naming the Windows
-// statuses people meet.
-func exitDescription(who string, status int) string {
-	switch {
-	case status == 0:
-		return who + " exited"
-	case status == -1:
-		return who + " ended; its exit status is not known"
-	case uint32(status) == 0xC000013A:
-		return who + " was ended by Ctrl+C, Ctrl+Break or its console closing (status 0xC000013A)"
-	case uint32(status) == 0xC0000005:
-		return who + " crashed: access violation (status 0xC0000005)"
-	case uint32(status) == 0xC00000FD:
-		return who + " crashed: stack overflow (status 0xC00000FD)"
-	case status < 0:
-		return fmt.Sprintf("%s ended with status %d (0x%08X)", who, status, uint32(status))
-	}
-	return fmt.Sprintf("%s exited with status %d", who, status)
-}
-
-// who names what a session runs, for its exit: "The shell", or the program's file.
-func (ts *termSession) who() string {
-	switch ts.kind {
-	case kindSerial:
-		return "QEMU"
-	case kindGDB:
-		return "GDB"
-	}
-	if file, ok := strings.CutPrefix(ts.name, "Debug "); ok && ts.argv != nil {
-		return "The debugger for " + file
-	}
-	if ts.argv != nil {
-		return strings.TrimPrefix(ts.name, "Run ")
-	}
-	return "The shell"
 }
 
 // focus gives the active pane keyboard focus when its session takes input.
@@ -904,100 +631,3 @@ func (t *terminalHost) stop() {
 // stopWait is how long stop waits for the terminals' programs: Close kills one that is still
 // running 2 s after its terminal closed.
 const stopWait = 3 * time.Second
-
-// prefTerminalShell is the program new terminal sessions run (Settings > Terminal > Shell, D24):
-// its path, or "" for the preferred shell found on this machine.
-const prefTerminalShell = "terminal.shell"
-
-// terminalShell is the shell new sessions start: the one chosen in Settings, or the preferred
-// one (pwsh, then Windows PowerShell, then cmd.exe on Windows; $SHELL elsewhere).
-//
-// The rail asks at every refresh, and looking along PATH takes some 15 ms on Windows, so the
-// answer is kept for a few seconds.
-func (s *Shell) terminalShell() pty.Shell {
-	choice := s.app.Preferences().String(prefTerminalShell)
-	if k := &s.shellFound; k.at.IsZero() || k.choice != choice || time.Since(k.at) > 10*time.Second {
-		*k = shellFound{choice: choice, shell: pty.Chosen(choice), at: time.Now()}
-	}
-	return s.shellFound.shell
-}
-
-// shellFound is the shell terminalShell last found, for which choice.
-type shellFound struct {
-	choice string
-	shell  pty.Shell
-	at     time.Time
-}
-
-// Layouts
-
-// terminalLayout puts the rail on the right: 180 px, or 40 px of icons when the panel is
-// narrower than 700 px.
-type terminalLayout struct{ t *terminalHost }
-
-const (
-	railWide, railNarrow = 180, 40
-	railBreakpoint       = 700
-)
-
-func (l *terminalLayout) Layout(objs []fyne.CanvasObject, s fyne.Size) {
-	w := float32(railWide)
-	narrow := s.Width < railBreakpoint
-	if narrow {
-		w = railNarrow
-	}
-	l.t.rail.setNarrow(narrow)
-	objs[0].Move(fyne.NewPos(0, 0))
-	objs[0].Resize(fyne.NewSize(s.Width-w-1, s.Height))
-	objs[1].Move(fyne.NewPos(s.Width-w-1, 0))
-	objs[1].Resize(fyne.NewSize(1, s.Height))
-	objs[2].Move(fyne.NewPos(s.Width-w, 0))
-	objs[2].Resize(fyne.NewSize(w, s.Height))
-}
-
-func (l *terminalLayout) MinSize(objs []fyne.CanvasObject) fyne.Size {
-	return fyne.NewSize(railNarrow+120, max(objs[0].MinSize().Height, objs[2].MinSize().Height))
-}
-
-// splitLayout puts two panes side by side with a sash between them.
-type splitLayout struct{ t *terminalHost }
-
-func (l *splitLayout) Layout(objs []fyne.CanvasObject, s fyne.Size) {
-	left := float32(int(s.Width * l.t.split))
-	objs[0].Move(fyne.NewPos(0, 0))
-	objs[0].Resize(fyne.NewSize(left, s.Height))
-	objs[1].Move(fyne.NewPos(left, 0))
-	objs[1].Resize(fyne.NewSize(1, s.Height))
-	objs[2].Move(fyne.NewPos(left+1, 0))
-	objs[2].Resize(fyne.NewSize(s.Width-left-1, s.Height))
-}
-
-func (l *splitLayout) MinSize(objs []fyne.CanvasObject) fyne.Size {
-	return fyne.NewSize(objs[0].MinSize().Width+objs[2].MinSize().Width+1, objs[0].MinSize().Height)
-}
-
-// borderTop lays out a pane: its line (if any) on top, the view under it.
-type borderTop struct{ top fyne.CanvasObject }
-
-func layoutBorderTop(top fyne.CanvasObject) fyne.Layout { return &borderTop{top: top} }
-
-func (l *borderTop) Layout(objs []fyne.CanvasObject, s fyne.Size) {
-	y := float32(0)
-	if l.top != nil {
-		h := l.top.MinSize().Height
-		l.top.Move(fyne.NewPos(0, 0))
-		l.top.Resize(fyne.NewSize(s.Width, h))
-		y = h
-	}
-	objs[0].Move(fyne.NewPos(0, y))
-	objs[0].Resize(fyne.NewSize(s.Width, s.Height-y))
-}
-
-func (l *borderTop) MinSize(objs []fyne.CanvasObject) fyne.Size {
-	ms := objs[0].MinSize()
-	if l.top != nil {
-		ms.Height += l.top.MinSize().Height
-		ms.Width = max(ms.Width, l.top.MinSize().Width)
-	}
-	return ms
-}

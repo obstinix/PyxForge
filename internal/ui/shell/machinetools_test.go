@@ -139,8 +139,10 @@ func TestMachineProjectFollowsItsFile(t *testing.T) {
 		t.Error("a project without [qemu] is a machine project")
 	}
 	machineToml(t, root)
-	if !s.machineProject() || !s.machineProject() {
-		t.Error("the [qemu] table was not noticed")
+	for range 2 { // read, then remembered
+		if !s.machineProject() {
+			t.Error("the [qemu] table was not noticed")
+		}
 	}
 	if err := os.Remove(file); err != nil {
 		t.Fatal(err)
