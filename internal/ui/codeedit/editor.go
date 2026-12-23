@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/canvas"
@@ -99,6 +100,8 @@ type Editor struct {
 	tapCount     int
 	dragging     bool
 	hlPending    bool
+	hlTook       time.Duration // how long the document last took to colour
+	bracket      bracketPair
 	wheel        float32 // the part of a line scrolled so far
 	hovering     bool    // info is the problem under the pointer, not something asked for
 }
@@ -138,6 +141,7 @@ func (e *Editor) SetPath(path string) {
 // shown whole, and the colours, which would otherwise be a line off until the document is
 // coloured again.
 func (e *Editor) shiftLines(c textbuf.Change) {
+	e.shiftColours(c)
 	added, removed := strings.Count(c.Text, "\n"), c.Range.End.Line-c.Range.Start.Line
 	if added == 0 && removed == 0 {
 		return
@@ -168,12 +172,72 @@ func (e *Editor) shiftLines(c textbuf.Change) {
 		}
 	}
 	e.diags = diags
-	if from := c.Range.Start.Line; from+removed < len(e.spans) {
-		if c.Range.Start.Col > 0 {
-			from++ // the change starts inside its first line, which keeps its colours
-		}
-		e.spans = slices.Replace(e.spans, from, from+removed, make([][]syntax.Span, added)...)
+}
+
+// shiftColours moves the colours with the text of a change, so what is on the screen looks right
+// until the document is coloured again: what follows on the line keeps its colours, and text
+// typed inside a run of one colour, or at the end of a comment, takes that colour.
+func (e *Editor) shiftColours(c textbuf.Change) {
+	from, to := c.Range.Start, c.Range.End
+	if to.Line >= len(e.spans) {
+		return
 	}
+	var head, tail []syntax.Span
+	for _, sp := range e.spans[from.Line] {
+		if sp.Start < from.Col {
+			sp.End = min(sp.End, from.Col)
+			head = append(head, sp)
+		}
+	}
+	for _, sp := range e.spans[to.Line] {
+		if sp.End > to.Col {
+			sp.Start = max(sp.Start, to.Col)
+			tail = append(tail, sp)
+		}
+	}
+	added := strings.Count(c.Text, "\n")
+	at := utf8.RuneCountInString(c.Text[strings.LastIndexByte(c.Text, '\n')+1:]) // where the tail goes
+	if added == 0 {
+		at += from.Col
+	}
+	for i := range tail {
+		tail[i].Start += at - to.Col
+		tail[i].End += at - to.Col
+	}
+	lines := make([][]syntax.Span, added+1)
+	lines[0] = head
+	if added > 0 {
+		lines[added] = tail
+	} else {
+		if n := len(head); n > 0 && head[n-1].End == from.Col {
+			last := &head[n-1]
+			switch {
+			case len(tail) > 0 && tail[0].Start == at && tail[0].Kind == last.Kind:
+				last.End, tail = tail[0].End, tail[1:]
+			case last.Kind == syntax.Comment:
+				last.End = at
+			}
+		}
+		lines[0] = append(head, tail...)
+	}
+	e.spans = slices.Replace(e.spans, from.Line, to.Line+1, lines...)
+}
+
+// bracketPair is the pair of brackets at the cursor, kept between frames: finding it can mean
+// reading thousands of lines.
+type bracketPair struct {
+	version   int
+	cur       Pos
+	at, match Pos
+	ok, known bool
+}
+
+func (e *Editor) bracketsAtCursor() (at, match Pos, ok bool) {
+	if b := &e.bracket; !b.known || b.version != e.Buf.Version() || b.cur != e.Cur {
+		*b = bracketPair{version: e.Buf.Version(), cur: e.Cur, known: true}
+		b.at, b.match, b.ok = e.MatchBracket(e.Cur)
+	}
+	return e.bracket.at, e.bracket.match, e.bracket.ok
 }
 
 func firstLines(b *textbuf.Buffer, n int) string {
@@ -371,28 +435,37 @@ func (e *Editor) lineAtIndex(idx int) int {
 	return v[len(v)-1]
 }
 
-// highlight recolours the document when it has changed, after a short pause in typing so a
-// burst of keys costs one pass.
+// maxColourDelay is the longest pause in typing waited for before a document is coloured again.
+const maxColourDelay = 150 * time.Millisecond
+
+// highlight recolours the document when it has changed. A document just opened is coloured at
+// once, unless it is large; after that it happens on a worker, so that typing never waits for
+// it, and after a pause that grows with the time it takes, so a burst of keys costs one pass.
+// Until then shiftColours keeps the colours with their text.
 func (e *Editor) highlight() {
 	if e.hl == nil || e.spansAt == e.Buf.Version() {
 		return
 	}
-	if e.Buf.LineCount() < 3000 && e.Buf.Size() <= syncColourBytes {
+	if e.spansAt == -1 && e.Buf.LineCount() < 3000 && e.Buf.Size() <= syncColourBytes {
+		began := time.Now()
 		e.spans = e.hl.Lines(e.Buf.Text())
-		e.spansAt = e.Buf.Version()
+		e.spansAt, e.hlTook = e.Buf.Version(), time.Since(began)
 		return
 	}
 	if e.hlPending {
 		return
 	}
 	e.hlPending = true
-	text, v := e.Buf.Text(), e.Buf.Version()
+	text, v, hl := e.Buf.Text(), e.Buf.Version(), e.hl
+	delay := min(2*e.hlTook, maxColourDelay)
 	go func() {
-		time.Sleep(150 * time.Millisecond)
-		spans := e.hl.Lines(text)
+		time.Sleep(delay)
+		began := time.Now()
+		spans := hl.Lines(text)
+		took := time.Since(began)
 		e.do(func() {
-			e.hlPending = false
-			if v == e.Buf.Version() { // else the lines have moved since: Refresh colours the text as it is now
+			e.hlPending, e.hlTook = false, took
+			if hl == e.hl && v == e.Buf.Version() { // else the lines have moved since: Refresh colours the text as it is now
 				e.spans, e.spansAt = spans, v
 			}
 			e.Refresh()
