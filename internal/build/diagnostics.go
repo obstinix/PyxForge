@@ -23,17 +23,14 @@ type Diagnostic struct {
 	Message   string `json:"message"`
 }
 
-// ParseDiagnostics reads a build's output. Cargo's JSON messages are authoritative when there
-// are any (2.x parity: diagnostics.rs). Otherwise structured compiler output is preferred,
-// SARIF (GCC's -fdiagnostics-format=sarif-stderr, Clang's -fdiagnostics-format=sarif) or GCC's
-// JSON, joined by the text lines it does not cover, such as the linker's. Text is read in the
+// ParseDiagnostics reads a build's output. Structured output is preferred: Cargo's JSON
+// messages, SARIF (GCC's -fdiagnostics-format=sarif-stderr, Clang's -fdiagnostics-format=sarif)
+// or GCC's JSON, joined by the text lines it does not cover, such as the linker's. Text is read in the
 // GNU form (NASM, GCC, Clang, ld), the MSVC form (cl, link, ml, clang -fdiagnostics-format=msvc)
 // and rustc's. Anything else is skipped, so parsing never fails.
 func ParseDiagnostics(output string) []Diagnostic {
-	if d := ParseCargoJSON(output); len(d) > 0 {
-		return d
-	}
-	structured := append(ParseSARIF(output), ParseGCCJSON(output)...)
+	structured := append(ParseCargoJSON(output), ParseSARIF(output)...)
+	structured = append(structured, ParseGCCJSON(output)...)
 	text := ParseText(output)
 	if len(structured) == 0 {
 		return text
@@ -260,7 +257,7 @@ func isDigit(b byte) bool  { return b >= '0' && b <= '9' }
 func isLetter(b byte) bool { return b|0x20 >= 'a' && b|0x20 <= 'z' }
 
 // ParseCargoJSON reads `cargo --message-format=json` output: compiler messages with their
-// primary span.
+// primary span. An error or warning with none, such as a failed link, is about the whole crate.
 func ParseCargoJSON(output string) []Diagnostic {
 	type span struct {
 		FileName    string `json:"file_name"`
@@ -285,7 +282,14 @@ func ParseCargoJSON(output string) []Diagnostic {
 			continue
 		}
 		var m message
-		if json.Unmarshal([]byte(line), &m) != nil || m.Reason != "compiler-message" || m.Message == nil || len(m.Message.Spans) == 0 {
+		if json.Unmarshal([]byte(line), &m) != nil || m.Reason != "compiler-message" || m.Message == nil {
+			continue
+		}
+		if len(m.Message.Spans) == 0 {
+			text := strings.TrimSpace(m.Message.Message)
+			if l := m.Message.Level; (l == "error" || l == "warning") && text != "" && !rustSummaryRE.MatchString(text) {
+				out = append(out, Diagnostic{Tool: "rustc", Severity: l, Message: text})
+			}
 			continue
 		}
 		sp := m.Message.Spans[0]
