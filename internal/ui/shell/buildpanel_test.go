@@ -11,6 +11,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/obstinix/PyxForge/internal/ui/explorer"
+
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/test"
 
@@ -50,6 +52,7 @@ func TestMain(m *testing.M) {
 	kit.SkipRefraction = true
 	timersNeedQueue = true
 	WallpaperPath = func() string { return "" } // never this machine's own picture
+	explorer.SyncWait = 10 * time.Second        // a folder lists before the test goes on, however busy the machine
 	os.Exit(m.Run())
 }
 
