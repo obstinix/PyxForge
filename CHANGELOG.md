@@ -36,8 +36,8 @@ Measured on one Windows 11 computer, Beta 1 against Beta 2:
 - **Typing never waits for the colours**: they are worked out beside the editor, not at every key.
 - **The terminal** takes in output about twice as fast, draws a screen in half the time, and keeps its
   history in about half the memory.
-- **The glass** is redrawn many times faster (a desktop picture in 14 ms instead of 434 ms), so
-  resizing and changing theme no longer lag behind.
+- **The glass** catches up at once after a resize or a change of theme: its backdrop is drawn in 14 ms
+  instead of 434 ms.
 
 ### Fixed: your files
 
@@ -77,6 +77,19 @@ Measured on one Windows 11 computer, Beta 1 against Beta 2:
 - Broken or endless output from a language server, GDB, QEMU or a terminal program could use up memory,
   or stop the terminal, the debugger or the machine.
 - Switching workspace with a dialog open kept the old workspace in memory.
+
+### Fixed: the window
+
+- Clicking an editor tab left the breadcrumb and the Outline on the file before.
+- Panels and tabs out of sight during a change of theme kept the old theme's colours.
+- In a narrow window the breadcrumb was drawn over the Commands button; it now drops folders and
+  keeps the file's name.
+- A section just opened in the right sidebar could draw its text under the next section's header.
+- The hex view's values beside the bytes were cut off, and stayed hidden once the panel had been small.
+- Dialogs have rounded corners all round and their buttons at the right; hints, counts and paths that
+  were too faint to read are darker; Variables has an icon of its own; the Git and Snapshots panels
+  divide with the same thin line as the rest of the window; the graph's controls are clear of their
+  scroll bar.
 
 ### Fixed: everything else
 
