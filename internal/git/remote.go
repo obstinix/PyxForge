@@ -21,7 +21,7 @@ const NetworkTimeout = 5 * time.Minute
 
 // networkProgramKeys are the settings naming a program Git runs to reach a remote, or letting a
 // remote's URL run one (the ext:: transport, which Git allows only when told to).
-const networkProgramKeys = `^(core\.sshcommand|core\.askpass|core\.gitproxy|credential\.(.+\.)?helper|remote\..+\.(uploadpack|receivepack)|protocol\.(ext\.)?allow)$`
+const networkProgramKeys = `^(core\.sshcommand|core\.askpass|core\.gitproxy|core\.alternaterefscommand|credential\.(.+\.)?helper|remote\..+\.(uploadpack|receivepack)|protocol\.(ext\.)?allow)$`
 
 // Remote is a repository this one exchanges commits with.
 type Remote struct {

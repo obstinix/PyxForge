@@ -236,9 +236,10 @@ type reader interface{ Read([]byte) (int, error) }
 
 // projectProgramKeys are the settings naming a program Git would run during PyxForge's
 // operations: content filters (status and add run clean, checkout runs smudge), merge drivers
-// (stash apply) and signing programs (commit). core.fsmonitor is always off. Git prints keys
-// with the section and the name in lower case.
-const projectProgramKeys = `^(filter\..+\.(clean|smudge|process)|merge\..+\.driver|gpg\.(.+\.)?program|gpg\.ssh\.defaultkeycommand)$`
+// (stash apply), signing programs (commit), the hooks folder (almost any command) and the hook
+// of an automatic gc (fetch, merge, commit). core.fsmonitor and log.showSignature are always
+// off. Git prints keys with the section and the name in lower case.
+const projectProgramKeys = `^(filter\..+\.(clean|smudge|process)|merge\..+\.driver|gpg\.(.+\.)?program|gpg\.ssh\.defaultkeycommand|core\.hookspath|gc\.recentobjectshook)$`
 
 // ProjectProgramError means the repository's own configuration names a program that the
 // operation would make Git run. PyxForge runs nothing a project names (decision D14), so the
@@ -305,6 +306,18 @@ func (r *Repo) safety(ctx context.Context, write bool) ([]string, error) {
 	}
 	var opts []string
 	for _, p := range progs {
+		switch p.Key {
+		case "core.hookspath":
+			// Not only the commands hooksCheck refuses run hooks: writing the index and moving a
+			// branch do too (post-index-change, reference-transaction). Those go on without them.
+			if p.Value != "" && r.AllowHooksPath != nil && !r.AllowHooksPath() {
+				opts = append(opts, "-c", "core.hooksPath=/dev/null")
+			}
+			continue
+		case "gc.recentobjectshook":
+			opts = append(opts, "-c", "gc.auto=0", "-c", "maintenance.auto=false") // it cannot be unset, so no gc
+			continue
+		}
 		if write {
 			return nil, p
 		}
@@ -389,9 +402,15 @@ func (r *Repo) execWithProgress(ctx context.Context, stdin reader, opts []string
 	}
 	// core.fsmonitor names a program Git runs during status: a repository's own config could
 	// make merely opening it run code, so PyxForge never lets Git start one. Nor does Git go
-	// into submodules, whose own configuration safety does not read.
+	// into submodules, whose own configuration safety does not read. Checking signatures in a log
+	// would run the program the repository names for it.
 	base := []string{"-C", r.Root, "-c", "core.quotepath=off", "-c", "color.ui=false", "-c", "core.fsmonitor=false",
-		"-c", "submodule.recurse=false"}
+		"-c", "submodule.recurse=false", "-c", "log.showSignature=false"}
+	if slices.Contains(args, "--") {
+		// A path is that file, never a pattern: [id].tsx is not also i.tsx. Not for every
+		// command: a stash with untracked files uses a pattern of its own inside.
+		base = append(base, "--literal-pathspecs")
+	}
 	cmd := exec.CommandContext(ctx, exe, slices.Concat(base, opts, args)...)
 	proc.NoWindow(cmd)
 	cmd.Cancel = func() error {
