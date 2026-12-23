@@ -90,6 +90,9 @@ const (
 	BookOpen        Name = "book-open"
 	Bell            Name = "bell" // the notification history (owner review, 2026-11-30)
 	Monitor         Name = "monitor"
+	StepOver        Name = "redo-dot"
+	StepInto        Name = "arrow-down-to-dot"
+	StepOut         Name = "arrow-up-from-dot"
 )
 
 // LargeStroke is the stroke, in the icons' 24-unit box, that draws 1.5 px at 20 px (owner

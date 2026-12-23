@@ -43,7 +43,7 @@ func (s *Shell) ribbonGroups() ([]string, map[string][]ribbonEntry, []ribbonEntr
 	groups := map[string][]ribbonEntry{
 		"Workspace":   {p("explorer"), p("search"), p("git"), p("outline"), p("bookmarks"), p("backlinks")},
 		"Build & Run": {p("build"), p("problems"), p("machine")},
-		"Debug": {p("registers"), p("memory"), p("disasm"), p("map"), p("stack"), p("breakpoints"),
+		"Debug": {p("debugger"), p("variables"), p("registers"), p("memory"), p("disasm"), p("map"), p("stack"), p("breakpoints"),
 			p("watch")},
 		"Views": {act("graph", "Graph", icons.Network, s.openGraph), p("localGraph"),
 			act("devLog", "Dev Log", icons.BookOpen, s.openDevLog)},

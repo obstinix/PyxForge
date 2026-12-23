@@ -11,7 +11,7 @@ import (
 
 // Debug Current File (PXF-FEAT-004): the file runs under its language's own debugger, in a
 // terminal, where the debugger's commands are typed: GDB for C, C++ and Rust, built with debug
-// information; pdb for Python; Delve for Go; node inspect for JavaScript; jdb for Java, compiled
+// information, which PyxForge can also speak to itself (Plan.Host, #59); pdb for Python; Delve for Go; node inspect for JavaScript; jdb for Java, compiled
 // with debug information. The breakpoints set in the editor are given to the debugger, which
 // runs to the first of them; without any, GDB and jdb stop at main, and pdb, Delve and node
 // inspect at the start. node inspect takes no breakpoints on its command line, so they are typed
@@ -43,6 +43,33 @@ func (b Breakpoints) at(keep func(file string) bool) []fileLine {
 		return a.line - b.line
 	})
 	return out
+}
+
+// HostDebug is a program to debug under GDB, for the shell to run GDB itself (#59).
+type HostDebug struct {
+	Language string
+	GDB      string // the debugger's program
+	Program  string // the executable, built with debug information
+	Dir      string // the folder it runs in
+	Entry    string // the function it starts in, to stop at when there is no breakpoint
+	File     string // the source file debugged
+	Root     string // the folder the program's other source files are in
+}
+
+// IsFile reports whether p is the file being debugged.
+func (h HostDebug) IsFile(p string) bool { return samePath(p, h.File) }
+
+// Covers reports whether p may be one of the program's source files: the one debugged, or one
+// beside or below it in a language GDB reads.
+func (h HostDebug) Covers(p string) bool {
+	if h.IsFile(p) {
+		return true
+	}
+	switch strings.ToLower(filepath.Ext(p)) {
+	case ".c", ".h", ".cpp", ".cc", ".cxx", ".c++", ".hpp", ".hh", ".hxx", ".rs", ".s", ".asm":
+		return inside(h.Root, filepath.Ext(p))(p)
+	}
+	return false
 }
 
 type fileLine struct {
@@ -123,6 +150,7 @@ func ForDebug(file, out string, look func(string) (string, error), breaks Breakp
 			script: start + "run\n",
 		}
 		p.Run = Step{Tool: "gdb", Args: []string{"-q", "-x", setup, "-x", script, "--args", exe}, Dir: dir}
+		p.Host = &HostDebug{Language: p.Language, GDB: "gdb", Program: exe, Dir: dir, Entry: "main", File: file, Root: dir}
 		return p, nil
 	case ".py", ".pyw":
 		p, err := For(file, out, look)

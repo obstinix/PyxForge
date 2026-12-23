@@ -1,6 +1,8 @@
 package shell
 
 import (
+	"fyne.io/fyne/v2/canvas"
+	"fyne.io/fyne/v2/container"
 	"testing"
 
 	"fyne.io/fyne/v2"
@@ -92,5 +94,27 @@ func TestDockControls(t *testing.T) {
 	test.Tap(button("Close Bottom Dock"))
 	if s.bench.dockOn || s.bench.dockMax {
 		t.Error("Close left the dock shown or maximized")
+	}
+}
+
+// TestSectionsShareTheSidebar: what the open sections leave free goes to the shortest first, so
+// a tall section doesn't keep a short one at three rows.
+func TestSectionsShareTheSidebar(t *testing.T) {
+	section := func(h float32) []fyne.CanvasObject {
+		body := canvas.NewRectangle(nil)
+		body.SetMinSize(fyne.NewSize(100, h))
+		return []fyne.CanvasObject{canvas.NewRectangle(nil), container.NewStack(body)}
+	}
+	objs := append(section(240), section(20)...)
+	heads := float32(2 * (panelHeaderHeight + 1))
+	for _, c := range []struct{ free, tall, short float32 }{
+		{380, 240, 140}, // the least each gets
+		{460, 240, 220}, // all of it to the short one
+		{600, 300, 300}, // level, then both grow
+	} {
+		hs, _ := (&stackLayout{}).heights(objs, heads+c.free)
+		if hs[1] != c.tall || hs[3] != c.short {
+			t.Errorf("%v free: heights %v and %v, want %v and %v", c.free, hs[1], hs[3], c.tall, c.short)
+		}
 	}
 }

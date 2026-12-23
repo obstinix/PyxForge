@@ -94,7 +94,12 @@ func rustDebug(file, dir, out string, look func(string) (string, error), breaks 
 	}
 	setup, script := filepath.Join(outFor(out, file), crate+".setup.gdb"), filepath.Join(outFor(out, file), crate+".start.gdb")
 	p.Files = map[string]string{setup: "set pagination off\nset debuginfod enabled off\n", script: start + "run\n"}
+	root := dir
+	if p.Build[0].Tool == "cargo" {
+		root = p.Build[0].Dir
+	}
 	p.Run = Step{Tool: "gdb", Args: []string{"-q", "-x", setup, "-x", script, "--args", exe}, Dir: dir}
+	p.Host = &HostDebug{Language: p.Language, GDB: "gdb", Program: exe, Dir: dir, Entry: crate + "::main", File: file, Root: root}
 	return p, nil
 }
 

@@ -143,20 +143,45 @@ func (s *Shell) registerCommands() {
 		s.gitp.refresh()
 		s.win.Canvas().Focus(s.gitp.message)
 	})
-	add("run.file", "Run", "Run Current File", chord(fyne.KeyF9), func() { s.runCurrentFile(false) })
-	add("run.debugFile", "Run", "Debug Current File", nil, func() { s.runCurrentFile(true) })
+	add("run.file", "Run", "Run Current File", chord(fyne.KeyF9), func() { s.runCurrentFile(runPlain) })
+	add("run.debugFile", "Run", "Debug Current File", nil, func() { s.runCurrentFile(runDebug) })
+	add("run.debugFileTerminal", "Run", "Debug Current File in the Terminal", nil, func() { s.runCurrentFile(runDebugIn) })
 	add("run.run", "Run", "Run in QEMU", chord(fyne.KeyR), func() { s.mach.start(false) })
 	add("run.debug", "Run", "Debug in QEMU", chord(fyne.KeyD), func() { s.mach.start(true) })
 	add("run.stop", "Run", "Stop QEMU", chord(fyne.KeyF2), s.mach.halt)
 	add("machine.setup", "Run", "Set Up Machine…", nil, s.mach.setup)
-	add("debug.continue", "Debug", "Continue", chord(fyne.KeyF5), s.mach.cont)
+	add("debug.continue", "Debug", "Continue", chord(fyne.KeyF5), func() {
+		if s.host.active() {
+			s.host.cont()
+		} else {
+			s.mach.cont()
+		}
+	})
 	add("debug.pause", "Debug", "Pause", nil, func() {
-		if !s.mach.paused {
+		if s.host.active() {
+			s.host.pause()
+		} else if !s.mach.paused {
 			s.mach.togglePause()
 		}
 	})
-	add("debug.stepInstruction", "Debug", "Step Instruction", chord(fyne.KeyF11), s.mach.stepInstruction)
-	add("debug.nextInstruction", "Debug", "Step Over Instruction", chord(fyne.KeyF10), s.mach.nextInstruction)
+	// A program steps by source line, the machine by instruction: one pair of keys for both.
+	add("debug.stepInstruction", "Debug", "Step Into", chord(fyne.KeyF11), func() {
+		if s.host.active() {
+			s.host.stepInto()
+		} else {
+			s.mach.stepInstruction()
+		}
+	})
+	add("debug.nextInstruction", "Debug", "Step Over", chord(fyne.KeyF10), func() {
+		if s.host.active() {
+			s.host.stepOver()
+		} else {
+			s.mach.nextInstruction()
+		}
+	})
+	add("debug.stepOut", "Debug", "Step Out", chord(fyne.KeyF12), s.host.stepOut)
+	add("debug.stop", "Debug", "Stop Debugging", nil, s.host.stopDebugging)
+	add("debug.restart", "Debug", "Restart Debugging", nil, s.host.restart)
 	add("inspector.disassembleAs", "Inspector", "Disassemble As…", nil, s.mviews.disassembleAs)
 	add("snapshot.capture", "Debug", "Capture Snapshot…", nil, s.snaps.capture)
 	add("snapshot.compare", "Debug", "Compare Snapshots…", nil, func() {

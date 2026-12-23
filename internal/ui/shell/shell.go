@@ -182,6 +182,7 @@ type Shell struct {
 	breakpointList *rowList
 	breakpointRows []bookmarkRow
 	watches        []string
+	watchGen       int // counts reads of the watches: only the last one's values are shown
 	watchList      *rowList
 
 	statusBranch, statusEditor *statusItem
@@ -214,6 +215,7 @@ type Shell struct {
 	mach   *machine
 	snaps  *snapshotPanel
 	mviews *machineViews
+	host   *hostDebugger // the program debugged on this machine
 	states *workspace.StateStore
 	// trustPrompt is the trust dialog showing (tests answer it); trustBox is Settings' list of
 	// trusted folders.

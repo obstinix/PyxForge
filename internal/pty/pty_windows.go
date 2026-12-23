@@ -21,10 +21,11 @@ type PTY struct {
 	base
 	mu      sync.Mutex // guards console against Resize after close: the crash of #80
 	console windows.Handle
-	in      *os.File // the console's input: what is written here is typed
-	out     *os.File // the console's output
-	proc    windows.Handle
+	in      *os.File       // the console's input: what is written here is typed
+	out     *os.File       // the console's output
+	proc    windows.Handle // 0 once the program has exited
 	pid     int
+	stdio   // the program's own, with Options.Pipes
 }
 
 // Start runs o.Argv on a new pseudo console of o.Cols by o.Rows.
@@ -58,7 +59,7 @@ func Start(o Options) (*PTY, error) {
 		return nil, err
 	}
 
-	attrs, err := windows.NewProcThreadAttributeList(1)
+	attrs, err := windows.NewProcThreadAttributeList(2)
 	if err != nil {
 		return fail(err)
 	}
@@ -72,6 +73,35 @@ func Start(o Options) (*PTY, error) {
 	// No standard handles of PyxForge's: the program's are the console's (as Windows Terminal
 	// does; a PyxForge started from a console would otherwise pass its own down).
 	si.Flags = windows.STARTF_USESTDHANDLES
+	var own stdio
+	var theirs []windows.Handle // the program's ends of its pipes
+	defer func() { closeAll(theirs...) }()
+	if o.Pipes {
+		var r, w [2]windows.Handle // standard input, then output
+		for i := range r {
+			if err := windows.CreatePipe(&r[i], &w[i], nil, 0); err != nil {
+				own.close()
+				return fail(fmt.Errorf("standard pipes: %w", err))
+			}
+			if i == 0 {
+				own.stdin, theirs = os.NewFile(uintptr(w[i]), "stdin"), append(theirs, r[i])
+			} else {
+				own.stdout, theirs = os.NewFile(uintptr(r[i]), "stdout"), append(theirs, w[i])
+			}
+		}
+		// Only these two are inherited, whatever else PyxForge has open.
+		for _, h := range theirs {
+			if err := windows.SetHandleInformation(h, windows.HANDLE_FLAG_INHERIT, windows.HANDLE_FLAG_INHERIT); err != nil {
+				own.close()
+				return fail(err)
+			}
+		}
+		if err := attrs.Update(windows.PROC_THREAD_ATTRIBUTE_HANDLE_LIST, unsafe.Pointer(&theirs[0]), uintptr(len(theirs))*unsafe.Sizeof(theirs[0])); err != nil {
+			own.close()
+			return fail(err)
+		}
+		si.StdInput, si.StdOutput, si.StdErr = theirs[0], theirs[1], theirs[1]
+	}
 
 	cmdline, err := windows.UTF16PtrFromString(windows.ComposeCommandLine(append([]string{path}, o.Argv[1:]...)))
 	if err != nil {
@@ -90,7 +120,8 @@ func Start(o Options) (*PTY, error) {
 	block := envBlock(env)
 	var pi windows.ProcessInformation
 	flags := uint32(windows.EXTENDED_STARTUPINFO_PRESENT | windows.CREATE_UNICODE_ENVIRONMENT)
-	if err := windows.CreateProcess(nil, cmdline, nil, nil, false, flags, &block[0], dir, &si.StartupInfo, &pi); err != nil {
+	if err := windows.CreateProcess(nil, cmdline, nil, nil, o.Pipes, flags, &block[0], dir, &si.StartupInfo, &pi); err != nil {
+		own.close()
 		return fail(fmt.Errorf("start %s: %w", o.Argv[0], err))
 	}
 	windows.CloseHandle(pi.Thread)
@@ -101,6 +132,7 @@ func Start(o Options) (*PTY, error) {
 		out:     os.NewFile(uintptr(outR), "conpty-out"),
 		proc:    pi.Process,
 		pid:     int(pi.ProcessId),
+		stdio:   own,
 	}
 	go p.wait()
 	return p, nil
@@ -113,6 +145,10 @@ func (p *PTY) wait() {
 	if err := windows.GetExitCodeProcess(p.proc, &code); err == nil {
 		status = int(int32(code))
 	}
+	p.mu.Lock()
+	windows.CloseHandle(p.proc)
+	p.proc = 0
+	p.mu.Unlock()
 	p.exit(status, p.closeConsole)
 	endOutputAfter(p.out, drainLimit)
 }
@@ -185,13 +221,24 @@ func (p *PTY) Close() error {
 		select {
 		case <-p.exited:
 		case <-time.After(closeGrace):
-			_ = windows.TerminateProcess(p.proc, 1)
+			p.Kill()
 		}
-		<-p.exited
-		windows.CloseHandle(p.proc)
 	}()
 	return nil
 }
+
+// Kill ends the program at once.
+func (p *PTY) Kill() {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.proc != 0 {
+		_ = windows.TerminateProcess(p.proc, 1)
+	}
+}
+
+// Device is the terminal's name for a program to open: on Windows a program has its console
+// without one, and this is "".
+func (p *PTY) Device() string { return "" }
 
 // envBlock is env as a Windows environment block: each "name=value" ending in a NUL, and a NUL
 // after the last.

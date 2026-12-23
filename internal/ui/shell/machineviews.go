@@ -365,7 +365,7 @@ func readSnapshot(d *gdb.Session, mode inspect.Mode, pc uint64) machineRead {
 	snap.code, _ = d.ReadMemory(ctx, snap.start, n)
 	snap.memAt, snap.memWhy = stackAddr(snap.regs, mode), "the stack"
 	snap.mem, _ = d.ReadMemory(ctx, snap.memAt, 128) // for snapshots; the Memory panel reads its own
-	snap.frames, _ = d.Frames(ctx)
+	snap.frames, _ = d.Frames(ctx, 32)
 	return snap
 }
 

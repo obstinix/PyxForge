@@ -28,9 +28,8 @@ type Options struct {
 
 // Session is one GDB process speaking GDB/MI.
 type Session struct {
-	cmd   *exec.Cmd
-	stdin io.WriteCloser
-	opts  Options
+	p    Process
+	opts Options
 
 	wmu     sync.Mutex // one command at a time
 	pmu     sync.Mutex
@@ -41,7 +40,35 @@ type Session struct {
 	err     error
 
 	regNames []string
+	closing  sync.Once
+	objects  []string // the variable objects Variables made
 }
+
+// Process is a running GDB, spoken to over its standard input and output.
+type Process interface {
+	Stdin() io.WriteCloser
+	Stdout() io.ReadCloser
+	Pid() int
+	Kill()
+	Wait() // returns once it has exited
+}
+
+// command is a GDB started here, on pipes alone.
+type command struct {
+	cmd    *exec.Cmd
+	stdin  io.WriteCloser
+	stdout io.ReadCloser
+}
+
+func (c *command) Stdin() io.WriteCloser { return c.stdin }
+func (c *command) Stdout() io.ReadCloser { return c.stdout }
+func (c *command) Pid() int              { return c.cmd.Process.Pid }
+func (c *command) Kill()                 { _ = c.cmd.Process.Kill() }
+func (c *command) Wait()                 { _, _ = c.cmd.Process.Wait() }
+
+// Args are the arguments that start GDB for Connect: its machine interface, without any
+// .gdbinit (-nx).
+func Args() []string { return []string{"--interpreter=mi", "-q", "-nx"} }
 
 // Start runs GDB with the MI interpreter, without any .gdbinit (-nx).
 func Start(o Options) (*Session, error) {
@@ -53,7 +80,7 @@ func Start(o Options) (*Session, error) {
 	if err != nil {
 		return nil, fmt.Errorf("%s is not installed or not on PATH; pyxforge doctor shows how to install GDB", exe)
 	}
-	cmd := exec.Command(path, "--interpreter=mi", "-q", "-nx")
+	cmd := exec.Command(path, Args()...)
 	proc.Bind(cmd)
 	proc.NoWindow(cmd)
 	stdin, err := cmd.StdinPipe()
@@ -68,8 +95,13 @@ func Start(o Options) (*Session, error) {
 	if err := cmd.Start(); err != nil {
 		return nil, fmt.Errorf("start %s: %w", exe, err)
 	}
-	s := &Session{cmd: cmd, stdin: stdin, opts: o, next: 1, pending: map[int]chan Record{}, done: make(chan struct{})}
-	go s.read(stdout)
+	return Connect(&command{cmd, stdin, stdout}, o)
+}
+
+// Connect speaks to a GDB already started with Args. It ends that GDB when it does not answer.
+func Connect(p Process, o Options) (*Session, error) {
+	s := &Session{p: p, opts: o, next: 1, pending: map[int]chan Record{}, done: make(chan struct{})}
+	go s.read(p.Stdout())
 	// A first start can be slow: on Windows, an antivirus scan of a newly installed GDB took over
 	// ten seconds on CI's runner, and sometimes more than thirty; a user's first session after
 	// installing GDB meets the same scan.
@@ -104,15 +136,27 @@ func (s *Session) read(r io.Reader) {
 		s.pmu.Unlock()
 		close(s.done)
 	}()
-	sc := bufio.NewScanner(r)
-	sc.Buffer(make([]byte, 64*1024), 8*1024*1024)
-	for sc.Scan() {
-		line := sc.Text()
+	br := bufio.NewReaderSize(r, 64*1024)
+	for {
+		line, whole, err := readLine(br, maxLine)
+		if err != nil {
+			return
+		}
+		if !whole { // its command still gets an answer, and GDB goes on
+			if tok, ok := resultToken(line); ok {
+				s.reply(tok, errorRecord(tok, "GDB's answer is too long to read"))
+			}
+			continue
+		}
 		if strings.HasPrefix(line, "(gdb)") || strings.TrimSpace(line) == "" {
 			continue
 		}
 		rec, err := ParseRecord(line)
 		if err != nil {
+			if tok, ok := resultToken(line); ok {
+				s.reply(tok, errorRecord(tok, "GDB's answer cannot be read: "+err.Error()))
+				continue
+			}
 			if s.opts.OnConsole != nil {
 				s.opts.OnConsole(line + "\n") // the program's own output, or something MI did not frame
 			}
@@ -120,16 +164,12 @@ func (s *Session) read(r io.Reader) {
 		}
 		switch rec.Kind {
 		case '^':
-			s.pmu.Lock()
-			ch := s.pending[rec.Token]
-			delete(s.pending, rec.Token)
-			s.pmu.Unlock()
-			if ch != nil {
-				ch <- rec
-			}
+			s.reply(rec.Token, rec)
 		case '~', '@', '&':
 			s.pmu.Lock()
-			s.console.WriteString(rec.Text)
+			if len(s.pending) > 0 {
+				s.console.WriteString(rec.Text)
+			}
 			s.pmu.Unlock()
 			if s.opts.OnConsole != nil {
 				s.opts.OnConsole(rec.Text)
@@ -138,6 +178,55 @@ func (s *Session) read(r io.Reader) {
 			if s.opts.OnExec != nil {
 				s.opts.OnExec(rec)
 			}
+		}
+	}
+}
+
+// reply hands a result to the command waiting for it.
+func (s *Session) reply(token int, rec Record) {
+	s.pmu.Lock()
+	ch := s.pending[token]
+	delete(s.pending, token)
+	s.pmu.Unlock()
+	if ch != nil {
+		ch <- rec
+	}
+}
+
+func errorRecord(token int, msg string) Record {
+	return Record{Token: token, Kind: '^', Class: "error", Results: map[string]any{"msg": msg}}
+}
+
+// resultToken is the token of a result record ("12^done…"), from the start of its line.
+func resultToken(line string) (int, bool) {
+	n, _, ok := strings.Cut(line, "^")
+	if !ok || len(n) > 9 {
+		return 0, false
+	}
+	tok, err := strconv.Atoi(n)
+	return tok, err == nil
+}
+
+// maxLine bounds a line of GDB's output; the largest are its answers about large memory reads.
+const maxLine = 8 << 20
+
+// readLine reads a line without its end. Of one longer than limit it returns the start, with
+// whole false, and drops the rest. The last line needs no end.
+func readLine(r *bufio.Reader, limit int) (line string, whole bool, err error) {
+	var b []byte
+	whole = true
+	for {
+		part, err := r.ReadSlice('\n')
+		if keep := limit - len(b); len(part) > keep {
+			part, whole = part[:keep], false
+		}
+		b = append(b, part...)
+		switch {
+		case err == bufio.ErrBufferFull:
+		case err != nil && len(b) == 0:
+			return "", false, err
+		default:
+			return strings.TrimRight(string(b), "\r\n"), whole, nil
 		}
 	}
 }
@@ -163,7 +252,7 @@ func (s *Session) Run(ctx context.Context, command string) (Record, error) {
 	s.pending[tok] = ch
 	s.console.Reset()
 	s.pmu.Unlock()
-	if _, err := io.WriteString(s.stdin, strconv.Itoa(tok)+command+"\n"); err != nil {
+	if _, err := io.WriteString(s.p.Stdin(), strconv.Itoa(tok)+command+"\n"); err != nil {
 		return Record{}, fmt.Errorf("send to GDB: %w", err)
 	}
 	select {
@@ -213,28 +302,44 @@ func quote(s string) string {
 }
 
 // Pid is GDB's process ID.
-func (s *Session) Pid() int { return s.cmd.Process.Pid }
+func (s *Session) Pid() int { return s.p.Pid() }
 
 // Done is closed when GDB exits.
 func (s *Session) Done() <-chan struct{} { return s.done }
 
-// Close ends GDB: -gdb-exit, then a kill if it has not gone within two seconds.
+// Close ends GDB: -gdb-exit, then a kill if it has not gone within two seconds. A program GDB
+// started can hold GDB's output open after GDB has gone; Close does not wait for that.
 func (s *Session) Close() {
-	if isClosed(s.done) {
-		_ = s.cmd.Wait()
-		return
-	}
-	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
-	_, _ = s.Run(ctx, "-gdb-exit")
-	cancel()
-	s.stdin.Close()
-	select {
-	case <-s.done:
-	case <-time.After(2 * time.Second):
-		_ = s.cmd.Process.Kill()
+	s.closing.Do(func() {
+		if !isClosed(s.done) {
+			ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+			defer cancel()
+			asked := make(chan struct{})
+			go func() { // aside: it waits its turn behind a command still being answered
+				_, _ = s.Run(ctx, "-gdb-exit")
+				close(asked)
+			}()
+			select {
+			case <-asked:
+			case <-ctx.Done():
+			}
+		}
+		_ = s.p.Stdin().Close()
+		gone := make(chan struct{})
+		go func() { s.p.Wait(); close(gone) }()
+		select {
+		case <-gone:
+		case <-time.After(2 * time.Second):
+			s.p.Kill()
+			<-gone
+		}
+		select {
+		case <-s.done:
+		case <-time.After(time.Second):
+		}
+		_ = s.p.Stdout().Close() // ends a read still waiting
 		<-s.done
-	}
-	_ = s.cmd.Wait()
+	})
 }
 
 // Attach loads symbols from file when given, connects to a remote stub such as QEMU's (target
@@ -352,9 +457,18 @@ type Frame struct {
 	Line  int
 }
 
-// Frames lists the call stack, innermost first.
-func (s *Session) Frames(ctx context.Context) ([]Frame, error) {
-	rec, err := s.Run(ctx, "-stack-list-frames 0 31")
+// Frames lists the call stack, innermost first, at most limit frames of it.
+func (s *Session) Frames(ctx context.Context, limit int) ([]Frame, error) {
+	return s.FramesOf(ctx, "", limit)
+}
+
+// FramesOf is Frames for a stopped thread; "" is the one GDB has selected.
+func (s *Session) FramesOf(ctx context.Context, thread string, limit int) ([]Frame, error) {
+	at := ""
+	if thread != "" {
+		at = "--thread " + thread + " "
+	}
+	rec, err := s.Run(ctx, fmt.Sprintf("-stack-list-frames %s0 %d", at, limit-1))
 	if err != nil {
 		return nil, err
 	}
@@ -378,11 +492,15 @@ type Breakpoint struct {
 
 // Break sets a breakpoint at a location GDB understands: "*0x7c00", "kmain", "boot.asm:20".
 func (s *Session) Break(ctx context.Context, location string) (Breakpoint, error) {
+	return s.insert(ctx, "", location)
+}
+
+func (s *Session) insert(ctx context.Context, options, location string) (Breakpoint, error) {
 	arg := location
 	if !strings.HasPrefix(arg, `"`) { // one argument to MI, so a path may hold spaces (#24)
 		arg = miQuote(arg)
 	}
-	rec, err := s.Run(ctx, "-break-insert "+arg)
+	rec, err := s.Run(ctx, "-break-insert "+options+arg)
 	if err != nil {
 		return Breakpoint{}, err
 	}
@@ -441,12 +559,24 @@ type Stop struct {
 	Func   string
 	File   string // the source file of the stopped frame, absolute; "" without debug information
 	Line   int    // its line, from 1; 0 without debug information
+	Thread string // the thread that stopped, or ""
+	// Signal and Meaning name the signal a program received ("SIGSEGV", "Segmentation fault").
+	Signal, Meaning string
+	Exit            int // the program's exit status, when Exited
 }
+
+// Exited reports that the program has ended rather than stopped.
+func (s Stop) Exited() bool { return strings.HasPrefix(s.Reason, "exited") }
 
 // StopOf reads a *stopped record.
 func StopOf(r Record) Stop {
 	st := Stop{Reason: Str(r.Results, "reason"), Func: Str(r.Results, "frame", "func"), File: Str(r.Results, "frame", "fullname")}
 	st.Addr, _ = strconv.ParseUint(strings.TrimPrefix(Str(r.Results, "frame", "addr"), "0x"), 16, 64)
 	st.Line, _ = strconv.Atoi(Str(r.Results, "frame", "line"))
+	st.Thread = Str(r.Results, "thread-id")
+	st.Signal, st.Meaning = Str(r.Results, "signal-name"), Str(r.Results, "signal-meaning")
+	if code, err := strconv.ParseInt(Str(r.Results, "exit-code"), 8, 64); err == nil { // GDB writes it in octal
+		st.Exit = int(int32(code))
+	}
 	return st
 }

@@ -23,6 +23,8 @@ type PTY struct {
 	mu     sync.Mutex
 	master *os.File // nil once closed
 	cmd    *exec.Cmd
+	device *os.File // the terminal's own end, held open with Options.Pipes; else nil
+	stdio           // the program's own, with Options.Pipes
 }
 
 // Start runs o.Argv on a new pseudo-terminal of o.Cols by o.Rows.
@@ -39,11 +41,57 @@ func Start(o Options) (*PTY, error) {
 	cmd.Env = append(env[:len(env):len(env)], "TERM=xterm-256color", "COLORTERM=truecolor")
 	proc.Bind(cmd)
 	cols, rows := size(o)
+	if o.Pipes {
+		return startPiped(cmd, cols, rows)
+	}
 	f, err := cpty.StartWithSize(cmd, &cpty.Winsize{Cols: uint16(cols), Rows: uint16(rows)})
 	if err != nil {
 		return nil, err
 	}
 	p := &PTY{base: newBase(), master: f, cmd: cmd}
+	go p.wait()
+	return p, nil
+}
+
+// startPiped starts cmd with pipes as its standard input and output, beside a terminal nothing
+// uses yet: Device names it, for the program cmd starts there. That program can make it its
+// controlling terminal, since cmd, in a session of its own, does not have it.
+func startPiped(cmd *exec.Cmd, cols, rows int) (*PTY, error) {
+	master, device, err := cpty.Open()
+	if err != nil {
+		return nil, err
+	}
+	var own stdio
+	fail := func(err error) (*PTY, error) {
+		own.close()
+		_ = master.Close()
+		_ = device.Close()
+		return nil, err
+	}
+	if err := cpty.Setsize(master, &cpty.Winsize{Cols: uint16(cols), Rows: uint16(rows)}); err != nil {
+		return fail(err)
+	}
+	inR, inW, err := os.Pipe()
+	if err != nil {
+		return fail(err)
+	}
+	defer inR.Close()
+	own.stdin = inW
+	outR, outW, err := os.Pipe()
+	if err != nil {
+		return fail(err)
+	}
+	defer outW.Close()
+	own.stdout = outR
+	cmd.Stdin, cmd.Stdout, cmd.Stderr = inR, outW, outW
+	if cmd.SysProcAttr == nil {
+		cmd.SysProcAttr = &syscall.SysProcAttr{}
+	}
+	cmd.SysProcAttr.Setsid = true
+	if err := cmd.Start(); err != nil {
+		return fail(err)
+	}
+	p := &PTY{base: newBase(), master: master, cmd: cmd, device: device, stdio: own}
 	go p.wait()
 	return p, nil
 }
@@ -66,12 +114,28 @@ func (p *PTY) wait() {
 
 func (p *PTY) closeMaster() {
 	p.mu.Lock()
-	f := p.master
-	p.master = nil
+	f, dev := p.master, p.device
+	p.master, p.device = nil, nil
 	p.mu.Unlock()
+	if dev != nil {
+		_ = dev.Close()
+	}
 	if f != nil {
 		_ = f.Close()
 	}
+}
+
+// Kill ends the program and its process group at once.
+func (p *PTY) Kill() { _ = syscall.Kill(-p.cmd.Process.Pid, syscall.SIGKILL) }
+
+// Device is the terminal's name for a program to open, with Options.Pipes; else "".
+func (p *PTY) Device() string {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.device == nil {
+		return ""
+	}
+	return p.device.Name()
 }
 
 // Pid is the program's process id.

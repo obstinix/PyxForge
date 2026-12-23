@@ -66,8 +66,9 @@ binding the shell registers is missing here.
 | Ctrl+Shift+D | Debug in QEMU |
 | Ctrl+Shift+F2 | Stop QEMU |
 | Ctrl+Shift+F5 | Continue |
-| Ctrl+Shift+F10 | Step Over Instruction |
-| Ctrl+Shift+F11 | Step Instruction |
+| Ctrl+Shift+F10 | Step Over |
+| Ctrl+Shift+F11 | Step Into |
+| Ctrl+Shift+F12 | Step Out |
 | Ctrl+` | Show or Hide Terminal |
 | Ctrl+Shift+` | New Terminal |
 | Ctrl+Shift+] | Next Terminal |
@@ -86,7 +87,8 @@ or bottom dock), or open the right sidebar's sections one after another. Every p
 Move to… commands in the palette (Show Registers, Move Memory to the Right Sidebar), and so do
 the saved layouts (Apply a Layout…, Save Current Layout…, Reset Layout) and every setting. Open Settings opens Settings with focus in its search field (see Settings below). The debugger
 chords follow the F5/F10/F11 convention of other debuggers, with Ctrl+Shift added so the editor
-and the terminal keep the plain function keys. Git branches and stashes (Switch Branch…, Create Branch…, Stash
+and the terminal keep the plain function keys. They step a program by source line and the machine in
+QEMU by instruction; Step Out is for programs. Git branches and stashes (Switch Branch…, Create Branch…, Stash
 Changes…, Pop Stash…), Switch Terminal…, Add Breakpoint… and the other actions are in the palette.
 
 Right-click an editor tab for Close, Close Others, Close to the Right, Close Saved, Close All,

@@ -2,7 +2,6 @@ package shell
 
 import (
 	"bytes"
-	"context"
 	"fmt"
 	"github.com/obstinix/PyxForge/internal/outline"
 	"os"
@@ -510,11 +509,11 @@ func (s *Shell) syncBreakpointList() {
 	s.breakpointList.set(rows)
 }
 
-// --- Watch: expressions read from the stopped machine
+// --- Watch: expressions read from the paused program or machine (debugpanels.go)
 
 func (s *Shell) buildWatchPanel() {
 	s.watchList = newRowList(placeholder(icons.Bug, "Nothing watched",
-		"Add a C expression or a register, such as $ax or *(char*)0x7c00. Values are read each time the machine stops under GDB."),
+		"Add an expression or a register, such as total, items[2] or $ax. Values are read each time the program or the machine stops under GDB."),
 		nil, func(i int) {
 			if i < len(s.watches) {
 				s.watches = slices.Delete(s.watches, i, i+1)
@@ -533,44 +532,4 @@ func (s *Shell) buildWatchPanel() {
 	s.registerPanel(&panel{id: "watch", icon: icons.Eye, home: areaRight, parked: true,
 		item:   container.NewTabItem("Watch", container.NewBorder(inset(entry), nil, nil, nil, s.watchList.box)),
 		onShow: s.refreshWatch}, true)
-}
-
-// refreshWatch reads every watched expression from the stopped machine on a worker; with no
-// stopped machine the values say so.
-func (s *Shell) refreshWatch() {
-	if s.watchList == nil {
-		return
-	}
-	exprs := slices.Clone(s.watches)
-	rows := make([]listRow, len(exprs))
-	for i, e := range exprs {
-		rows[i] = listRow{title: e, detail: "not read: no paused debug session", icon: icons.Bug}
-	}
-	s.watchList.set(rows)
-	m := s.mach
-	if m == nil || m.dbg == nil || !m.paused || len(exprs) == 0 {
-		return
-	}
-	dbg := m.dbg
-	crash.Go("Watch", func() {
-		values := make([]string, len(exprs))
-		for i, e := range exprs {
-			ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
-			v, err := dbg.Evaluate(ctx, e)
-			cancel()
-			if err != nil {
-				v = "error: " + err.Error()
-			}
-			values[i] = v
-		}
-		s.dispatch(func() {
-			if !slices.Equal(exprs, s.watches) {
-				return
-			}
-			for i := range rows {
-				rows[i].detail = values[i]
-			}
-			s.watchList.set(rows)
-		})
-	})
 }

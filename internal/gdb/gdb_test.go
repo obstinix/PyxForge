@@ -179,7 +179,7 @@ func TestDebugBootSectorInQEMU(t *testing.T) {
 	if st := wait("the step"); st.Addr != 0x7c03 {
 		t.Errorf("after one step: %+v", st)
 	}
-	if frames, err := s.Frames(ctx); err != nil || len(frames) == 0 || frames[0].Addr != 0x7c03 {
+	if frames, err := s.Frames(ctx, 32); err != nil || len(frames) == 0 || frames[0].Addr != 0x7c03 {
 		t.Errorf("frames: %+v, %v", frames, err)
 	}
 	if out, err := s.Console(ctx, "info registers dx"); err != nil || !strings.Contains(out, "0x3f8") {

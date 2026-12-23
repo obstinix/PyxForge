@@ -1,6 +1,7 @@
 package shell
 
 import (
+	"cmp"
 	"image/color"
 	"slices"
 	"time"
@@ -59,6 +60,7 @@ type panel struct {
 	// parked panels start in no area unless the project boots in QEMU (the machine's), and
 	// openByDefault sections start open.
 	parked, openByDefault bool
+	host                  bool // shows a program debugged on this machine, not the machine in QEMU
 }
 
 func (p *panel) title() string { return p.item.Text }
@@ -346,7 +348,7 @@ const sectionMin = 140
 
 // heights works out each open section's body height for a column h high: a section showing an
 // empty state takes the height of its words, one with content at least sectionMin, and the
-// sections with content share what is left. Nothing overlaps: when the minimums do not fit, the
+// sections with content share what is left, the shortest first. Nothing overlaps: when the minimums do not fit, the
 // column scrolls (the area wraps the stack in a scroll).
 func (l *stackLayout) heights(objs []fyne.CanvasObject, h float32) ([]float32, float32) {
 	hs := make([]float32, len(objs))
@@ -365,10 +367,17 @@ func (l *stackLayout) heights(objs []fyne.CanvasObject, h float32) ([]float32, f
 		}
 		need += hs[i]
 	}
-	if spare := h - need; spare > 0 && len(grow) > 0 {
-		for _, i := range grow {
-			hs[i] += spare / float32(len(grow))
+	// What is left goes to the shortest first, until they are level.
+	slices.SortStableFunc(grow, func(a, b int) int { return cmp.Compare(hs[a], hs[b]) })
+	for spare, n := h-need, 1; spare > 0 && n <= len(grow); n++ {
+		add := spare / float32(n)
+		if n < len(grow) {
+			add = min(add, hs[grow[n]]-hs[grow[n-1]])
 		}
+		for _, i := range grow[:n] {
+			hs[i] += add
+		}
+		spare -= add * float32(n)
 	}
 	return hs, need
 }
@@ -765,7 +774,10 @@ func (s *Shell) resetLayout() {
 	}
 	for _, id := range s.panelOrder {
 		p := s.panels[id]
-		if p.parked && !s.machineProject() {
+		if p.host && !s.host.active() {
+			continue // debugging a program brings them
+		}
+		if p.parked && !p.host && !s.machineProject() {
 			continue
 		}
 		p.open = p.openByDefault

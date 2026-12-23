@@ -30,6 +30,7 @@ func (s *Shell) toggleBreakpoint() {
 func (s *Shell) setBreakpoints(list []Breakpoint) {
 	s.breakpoints = list
 	s.mach.syncBreakpoints(list)
+	s.host.syncBreakpoints(list)
 	s.syncBreakpointList()
 }
 

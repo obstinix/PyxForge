@@ -88,6 +88,7 @@ func (s *Shell) stopAll() {
 	s.stopToolchainInstalls()
 	s.buildp.shutdown()
 	s.mach.shutdown()
+	s.host.stopDebugging()
 	s.explorer.Close()
 	s.stopEditor()
 	s.term.stop()

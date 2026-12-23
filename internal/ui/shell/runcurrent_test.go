@@ -130,11 +130,11 @@ func TestRunCurrentFile(t *testing.T) {
 		return ts.t != before && ts.done && ts.status == 0
 	})
 
-	// Debug Current File: GDB stops at main in a session of its own; continue runs it out.
+	// Debug Current File in the Terminal: GDB stops at main in a session of its own; continue runs it out.
 	if _, err := toolchain.LookPath("gdb"); err == nil {
 		s.OpenFile(c)
 		q.pumpUntil(t, "hello.c in the editor", func() bool { d := s.activeDoc(); return d != nil && filepath.Base(d.path) == "hello.c" })
-		s.runCurrentFile(true)
+		s.runCurrentFile(runDebugIn)
 		q.pumpWithin(t, "GDB at main", time.Minute, func() bool {
 			return ran("hello.c") != nil && tm.current != nil && tm.current.name == "Debug hello.c" && shown("Breakpoint 1, main") > 0
 		})
@@ -154,7 +154,7 @@ func TestRunCurrentFile(t *testing.T) {
 		q.pumpUntil(t, "the breakpoint reported", func() bool {
 			return len(s.breakpoints) == 1 && slices.Equal(s.breakpoints[0].Lines, []int{4})
 		})
-		s.runCurrentFile(true)
+		s.runCurrentFile(runDebugIn)
 		q.pumpWithin(t, "GDB at line 4", time.Minute, func() bool {
 			if tm.current == nil || tm.current.name != "Debug count.c" || shown("Breakpoint 1, main") == 0 {
 				return false

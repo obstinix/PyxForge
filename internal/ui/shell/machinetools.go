@@ -30,7 +30,7 @@ func (s *Shell) showMachineTools() {
 	}
 	s.machineShown = true
 	for _, id := range s.panelOrder {
-		if p := s.panels[id]; p.parked && p.where == nil && p.id != "layouts" {
+		if p := s.panels[id]; p.parked && p.where == nil && p.id != "layouts" && !p.host {
 			keep := p.open
 			s.areas[p.home].add(p, s.homeIndex(p))
 			p.open = keep
