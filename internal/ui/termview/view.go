@@ -846,7 +846,7 @@ func (v *View) textRun(objs []fyne.CanvasObject, cells []vt.Cell, x int, y float
 		if c.Width == 0 {
 			continue
 		}
-		if arms, ok := boxArms[c.R]; ok {
+		if arms := armsOf(c.R); arms != 0 {
 			// Drawn as lines that reach the cell's edges, so borders join up; a glyph is
 			// shorter than the row.
 			objs = v.boxChar(objs, arms, origin().X+float32(x+i)*v.cellW, y, fg)
@@ -896,6 +896,15 @@ var boxArms = map[rune]int{
 	'┬': armDown | armLeft | armRight, '┴': armUp | armLeft | armRight,
 	'┼': armUp | armDown | armLeft | armRight,
 	'╭': armDown | armRight, '╮': armDown | armLeft, '╰': armUp | armRight, '╯': armUp | armLeft,
+}
+
+// armsOf is the arms of a box-drawing character, 0 for any other: nearly every cell is another,
+// and is told by its range alone.
+func armsOf(r rune) int {
+	if r < 0x2500 || r > 0x257f {
+		return 0
+	}
+	return boxArms[r]
 }
 
 // boxChar draws a light box-drawing character in the cell at x, y.
