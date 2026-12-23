@@ -2,6 +2,7 @@ package shell
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -235,5 +236,66 @@ func TestLanguageServersWaitForTrust(t *testing.T) {
 	s.revokeTrust()
 	if d.client != nil || d.untrusted != "rust-analyzer" {
 		t.Error("the server stayed after the trust was revoked")
+	}
+}
+
+// TestAStoppedServerIsStartedAgain: a language server that ends by itself comes back for the file
+// that is open, and one that keeps ending is given up with a warning; it runs where clangd is
+// installed.
+func TestAStoppedServerIsStartedAgain(t *testing.T) {
+	if _, err := exec.LookPath("clangd"); err != nil {
+		t.Skip("clangd is not installed")
+	}
+	s, root, q := newNativeShell(t, map[string]string{"main.c": "int main(void) { return missing; }\n"})
+	s.OpenFile(filepath.Join(root, "main.c"))
+	d := s.activeDoc()
+	var last *lsp.Client
+	for i := range maxRestarts + 1 {
+		q.pumpWithin(t, "a server", 60*time.Second, func() bool { return d.client != nil && d.client != last })
+		if i == 1 { // the new one works
+			q.pumpWithin(t, "its diagnostics", 60*time.Second, func() bool { return len(d.lspDiags) > 0 })
+		}
+		last = d.client
+		last.Kill()
+		q.pumpWithin(t, "the end to be noticed", 60*time.Second, func() bool { return d.client != last })
+	}
+	if d.client != nil || len(d.lspDiags) != 0 {
+		t.Errorf("after %d ends: client %v, problems %v", maxRestarts+1, d.client, d.lspDiags)
+	}
+	if h := s.notes.History(); len(h) == 0 || h[0].Title != "clangd keeps stopping" {
+		t.Errorf("notifications %+v", h)
+	}
+}
+
+// TestNoBuildOfAnUnsavedFile: a build does not start when a modified file could not be saved: it
+// would build the older text.
+func TestNoBuildOfAnUnsavedFile(t *testing.T) {
+	s, root, _ := newNativeShell(t, map[string]string{
+		"pyxforge.toml": "[project]\nname = \"demo\"\n\n[profiles.ok]\ntool = \"go\"\nargs = [\"version\"]\n"})
+	dir := filepath.Join(root, "src")
+	if err := os.Mkdir(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	p := filepath.Join(dir, "a.txt")
+	writeFile(t, p, "old\n")
+	s.OpenFile(p)
+	d := s.activeDoc()
+	d.ed.SetCursor(codeedit.Pos{}, false)
+	d.ed.TypedRune('x')
+	if err := os.Rename(dir, dir+"-gone"); err != nil { // nowhere to save to
+		t.Fatal(err)
+	}
+	if !s.buildp.reload() {
+		t.Fatal("pyxforge.toml was not read")
+	}
+	s.buildp.runConfig(s.buildp.cfg, []string{"ok"}, root, false) // as Build does once the folder is trusted
+	if s.buildp.running {
+		t.Error("the build started without the change")
+	}
+	if h := s.notes.History(); len(h) == 0 || h[0].Title != "Save failed" {
+		t.Errorf("notifications %+v", h)
+	}
+	if !d.ed.Buf.Modified() {
+		t.Error("the change is taken for saved")
 	}
 }
