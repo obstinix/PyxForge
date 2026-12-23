@@ -1,4 +1,4 @@
-// Command pyxforge is PyxForge 3.0: the desktop app and its command line.
+// Command pyxforge is PyxForge: the desktop app and its command line.
 //
 //	pyxforge [folder]            open the desktop app
 //	pyxforge <command> [options] run a command; see `pyxforge help`
@@ -52,7 +52,7 @@ func main() {
 	}
 	releaseOwnConsole() // started from Explorer: no console window beside the app
 	// A panic on the UI thread cannot be contained: the event loop is gone. It is still logged,
-	// so the next start can be traced (owner review F1, Phase 7.5).
+	// so the next start can be traced.
 	defer func() {
 		if r := recover(); r != nil {
 			p, _ := crash.Write("the UI thread", r, debug.Stack())
@@ -102,7 +102,7 @@ func main() {
 		}
 		if shell.IsBroadFolder(folder) {
 			// A drive's root or the home folder is asked about first, so the window opens empty
-			// and the question comes over it (owner review F1).
+			// and the question comes over it.
 			s = shell.New(a, "")
 			s.OpenFolder(folder)
 		} else {
@@ -119,7 +119,7 @@ func main() {
 		for _, err := range errs {
 			s.Notify(notifications.Warning, "Start-up", err.Error())
 		}
-		// How long the start took, in the Log tab: owner review gate 7 asks under 1.5 s.
+		// How long the start took, in the Log tab. The aim is under 1.5 s.
 		s.LogStartup(time.Since(began), minimum)
 		measure := os.Getenv("PYXFORGE_STARTUP_TIME") != "" // for measuring from outside
 		s.WatchStalls(func(d time.Duration) {
@@ -130,9 +130,14 @@ func main() {
 		if measure {
 			fmt.Fprintf(os.Stderr, "pyxforge: started in %d ms\n", time.Since(began).Milliseconds())
 		}
+		// Starting reads fonts, icons and the desktop's picture and leaves most of it behind. The
+		// runtime gives that memory back only slowly while the app is idle, so it is asked to once,
+		// after the first tasks (language servers, Git, the graph) have settled.
+		time.AfterFunc(5*time.Second, debug.FreeOSMemory)
 	})
 	// Ctrl+C in the starting terminal or SIGTERM quits like closing the window. Whatever ends
-	// the app's loop, the processes it started (QEMU, GDB, language servers, terminals) are stopped before it exits.
+	// the app's loop, the processes it started (QEMU, GDB, language servers, terminals) are
+	// stopped before it exits.
 	sig := make(chan os.Signal, 1)
 	signal.Notify(sig, os.Interrupt, syscall.SIGTERM)
 	go func() {
