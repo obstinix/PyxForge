@@ -3,6 +3,7 @@ package shell
 import (
 	"bytes"
 	"fmt"
+	"math"
 	"os"
 	"path/filepath"
 	"slices"
@@ -33,6 +34,7 @@ import (
 type listRow struct {
 	title, detail string
 	icon          icons.Name
+	indent        int // levels in, for a row under another
 }
 
 // rowList is a list of rows; a click runs onTap, and with onRemove each row has a ×.
@@ -57,11 +59,13 @@ func newRowList(empty fyne.CanvasObject, onTap, onRemove func(i int)) *rowList {
 			if onRemove != nil {
 				right = headerButton(icons.X, "Remove", nil)
 			}
-			return container.NewBorder(nil, nil, container.NewCenter(icon), right, container.NewVBox(title, detail))
+			return container.NewBorder(nil, nil, container.NewCenter(icon), right, container.New(layout.NewCustomPaddedLayout(0, 0, 0, 0), container.NewVBox(title, detail)))
 		},
 		func(i widget.ListItemID, o fyne.CanvasObject) {
 			c := o.(*fyne.Container)
-			text := c.Objects[0].(*fyne.Container)
+			body := c.Objects[0].(*fyne.Container)
+			body.Layout = layout.NewCustomPaddedLayout(0, 0, float32(l.rows[i].indent)*theme.Space3, 0)
+			text := body.Objects[0].(*fyne.Container)
 			text.Objects[0].(*kit.Text).SetText(l.rows[i].title)
 			d := text.Objects[1].(*kit.Text)
 			d.SetText(l.rows[i].detail)
@@ -70,6 +74,7 @@ func newRowList(empty fyne.CanvasObject, onTap, onRemove func(i int)) *rowList {
 			} else {
 				d.Show()
 			}
+			body.Refresh()
 			ic := c.Objects[1].(*fyne.Container).Objects[0].(*kit.Icon)
 			ic.Name = l.rows[i].icon
 			ic.Refresh()
@@ -307,8 +312,12 @@ func (s *Shell) syncOutline() {
 			}
 			s.outlineItems = items
 			rows := make([]listRow, len(items))
+			top := math.MaxInt // a document whose headings start at the second level starts at the edge
+			for _, it := range items {
+				top = min(top, it.depth)
+			}
 			for i, it := range items {
-				rows[i] = listRow{title: strings.Repeat("   ", it.depth) + it.name, detail: fmt.Sprintf("%s · line %d", it.kind, it.line+1), icon: icons.Hash}
+				rows[i] = listRow{title: it.name, detail: fmt.Sprintf("%s · line %d", it.kind, it.line+1), icon: icons.Hash, indent: it.depth - top}
 			}
 			s.outline.set(rows)
 		})
