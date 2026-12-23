@@ -5,7 +5,103 @@ git history up to `fd193a2`). Its editor and terminal are its own; early 3.0 bui
 Neovim, which was removed (D16, D17). Versions follow [Semantic Versioning](https://semver.org/);
 pre-releases are tagged `vX.Y.Z-beta.N` (earlier, `vX.Y.Z-rc.N`).
 
-## 3.1.0-beta.1 (2026-12-12) — Beta
+## 3.1.0-beta.2 (2026-12-23) — Beta
+
+The second Beta: a call stack and variables when you debug C, C++ and Rust, a faster and lighter
+window, and a long list of fixed bugs, several of which could lose work or run a project's code
+before you trusted its folder. **Upgrading is recommended for everyone.** Settings, saved layouts and
+`pyxforge.toml` files keep working. The programs are not code-signed yet (#33), so Windows
+SmartScreen warns on first run.
+
+### New
+
+- **Call stack and variables for C, C++ and Rust** (#59): Debug Current File shows the calls that led
+  to the stop, and the arguments and locals of the one you choose; structures, arrays and pointers
+  open, and values that changed are marked. Step Over, Into and Out by line, Pause, Restart, Watch, and
+  breakpoints you can change while the program runs. The program has a Terminal session of its own.
+  Debug Current File in the Terminal keeps GDB's command line.
+- **Files with mixed line endings stay as they are**: each line keeps its own ending, and the status
+  bar says "Mixed".
+- **Release files named for the channel**: the installer is `PyxForge-Beta-Windows-x64.exe`, with
+  `PyxForge-Beta-Windows-x64-Portable.zip`, the SBOM and `SHA256SUMS.txt`.
+
+### Faster
+
+Measured on one Windows 11 computer, Beta 1 against Beta 2:
+
+- **The window opens about 0.3 s sooner**: 1.3 s instead of 1.6 s, and 1.7 s instead of 2.0 s the first
+  time after a restart. The start-up animation is a little shorter (0.6 s instead of 0.8 s), which is
+  part of that.
+- **About a quarter less memory while idle**: 215 MB instead of 288 MB.
+- **Typing never waits for the colours**: they are worked out beside the editor, not at every key.
+- **The terminal** takes in output about twice as fast, draws a screen in half the time, and keeps its
+  history in about half the memory.
+- **The glass** is redrawn many times faster (a desktop picture in 14 ms instead of 434 ms), so
+  resizing and changing theme no longer lag behind.
+
+### Fixed: your files
+
+- A file with both CRLF and LF line endings was rewritten wholly as CRLF by any save.
+- Saving through a symbolic link replaced the link; on Windows a save lost the file's permissions and
+  alternate streams; on Linux a write-protected file was replaced without a word.
+- A file replaced on disk by an older copy was written over without asking.
+- **Move to Recycle Bin** on a network share, a WSL folder or a removable drive, which have no Recycle
+  Bin, deleted for good. PyxForge now says so and leaves the file.
+- Delete and F2 in the explorer could act on another row than the one clicked; on Windows an open
+  folder could not be renamed, moved or recycled.
+- Discarding or staging a file named like a pattern (`[id].tsx`) also acted on the files it matched.
+- Format and Rename were applied to text that had changed since they were asked for, and a rename that
+  could not change every file changed some.
+- Quitting with several untitled files gave up; Save As could put one file in two tabs.
+- Saved machine states were thrown away when checking them took too long, and two windows on one
+  project could write to the same ones.
+
+### Fixed: security
+
+- **Go 1.27.5**, which fixes four vulnerabilities in the standard library.
+- Language servers that run a project's own code (rust-analyzer, gopls, pyright, TypeScript's, asm-lsp
+  and lua-language-server) started in folders you had not trusted. They now wait for your trust;
+  clangd and the others, which run nothing of the project's, start as before.
+- Reading a repository's log, staging, unstaging and fetching could run a program or hook the
+  repository named, before the folder was trusted.
+- A `file://` link in a Markdown preview could start a program. Only web pages and files of the
+  project open now.
+- Debug in QEMU opened its debugger port to the whole network; it now listens on this computer only.
+- A batch file in a folder with `&` in its name ran what followed the `&`.
+
+### Fixed: crashes and hangs
+
+- Enter over a selection of several lines, and typing in a read-only file, could crash PyxForge.
+- A language server that hung, or a program in the terminal that did not read what was pasted, froze
+  the window.
+- Broken or endless output from a language server, GDB, QEMU or a terminal program could use up memory,
+  or stop the terminal, the debugger or the machine.
+- Switching workspace with a dialog open kept the old workspace in memory.
+
+### Fixed: everything else
+
+- **Install QEMU** failed for everyone with "404 Not Found": its publisher had moved the file.
+- Folds, breakpoints, bookmarks and problem marks follow their lines when lines are added or removed
+  above them, and when the file is reloaded.
+- A language server that ends by itself is started again, up to three times.
+- QEMU's serial console shows a prompt that has no line end; images with a comma in their path boot;
+  registers and memory are cleared when the machine stops.
+- A failed Cargo link appears in Problems. An include after `/*` in a `//` comment appears in the
+  graph. The hex view no longer shows old bytes after a change.
+- A deleted file no longer moves every editor tab into the first group when the workspace opens.
+- Searching for whole words is right on lines with letters such as `İ`.
+
+### Still limited
+
+- Not code-signed (#33); macOS is not supported (#89); screen readers cannot read the window.
+- Python, JavaScript, Go and Java are debugged at their own debugger's command line, without a call
+  stack or variables view (#60). Rust programs built for Windows' MSVC target cannot be debugged with
+  GDB (#64).
+- **Updating from Beta 1**: its Check for Updates finds this release and shows its notes, but looks for
+  the installer under an older name. Download the installer from the release page and run it; it
+  replaces Beta 1 and keeps your settings.
+
+## 3.1.0-beta.1 (2026-12-02) — Beta
 
 The first Beta, and the first release built from the native architecture: everything since
 3.0.0-rc.2, including the never-tagged 3.0.0-rc.3 below. **A Beta, not a stable release**:
@@ -18,9 +114,6 @@ SmartScreen warns on first run.
   steps and recent projects with missing folders marked.
 - **Panels start collapsed**: a new workspace opens with the editor alone; a saved layout comes
   back as it was.
-- **Release files named for the channel**: the installer is `PyxForge-Beta-Windows-x64.exe`, with
-  `PyxForge-Beta-Windows-x64-Portable.zip`, the SBOM and `SHA256SUMS.txt`; Check for Updates
-  finds an installer by either name.
 
 ### Fixed in the Beta
 
@@ -37,7 +130,7 @@ SmartScreen warns on first run.
 - Debug Current File for JavaScript failed after 3 s whenever port 9229 was taken (another
   debugger, a Cloudflare dev server); node inspect now listens on a port the system picks.
 
-### New since the 3.1 identity work
+### New: the workbench
 
 - **Neutral frosted glass by default** (D26): the dock, header and tab rows show the desktop
   through them, blurred and never tinted; the sidebars are inset glass cards with their own Hide
@@ -65,7 +158,7 @@ SmartScreen warns on first run.
 - **Microsoft Store packaging** (`tools/msixpkg`, `packaging/msix`): an MSIX of the same files as
   the installer; a copy installed from the Store leaves updates to the Store.
 
-### Fixed since the 3.1 identity work
+### Fixed: the workbench
 
 - Menus opened from some titles were opaque while others were glass; the ribbon's Debug entries
   seemed to do nothing; the setup wizard only listed commands.
@@ -76,10 +169,10 @@ SmartScreen warns on first run.
 
 ### Tests and CI
 
-- The whole suite runs in CI with the network cut (Phase 16): no test or feature needs the
+- The whole suite runs in CI with the network cut: no test or feature needs the
   internet.
 
-### New in the 3.1 identity work
+### New: controls, notes, graph and terminal
 
 - **Controls in the Obsidian manner** (`internal/ui/kit`): Button (Default, CTA, Ghost, Danger,
   Icon), Switch, SettingRow and SettingGroup, SearchField, NavList, Dropdown and Slider, each
@@ -119,7 +212,7 @@ SmartScreen warns on first run.
 - **Help works offline**: the keymap, feature list, install guide, accessibility notes and this
   changelog ship with PyxForge, and Help > Documentation… opens them in the editor.
 
-### Fixed in the 3.1 identity work
+### Fixed: controls, notes, graph and terminal
 
 - The About dialog described the editor as an embedded Neovim, which was removed.
 - Two racy tests and a stale clean-Ubuntu check had kept CI red since `de4b45b`; paths spelled
@@ -198,4 +291,5 @@ clean Windows container before it is attached.
 
 ## 3.0.0-rc.2 (2026-10-20) and earlier
 
-See the [releases page](https://github.com/obstinix/PyxForge/releases).
+Development previews of the 3.0 rewrite. Their [tags](https://github.com/obstinix/PyxForge/tags) and the
+commits between them are the record of what changed.

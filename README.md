@@ -75,7 +75,7 @@ and configuration. PyxForge puts the whole loop in one window, around one small 
 - Syntax highlighting for every common language, and **language servers** for completion,
   hover, go to definition, find references, symbols, rename and formatting (`clangd` is tested
   in CI; Go, Rust, Python, TypeScript and others are configured).
-- Files keep their encoding (UTF-8, UTF-16) and line endings; binary files open read-only, and a
+- Files keep their encoding (UTF-8, UTF-16) and every line its ending; binary files open read-only, and a
   file changed on disk under unsaved edits asks before anything is lost.
 - **Forge Notes**: Markdown notes kept in the project, linked to files, lines and symbols
   (`[[boot.asm]]`, `[[main.c:42]]`), with backlinks and a live preview.
@@ -85,7 +85,8 @@ and configuration. PyxForge puts the whole loop in one window, around one small 
 - **Build profiles** from `pyxforge.toml`, with streamed output and errors from GCC, Clang, Cargo
   and SARIF gathered in Problems.
 - **Run Current File** and **Debug Current File** for C, C++, Go, Rust, Python, JavaScript,
-  TypeScript, Java and NASM boot sectors, with breakpoints set by F9 or a click in the gutter.
+  TypeScript, Java and NASM boot sectors, with breakpoints set by F9 or a click in the gutter. For C,
+  C++ and Rust, the call stack, arguments and variables show beside the code at every stop.
 - **Run and Debug in QEMU**: boot a boot sector or a kernel, stop at a breakpoint, and read the
   registers with decoded flags, memory, real-mode disassembly, the call stack and the boot-sector
   map; save and restore machine snapshots. **Set Up Machine…** writes the configuration for you.
@@ -124,8 +125,8 @@ and configuration. PyxForge puts the whole loop in one window, around one small 
   Keys can be changed in **Settings › Hotkeys** (the editor's own, such as F9, stay).
 - **Settings** with search: General, Editor, Appearance, Terminal, Hotkeys, Files & Explorer,
   Machine, Source Control, Toolchains, Trusted Folders.
-- **Workspace trust**: a project's builds, machine and Git hooks run only after you trust its
-  folder.
+- **Workspace trust**: a project's builds, machine, Git hooks and the language servers that can run
+  its code start only after you trust its folder.
 
 ### Set up
 
@@ -410,8 +411,8 @@ More in [`docs/INSTALL.md`](docs/INSTALL.md#troubleshooting).
 
 - **Not code-signed** (#33): SmartScreen warns on the first run.
 - **Language servers** other than `clangd` are configured but not yet tested against the editor.
-- **Debugging host programs** has breakpoints and the stopped line, but no call stack or variables
-  view yet (#59); Rust programs built for Windows' MSVC target cannot be debugged with GDB (#64).
+- **Debugging** Python, JavaScript, Go and Java happens at their own debuggers' command lines, with
+  breakpoints but no call stack or variables view (#60); Rust programs built for Windows' MSVC target cannot be debugged with GDB (#64).
 - **macOS** is not supported yet (#89).
 - **Screen readers** cannot read the window: Fyne has no accessibility API yet. Everything is
   reachable by keyboard and the command line ([`docs/ACCESSIBILITY.md`](docs/ACCESSIBILITY.md)).
@@ -422,8 +423,7 @@ More in [`docs/INSTALL.md`](docs/INSTALL.md#troubleshooting).
 ## Roadmap
 
 Next: the Beta used on real projects and its reports fixed, code signing, the Microsoft Store,
-language servers beyond `clangd` tested in CI, a call stack and variables for host programs, and
-macOS. Not planned: AI agents or a coding assistant. The full roadmap is
+language servers beyond `clangd` tested in CI, a debugger view for more languages, and macOS. Not planned: AI agents or a coding assistant. The full roadmap is
 [`docs/ROADMAP.md`](docs/ROADMAP.md); what changed in each release is in
 [`CHANGELOG.md`](CHANGELOG.md).
 

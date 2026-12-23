@@ -5,7 +5,7 @@ platform, with the test that proves it, is in [`FEATURES.md`](FEATURES.md); why 
 they are is in [`ARCHITECTURE_DECISIONS.md`](ARCHITECTURE_DECISIONS.md); what changed in each
 release is in [`../CHANGELOG.md`](../CHANGELOG.md).
 
-Status as of 2026-12-01: **3.1 Beta.**
+Status as of 2026-12-23: **3.1 Beta 2.**
 
 ## Done
 
@@ -13,7 +13,7 @@ Status as of 2026-12-01: **3.1 Beta.**
 |---|---|
 | Editor | PyxForge's own editor: tabs, split groups, find and replace, folding, encodings and line endings kept, language servers (completion, hover, definition, references, symbols, rename, formatting) |
 | Terminal | Its own emulator on ConPTY or a Unix pty: sessions, splits, command blocks with exit status and duration, WSL and Git Bash profiles, QEMU serial and GDB consoles, links into the editor |
-| Build, run, debug | Build profiles from `pyxforge.toml`, problems from GCC, Clang, Cargo and SARIF, Run and Debug Current File for C, C++, Go, Rust, Python, JavaScript, TypeScript, Java and more |
+| Build, run, debug | Build profiles from `pyxforge.toml`, problems from GCC, Clang, Cargo and SARIF, Run and Debug Current File for C, C++, Go, Rust, Python, JavaScript, TypeScript, Java and more; call stack and variables for C, C++ and Rust |
 | Machine | QEMU with QMP and the monitor, GDB/MI with registers, flags, memory, disassembly, call stack, boot-sector map, machine snapshots; Set Up Machine… and Settings › Machine |
 | Git | Status, diffs (side by side), stage, commit, branches, stash, merge and rebase with conflicts, worktrees, fetch, pull and push, credential prompts, fetch in the background |
 | Graph and notes | A project graph from real includes and imports, symbols and calls between files, linker scripts; Forge Notes with backlinks and a Markdown preview |
@@ -35,7 +35,7 @@ PyxisOS v7 has been built, booted and debugged through PyxForge; see
 | Microsoft Store | A Partner Center account and reservation, then the MSIX from [`packaging/msix`](../packaging/msix/README.md) through certification |
 | Clean machines | The Windows installer on a clean physical machine (a clean container passes); Linux packages beyond Ubuntu |
 | Language servers beyond clangd | The Python, Go, Rust, TypeScript and other servers run against the editor in CI, as clangd is |
-| Debugging | A call stack and variables for host programs (#59), a Debug Adapter Protocol layer (#60), Rust's MSVC target (#64) |
+| Debugging | A Debug Adapter Protocol layer (#60), which would bring a call stack and variables to Python, JavaScript, Go and Java; Rust's MSVC target (#64) |
 | QEMU facts | Its process ID and uptime in the status bar, from QMP |
 | macOS | The app and its tests run on macOS (#89) before support is claimed (decision D5) |
 | Accessibility | Screen readers, once Fyne gives an accessibility API; meanwhile everything stays reachable by keyboard and the command line |
@@ -43,7 +43,7 @@ PyxisOS v7 has been built, booted and debugged through PyxForge; see
 ## Not planned
 
 AI agents or a coding assistant: PyxForge is an editor and development environment, not an
-agent-based coding tool (owner decision, 2026-11-25).
+agent-based coding tool.
 
 ## Principles kept
 
