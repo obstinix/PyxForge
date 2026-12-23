@@ -111,3 +111,16 @@ func TestPresetsBuild(t *testing.T) {
 		}
 	})
 }
+
+// TestNameWithADollar: the name is written as it is.
+func TestNameWithADollar(t *testing.T) {
+	p, _ := ByID("c-program")
+	dir := filepath.Join(t.TempDir(), "a")
+	if err := Create(dir, "cash$app$1", p); err != nil {
+		t.Fatal(err)
+	}
+	c, err := config.Load(dir)
+	if err != nil || c.Project.Name != "cash$app$1" {
+		t.Errorf("the project is named %q (%v)", c.Project.Name, err)
+	}
+}
