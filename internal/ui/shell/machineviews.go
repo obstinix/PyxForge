@@ -73,7 +73,10 @@ type rowsView struct {
 	body *fyne.Container
 	list *widget.List
 	rows []row
-	head *kit.Text // a summary line above the rows
+	// swapped is told when the rows take the message's place, or the other way: they need
+	// different heights, so what holds the view lays it out again.
+	swapped func()
+	head    *kit.Text // a summary line above the rows
 	// onTap, when set, runs for a click on a row (Registers: copy the value).
 	onTap  func(row)
 	fadeAt time.Time // when the changed rows' tint began
@@ -166,6 +169,9 @@ func (v *rowsView) set(head string, rows []row) {
 	if len(v.body.Objects) != 1 || v.body.Objects[0] != v.frame {
 		v.body.Objects = []fyne.CanvasObject{v.frame}
 		v.body.Refresh()
+		if v.swapped != nil {
+			v.swapped()
+		}
 	}
 }
 
@@ -175,6 +181,9 @@ func (v *rowsView) clear() {
 	if len(v.body.Objects) != 1 || v.body.Objects[0] != v.empty {
 		v.body.Objects = []fyne.CanvasObject{v.empty}
 		v.body.Refresh()
+		if v.swapped != nil {
+			v.swapped()
+		}
 	}
 }
 
@@ -221,6 +230,13 @@ func (s *Shell) buildMachineViews() []*container.TabItem {
 	v.memEmpty = noSession(icons.MemoryStick, "No debug session")
 	v.memBody = container.NewStack(v.memEmpty)
 	v.stack = newRowsView(noSession(icons.ListTree, "No call stack"), 28, nil)
+	for _, r := range []*rowsView{v.regs, v.flags, v.hex, v.disasm, v.stack} {
+		r.swapped = func() {
+			if a := s.areas[areaRight]; a != nil && a.body != nil {
+				a.body.Refresh()
+			}
+		}
+	}
 	return []*container.TabItem{
 		container.NewTabItem("Registers", v.regs.body),
 		container.NewTabItem("Flags", v.flags.body),
@@ -330,7 +346,9 @@ func (v *machineViews) refresh() {
 		}
 		v.s.dispatch(func() {
 			v.busy = false
-			v.apply(snap, pc)
+			if m.dbg == d && m.paused { // else it ran on, or ended, while this was read
+				v.apply(snap, pc)
+			}
 			if v.again {
 				v.again = false
 				v.refresh()

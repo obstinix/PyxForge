@@ -118,5 +118,13 @@ func TestBreakpointWhileRunning(t *testing.T) {
 	q.pumpUntil(t, "the user's pause", func() bool { return m.paused })
 	q.pumpUntil(t, "the breakpoints cleared", func() bool { return len(m.bpNums) == 0 })
 	stays(true, "after the user's pause")
+
+	// What was read for a stop is not shown once the machine is off.
+	q.pumpUntil(t, "the registers", func() bool { return !s.mviews.busy && len(s.mviews.regs.rows) > 0 })
+	s.mviews.refresh()
 	m.halt()
+	q.pumpUntil(t, "the read to end", func() bool { return !s.mviews.busy })
+	if n := len(s.mviews.regs.rows); n != 0 {
+		t.Errorf("%d registers are shown with no machine", n)
+	}
 }

@@ -602,7 +602,7 @@ func (m *machine) togglePause() {
 	switch {
 	case m.inst == nil:
 	case m.dbg != nil && m.paused:
-		m.gdbCall("continue", (*gdb.Session).Continue)
+		m.cont()
 	case m.dbg != nil:
 		m.bpResume = false // the user's pause: a breakpoint change made at it stays paused
 		m.gdbCall("pause", (*gdb.Session).Interrupt)
