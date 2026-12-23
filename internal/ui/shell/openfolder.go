@@ -5,6 +5,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"fyne.io/fyne/v2/container"
@@ -109,6 +110,11 @@ func (s *Shell) replaceWorkspace(root string) {
 		s.cloneDialog.Hide()
 	}
 	s.saveState()
+	// A dialog, a menu or the palette still open belongs to the workspace that goes: left there it
+	// would lie over the new one, act on the old, and keep the old in memory.
+	for _, o := range slices.Clone(s.win.Canvas().Overlays().List()) {
+		s.win.Canvas().Overlays().Remove(o)
+	}
 	for _, sc := range s.shortcuts {
 		s.win.Canvas().RemoveShortcut(sc)
 	}
