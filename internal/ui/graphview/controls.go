@@ -66,7 +66,8 @@ func NewControls(v *View) *Controls {
 	c.collapse = kit.NewIconButton(icons.ChevronUp, "Hide Graph Controls", c.toggle)
 	c.collapse.Side = 26
 	title := kit.NewText("Graph", kit.Strong, kit.Primary)
-	c.head = container.NewBorder(nil, nil, title, c.collapse, container.NewCenter(c.count))
+	c.head = container.New(layout.NewCustomPaddedLayout(0, 0, theme.Space2, 0),
+		container.NewBorder(nil, nil, title, c.collapse, container.NewCenter(c.count)))
 	c.body = container.NewVBox()
 	// The sections scroll when the panel is taller than the graph's area.
 	c.scroll = container.NewVScroll(c.body)
@@ -158,7 +159,7 @@ func (c *Controls) Rebuild() {
 			}
 		}
 		c.body.Add(container.NewBorder(nil, nil, sec.head, nil))
-		c.body.Add(container.New(layout.NewCustomPaddedLayout(0, theme.Space1, theme.Space3, 0), sec.body))
+		c.body.Add(container.New(layout.NewCustomPaddedLayout(0, theme.Space1, theme.Space3, theme.Space3), sec.body))
 	}
 
 	// Filters.

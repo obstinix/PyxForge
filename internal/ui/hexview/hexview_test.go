@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"fyne.io/fyne/v2"
+	"fyne.io/fyne/v2/canvas"
 	"fyne.io/fyne/v2/test"
 )
 
@@ -158,6 +159,31 @@ func TestPanel(t *testing.T) {
 	p.sync()
 	if !strings.Contains(p.ints.Text, "u16 LE 0x5655") || !strings.HasPrefix(p.insn.Text, "x86-16") {
 		t.Fatalf("strip: %q / %q", p.ints.Text, p.insn.Text)
+	}
+}
+
+// The interpretations stand beside the bytes when both fit, wide enough for their longest line,
+// and come back after a size with no room for them.
+func TestPanelStripFits(t *testing.T) {
+	v, q := newView(t, 1<<12)
+	p := NewPanel(v)
+	w := test.NewTempWindow(t, p.Widget())
+	q.drain(t, func() bool { v.Refresh(); return shown(v, 0) })
+	w.Resize(fyne.NewSize(1300, 600))
+	p.wide64.SetText("u64 LE 0x8877665544332211 BE 0x1122334455667788")
+	if have, need := p.wide64.Size().Width, p.wide64.MinSize().Width; have < need {
+		t.Errorf("the u64 line has %v of the %v it needs", have, need)
+	}
+	strip := &stripLayout{v: v}
+	objs := []fyne.CanvasObject{canvas.NewRectangle(nil), canvas.NewRectangle(nil)}
+	objs[1].(*canvas.Rectangle).SetMinSize(fyne.NewSize(100, 100))
+	strip.Layout(objs, fyne.NewSize(300, 60)) // too small for both
+	if objs[1].Visible() {
+		t.Error("the strip shows where there is no room")
+	}
+	strip.Layout(objs, fyne.NewSize(1300, 600))
+	if !objs[1].Visible() {
+		t.Error("the strip did not come back with the room")
 	}
 }
 

@@ -35,7 +35,8 @@ type Panel struct {
 	ints       *kit.Text
 	wide       *kit.Text // u32 and u64, on lines of their own so a narrow panel shows them
 	wide64     *kit.Text
-	floats     *kit.Text
+	floats     *kit.Text // f32, and f64 under it
+	float64    *kit.Text
 	insn       *kit.Text
 	box        fyne.CanvasObject
 	searches   atomic.Int64 // counts searches: a later one makes an earlier one stop
@@ -65,15 +66,18 @@ func NewPanel(v *View) *Panel {
 		return t
 	}
 	p.status, p.ints, p.wide, p.wide64 = small(kit.Secondary), small(kit.Primary), small(kit.Primary), small(kit.Primary)
-	p.floats, p.insn = small(kit.Primary), small(kit.Primary)
+	p.floats, p.float64, p.insn = small(kit.Primary), small(kit.Primary), small(kit.Primary)
 	fields := container.New(layout.NewGridLayout(2), p.goTo, p.find)
 	head := container.NewVBox(container.NewPadded(fields), container.New(layout.NewCustomPaddedLayout(0, 0, theme.Space2, theme.Space2), p.status))
 	strip := container.New(layout.NewCustomPaddedLayout(theme.Space1, theme.Space2, theme.Space2, theme.Space2),
-		container.NewVBox(p.ints, p.wide, p.wide64, p.floats, p.insn))
+		container.NewVBox(p.ints, p.wide, p.wide64, p.floats, p.float64, p.insn))
 	p.box = container.NewBorder(head, nil, nil, nil, container.New(&stripLayout{v: v}, v, strip))
 	p.sync()
 	return p
 }
+
+// stripChars is the length of a u64 line: "u64 LE 0x… BE 0x…", sixteen digits each.
+const stripChars = 48
 
 // stripLayout puts the interpret strip beside the bytes when there is room for both at full
 // width, and under them otherwise.
@@ -82,7 +86,12 @@ type stripLayout struct{ v *View }
 func (l *stripLayout) Layout(objs []fyne.CanvasObject, s fyne.Size) {
 	view, strip := objs[0], objs[1]
 	sm := strip.MinSize()
-	if full := l.v.widthFor(Width); s.Width >= full+sm.Width {
+	// Beside the bytes the strip has one width, for its longest usual line, so neither moves
+	// nor is cut as the cursor passes other values.
+	beside := max(sm.Width, stripChars*l.v.cellW+2*theme.Space2)
+	if full := l.v.widthFor(Width); s.Width >= full+beside {
+		strip.Show()
+		sm.Width = beside
 		view.Move(fyne.NewPos(0, 0))
 		view.Resize(fyne.NewSize(s.Width-sm.Width, s.Height))
 		strip.Move(fyne.NewPos(s.Width-sm.Width, 0))
@@ -250,7 +259,9 @@ func (p *Panel) sync() {
 	if len(parts) > 3 {
 		p.wide64.SetText(parts[3])
 	}
-	p.floats.SetText(Floats(buf))
+	f32, f64, _ := strings.Cut(Floats(buf), "  ·  ")
+	p.floats.SetText(f32)
+	p.float64.SetText(f64)
 	p.insn.SetText(Instruction(buf, v.Base+uint64(start), p.Mode))
 }
 

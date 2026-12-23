@@ -304,7 +304,7 @@ func (r *navListRenderer) Layout(s fyne.Size) {
 
 func (r *navListRenderer) MinSize() fyne.Size {
 	if r.l.Compact {
-		return fyne.NewSize(r.l.iconSize()+2*theme.Space3, float32(len(r.rows))*navRowHeight)
+		return fyne.NewSize(r.l.iconSize()+2*theme.Space2, float32(len(r.rows))*navRowHeight)
 	}
 	w := float32(0)
 	for _, row := range r.rows {

@@ -296,6 +296,9 @@ type Plate struct {
 	// Margin is space left around the plate on glass, so the glass shows between it and what
 	// is next to it; flat, there is none.
 	Margin Margin
+	// Inset draws the plate's edge this far inside the area its content fills, on glass, so the
+	// glass and its rim show round it; the content stays where it is.
+	Inset float32
 }
 
 // Margin is space on each side.
@@ -347,8 +350,8 @@ func (r *plateRenderer) Layout(s fyne.Size) {
 	m := r.margin()
 	at := fyne.NewPos(m.Left, m.Top)
 	in := fyne.NewSize(s.Width-m.Left-m.Right, s.Height-m.Top-m.Bottom)
-	r.bg.Move(at)
-	r.bg.Resize(in)
+	r.bg.Move(at.AddXY(r.p.Inset, r.p.Inset))
+	r.bg.Resize(in.SubtractWidthHeight(2*r.p.Inset, 2*r.p.Inset))
 	r.p.Content.Move(at)
 	r.p.Content.Resize(in)
 }

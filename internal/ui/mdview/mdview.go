@@ -215,7 +215,7 @@ func (c *CheckSegment) Textual() string { return c.Text }
 func (c *CheckSegment) Visual() fyne.CanvasObject {
 	ic := kit.NewIcon(icons.Square, kit.Secondary)
 	if c.Done {
-		ic = kit.NewIcon(icons.CircleCheck, kit.Success)
+		ic = kit.NewIcon(icons.SquareCheck, kit.Success)
 	}
 	role := kit.Primary
 	if c.Done {
