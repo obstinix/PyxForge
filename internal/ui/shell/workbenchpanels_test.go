@@ -61,6 +61,15 @@ func TestOutlinePanel(t *testing.T) {
 	if s.activeDoc().ed.Cur.Line != 2 {
 		t.Fatalf("the outline went to line %d", s.activeDoc().ed.Cur.Line)
 	}
+
+	// Headings: the shallowest at the edge, those under it one level in.
+	md := filepath.Join(root, "n.md")
+	write(t, md, "## One\n### Under\n## Two\n")
+	s.OpenFile(md)
+	q.pumpUntil(t, "the headings", func() bool { return len(s.outline.rows) == 3 })
+	if r := s.outline.rows; r[0].indent != 0 || r[1].indent != 1 || r[2].indent != 0 || r[1].title != "Under" {
+		t.Errorf("headings %+v", r)
+	}
 }
 
 // TestBookmarksAndBreakpoints: bookmarks toggle, list and persist; the Breakpoints panel lists
