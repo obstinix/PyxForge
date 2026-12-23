@@ -10,6 +10,7 @@ import (
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/canvas"
 	"fyne.io/fyne/v2/test"
+	"github.com/obstinix/PyxForge/internal/ui/termview"
 	"github.com/obstinix/PyxForge/internal/ui/theme"
 )
 
@@ -117,6 +118,9 @@ func drawn(o fyne.CanvasObject) []string {
 			for _, c := range o.Objects {
 				walk(c, at)
 			}
+			return
+		case *termview.View: // its ground alone: a shell may print between two looks
+			walk(test.WidgetRenderer(o).Objects()[0], at)
 			return
 		case fyne.Widget:
 			for _, c := range test.WidgetRenderer(o).Objects() {
