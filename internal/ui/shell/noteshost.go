@@ -339,8 +339,12 @@ func (h *notesHost) previewLink(note, file string, l mdview.Link) {
 		return
 	}
 	if strings.Contains(l.Target, "://") {
-		if u, err := parseURL(l.Target); err == nil {
-			_ = fyne.CurrentApp().OpenURL(u)
+		// Only web pages: the system would run the program a file:// link names, and a README of
+		// a project just cloned can hold any link.
+		if u, err := url.Parse(l.Target); err == nil && (u.Scheme == "http" || u.Scheme == "https") {
+			h.s.openURL(u.String())
+		} else {
+			h.s.Notify(notifications.Info, "Link not opened", "A preview opens http and https links and files of the project. This one is "+l.Target)
 		}
 		return
 	}
@@ -522,8 +526,6 @@ func (s *Shell) docFor(p string) *nativeDoc {
 
 // now is the clock note commands date with; tests replace it.
 var now = time.Now
-
-func parseURL(s string) (*url.URL, error) { return url.Parse(s) }
 
 // ShowBacklinks opens the inspector at Backlinks; for the palette and review renders.
 func (s *Shell) ShowBacklinks() {
