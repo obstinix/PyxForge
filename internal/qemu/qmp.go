@@ -20,16 +20,20 @@ type Event struct {
 // QMP is a client for QEMU's machine protocol. Commands run one at a time; events arrive on
 // Events until the connection closes.
 type QMP struct {
-	conn    net.Conn
-	mu      sync.Mutex // one command in flight
-	replies chan reply
-	events  chan Event
-	closed  chan struct{}
-	once    sync.Once
-	err     error // why the connection ended
+	conn   net.Conn
+	mu     sync.Mutex // one command in flight
+	events chan Event
+	closed chan struct{}
+	once   sync.Once
+	err    error // why the connection ended
+
+	waitMu sync.Mutex // guards id and wait
+	id     int        // the command in flight, or the last one
+	wait   chan reply // where its reply goes; nil once nobody waits for it
 }
 
 type reply struct {
+	ID     int             `json:"id"` // the command it answers
 	Return json.RawMessage `json:"return"`
 	Error  *struct {
 		Class string `json:"class"`
@@ -54,7 +58,7 @@ func DialQMP(ctx context.Context, addr string) (*QMP, error) {
 		case <-time.After(50 * time.Millisecond):
 		}
 	}
-	q := &QMP{conn: conn, replies: make(chan reply, 1), events: make(chan Event, 64), closed: make(chan struct{})}
+	q := &QMP{conn: conn, events: make(chan Event, 64), closed: make(chan struct{})}
 	r := bufio.NewReaderSize(conn, 64*1024)
 	_ = conn.SetReadDeadline(time.Now().Add(5 * time.Second))
 	greeting, err := r.ReadBytes('\n')
@@ -91,11 +95,12 @@ func (q *QMP) read(r *bufio.Reader) {
 			} else {
 				var rep reply
 				if json.Unmarshal(line, &rep) == nil {
-					select {
-					case q.replies <- rep:
-					case <-q.closed:
-						return
+					q.waitMu.Lock()
+					if q.wait != nil && rep.ID == q.id { // else its caller gave up on it
+						q.wait <- rep
+						q.wait = nil
 					}
+					q.waitMu.Unlock()
 				}
 			}
 		}
@@ -124,7 +129,12 @@ func (q *QMP) Done() <-chan struct{} { return q.closed }
 func (q *QMP) Execute(ctx context.Context, cmd string, args, out any) error {
 	q.mu.Lock()
 	defer q.mu.Unlock()
-	msg := map[string]any{"execute": cmd}
+	replies := make(chan reply, 1)
+	q.waitMu.Lock()
+	q.id++
+	q.wait = replies
+	msg := map[string]any{"execute": cmd, "id": q.id}
+	q.waitMu.Unlock()
 	if args != nil {
 		msg["arguments"] = args
 	}
@@ -136,7 +146,7 @@ func (q *QMP) Execute(ctx context.Context, cmd string, args, out any) error {
 		return fmt.Errorf("QMP %s: %w", cmd, err)
 	}
 	select {
-	case rep := <-q.replies:
+	case rep := <-replies:
 		if rep.Error != nil {
 			return fmt.Errorf("QMP %s: %s", cmd, rep.Error.Desc)
 		}

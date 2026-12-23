@@ -3,7 +3,6 @@
 package qemu
 
 import (
-	"bufio"
 	"context"
 	"errors"
 	"fmt"
@@ -87,9 +86,9 @@ func args(q *config.Qemu, root string, debug bool, qmp, overlay string, d Defaul
 	args := []string{"-machine", q.Machine, "-m", q.Memory}
 	switch {
 	case q.BootImage != "" && overlay != "":
-		args = append(args, "-drive", "format=qcow2,file="+overlay)
+		args = append(args, "-drive", "format=qcow2,file="+optionValue(overlay))
 	case q.BootImage != "":
-		args = append(args, "-drive", "format=raw,file="+filepath.Join(root, filepath.FromSlash(q.BootImage)))
+		args = append(args, "-drive", "format=raw,file="+optionValue(filepath.Join(root, filepath.FromSlash(q.BootImage))))
 	}
 	if q.Kernel != "" {
 		args = append(args, "-kernel", filepath.Join(root, filepath.FromSlash(q.Kernel)))
@@ -97,18 +96,18 @@ func args(q *config.Qemu, root string, debug bool, qmp, overlay string, d Defaul
 	args = append(args, q.ExtraArgs...)
 	args = append(args, d.Args(q.ExtraArgs)...)
 	if debug && q.Debug.Enabled {
-		if q.Debug.GdbPort == 1234 {
-			args = append(args, "-s")
-		} else {
-			args = append(args, "-gdb", "tcp::"+strconv.Itoa(int(q.Debug.GdbPort)))
-		}
-		args = append(args, "-S")
+		// Never -s, or a port alone: both listen on every network interface, and whoever connects
+		// controls the machine and, through GDB's monitor command, QEMU itself.
+		args = append(args, "-gdb", "tcp:127.0.0.1:"+strconv.Itoa(int(q.Debug.GdbPort)), "-S")
 	}
 	if qmp != "" {
 		args = append(args, "-qmp", "tcp:"+qmp+",server=on,wait=off")
 	}
 	return args
 }
+
+// optionValue is a value inside a QEMU option list, where a comma is written twice.
+func optionValue(s string) string { return strings.ReplaceAll(s, ",", ",,") }
 
 // Options control a launch.
 type Options struct {
@@ -119,9 +118,10 @@ type Options struct {
 	Overlay string
 	// Defaults are the settings every project shares (Settings › Machine).
 	Defaults Defaults
-	// OnOutput receives QEMU's output line by line: the serial port with -serial stdio, and
-	// QEMU's own messages. It runs on a reader goroutine.
-	OnOutput func(line string)
+	// OnOutput receives QEMU's output as it comes, in pieces that need not end with a line: the
+	// serial port with -serial stdio, where a prompt has no line end, and QEMU's own messages.
+	// It runs on a reader goroutine.
+	OnOutput func(text string)
 }
 
 // Instance is a running QEMU.
@@ -132,10 +132,11 @@ type Instance struct {
 	cmd  *exec.Cmd
 
 	stdin   io.WriteCloser // the serial port's input, with -serial stdio
+	typed   chan []byte    // what waits to be written to it, in order
 	done    chan struct{}
 	mu      sync.Mutex
 	exitErr error
-	tail    []string // the last lines of output, for failure messages
+	tail    []byte // the end of the output, for failure messages
 }
 
 // Launch starts QEMU and connects to its QMP server. The image must exist: a missing boot
@@ -162,7 +163,8 @@ func Launch(ctx context.Context, q *config.Qemu, o Options) (*Instance, error) {
 		return nil, err
 	}
 	qmpAddr := "127.0.0.1:" + strconv.Itoa(port)
-	inst := &Instance{Path: exe, Args: args(q, o.Root, o.Debug, qmpAddr, o.Overlay, o.Defaults), done: make(chan struct{})}
+	inst := &Instance{Path: exe, Args: args(q, o.Root, o.Debug, qmpAddr, o.Overlay, o.Defaults),
+		typed: make(chan []byte, 256), done: make(chan struct{})}
 	cmd := exec.Command(exe, inst.Args...)
 	cmd.Dir = o.Root
 	proc.Bind(cmd)
@@ -203,6 +205,8 @@ func Launch(ctx context.Context, q *config.Qemu, o Options) (*Instance, error) {
 		close(inst.done)
 	}()
 
+	go inst.typeSerial()
+
 	qctx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
 	type dialed struct {
@@ -235,19 +239,31 @@ func Launch(ctx context.Context, q *config.Qemu, o Options) (*Instance, error) {
 	return inst, nil
 }
 
+// tailBytes and tailLines bound the output quoted in a failure message.
+const (
+	tailBytes = 8 * 1024
+	tailLines = 20
+)
+
+// pump hands on the output until QEMU closes it. It must keep reading whatever comes: a pipe
+// nobody reads fills up and stops the machine at its next character.
 func (i *Instance) pump(r io.Reader, on func(string)) {
-	sc := bufio.NewScanner(r)
-	sc.Buffer(make([]byte, 64*1024), 1024*1024)
-	for sc.Scan() {
-		line := strings.TrimRight(sc.Text(), "\r")
-		i.mu.Lock()
-		i.tail = append(i.tail, line)
-		if len(i.tail) > 20 {
-			i.tail = i.tail[len(i.tail)-20:]
+	buf := make([]byte, 32*1024)
+	for {
+		n, err := r.Read(buf)
+		if n > 0 {
+			i.mu.Lock()
+			i.tail = append(i.tail, buf[:n]...)
+			if over := len(i.tail) - tailBytes; over > 0 {
+				i.tail = append(i.tail[:0], i.tail[over:]...)
+			}
+			i.mu.Unlock()
+			if on != nil {
+				on(string(buf[:n]))
+			}
 		}
-		i.mu.Unlock()
-		if on != nil {
-			on(line)
+		if err != nil {
+			return
 		}
 	}
 }
@@ -255,10 +271,12 @@ func (i *Instance) pump(r io.Reader, on func(string)) {
 func (i *Instance) tailText() string {
 	i.mu.Lock()
 	defer i.mu.Unlock()
-	if len(i.tail) == 0 {
+	text := strings.TrimSpace(strings.ReplaceAll(strings.ToValidUTF8(string(i.tail), ""), "\r\n", "\n"))
+	if text == "" {
 		return ""
 	}
-	return ":\n" + strings.Join(i.tail, "\n")
+	lines := strings.Split(text, "\n")
+	return ":\n" + strings.Join(lines[max(len(lines)-tailLines, 0):], "\n")
 }
 
 func exitSuffix(err error) string {
@@ -278,16 +296,34 @@ func (i *Instance) Err() error {
 	return i.exitErr
 }
 
-// SendSerial types b into the machine's serial port (QEMU's -serial stdio). It fails once
-// QEMU has exited.
+// SendSerial types b into the machine's serial port (QEMU's -serial stdio), after what was typed
+// before. It does not wait for the machine to read it. It fails once QEMU has exited, or when a
+// machine that reads nothing has a great deal waiting.
 func (i *Instance) SendSerial(b []byte) error {
 	select {
 	case <-i.done:
 		return errors.New("QEMU has exited")
 	default:
 	}
-	_, err := i.stdin.Write(b)
-	return err
+	select {
+	case i.typed <- append([]byte(nil), b...):
+		return nil
+	default:
+		return errors.New("the machine is not reading its serial port")
+	}
+}
+
+func (i *Instance) typeSerial() {
+	for {
+		select {
+		case b := <-i.typed:
+			if _, err := i.stdin.Write(b); err != nil {
+				return
+			}
+		case <-i.done:
+			return
+		}
+	}
 }
 
 // ExitCode is QEMU's exit status once it exited, -1 before or when unknown.

@@ -80,7 +80,7 @@ func TestMachineSnapshots(t *testing.T) {
 	}
 	for deadline := time.Now().Add(10 * time.Second); ; {
 		mu.Lock()
-		ok := slices.Contains(out, "OK")
+		ok := strings.Contains(strings.Join(out, ""), "OK\n")
 		mu.Unlock()
 		if ok {
 			break
@@ -204,5 +204,29 @@ func TestOverlayRecovers(t *testing.T) {
 		t.Errorf("the overlay of a running QEMU was replaced (%s)", made)
 	default:
 		t.Errorf("in use: %v", err)
+	}
+}
+
+// TestOverlayKeptWhenNotChecked: an overlay that could not be checked, because the time ran out,
+// keeps its machine states: it was taken for damaged and deleted.
+func TestOverlayKeptWhenNotChecked(t *testing.T) {
+	if _, err := toolchain.LookPath("qemu-img"); err != nil {
+		t.Skip("qemu-img is not installed")
+	}
+	image, dir := filepath.Join(writeImage(t), "boot.bin"), t.TempDir()
+	overlay, _, err := PrepareOverlay(context.Background(), image, dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if _, _, err := PrepareOverlay(ctx, image, dir); err == nil {
+		t.Error("a check that did not run reported nothing")
+	}
+	if _, err := os.Stat(overlay); err != nil {
+		t.Errorf("the overlay is gone: %v", err)
+	}
+	if _, made, err := PrepareOverlay(context.Background(), image, dir); err != nil || made != "" {
+		t.Errorf("it is not used again: made %q, %v", made, err)
 	}
 }

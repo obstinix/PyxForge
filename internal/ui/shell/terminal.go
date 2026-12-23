@@ -394,11 +394,10 @@ func (t *terminalHost) console(kind sessionKind, name string, send func([]byte))
 	return ts
 }
 
-// consoleLine adds lines to a serial or GDB session.
-func (t *terminalHost) consoleLine(ts *termSession, lines ...string) {
-	for _, l := range lines {
-		ts.screen.Write([]byte(strings.ReplaceAll(l, "\n", "\r\n") + "\r\n"))
-	}
+// consoleText adds text to a serial or GDB session. A line end alone starts the next line at its
+// beginning, as kernels that write only a line feed expect.
+func (t *terminalHost) consoleText(ts *termSession, text string) {
+	ts.screen.Write([]byte(strings.ReplaceAll(text, "\n", "\r\n")))
 	for _, p := range t.panes {
 		if p.session == ts {
 			p.view.Changed()
