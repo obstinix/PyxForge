@@ -1,6 +1,7 @@
 package shell
 
 import (
+	"net/url"
 	"os"
 	"path/filepath"
 	"slices"
@@ -8,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/test"
 	"fyne.io/fyne/v2/widget"
 
@@ -183,4 +185,34 @@ func TestMarkdownPreview(t *testing.T) {
 	if !slices.Equal(names, []string{"drivers/util.c", "kernel/util.c"}) {
 		t.Errorf("choices %v", names)
 	}
+}
+
+// TestPreviewLinksOpenPagesOnly: a Markdown preview opened a file:// link with the program the
+// system has for it, so a README could name a program to start.
+func TestPreviewLinksOpenPagesOnly(t *testing.T) {
+	s, root, _ := newNativeShell(t, map[string]string{"README.md": "x\n"})
+	var opened []string
+	s.app = &urlApp{App: s.app, opened: &opened}
+	fyne.SetCurrentApp(s.app)
+	h := s.notesHost()
+	for _, target := range []string{"file:///C:/Windows/System32/calc.exe", "ms-settings://x", "https://example.com/a"} {
+		h.previewLink("README.md", filepath.Join(root, "README.md"), mdview.Link{Target: target})
+	}
+	if !slices.Equal(opened, []string{"https://example.com/a"}) {
+		t.Errorf("opened %v", opened)
+	}
+	if !logged(s, "Link not opened") {
+		t.Error("nothing says why the others did not open")
+	}
+}
+
+// urlApp records the pages it is asked to open.
+type urlApp struct {
+	fyne.App
+	opened *[]string
+}
+
+func (a *urlApp) OpenURL(u *url.URL) error {
+	*a.opened = append(*a.opened, u.String())
+	return nil
 }
