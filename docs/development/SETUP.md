@@ -1,6 +1,6 @@
 # Development setup
 
-What a machine needs to build PyxForge 3.0, run its tests, and use the tools it drives. PyxForge
+What a machine needs to build PyxForge, run its tests, and use the tools it drives. PyxForge
 itself never installs these; it detects them and says when one is missing. For installing and
 running PyxForge as a user, see [`../INSTALL.md`](../INSTALL.md).
 
@@ -8,9 +8,9 @@ running PyxForge as a user, see [`../INSTALL.md`](../INSTALL.md).
 
 | Tool | Version | Why |
 |---|---|---|
-| Go | 1.27.4 or newer (`go.mod`; an older go command downloads it) | the application |
+| Go | 1.27.5 or newer (`go.mod`; an older go command downloads it) | the application |
 | C compiler for cgo | any recent gcc or clang | Fyne's OpenGL driver |
-| staticcheck | 2026.2.2 (as in CI; 2026.2.1 cannot read Go 1.27.4 export data) | static analysis gate |
+| staticcheck | 2026.2.2 (as in CI; older ones cannot read Go 1.27 export data) | static analysis gate |
 | gitleaks | v8 | optional; the pre-commit hook scans staged changes with it |
 
 Platform notes:
@@ -24,15 +24,15 @@ Platform notes:
 
 ## Tools PyxForge drives
 
-| Tool | Used for | Phase |
-|---|---|---|
-| Language servers: gopls, rust-analyzer, clangd, asm-lsp, lua-language-server, pyright or basedpyright, typescript-language-server, jdtls, bash-language-server, marksman, taplo | editor intelligence; each is optional, and `pyxforge doctor` shows how to install the ones it lists | 3 |
-| NASM, gcc or clang, GNU ld or lld | building boot sectors, kernels and bare-metal code | 4 |
-| Git | the Git tab: status, diffs, stage, commit, branches, stash | 4 |
-| QEMU (`qemu-system-x86_64`, `qemu-system-i386`; `qemu-system-arm` for embedded targets) | Run and Debug, QMP control, the monitor | 5 |
-| `qemu-img` | machine snapshots (`snapshots = true`) | 5 |
-| GDB with the target's architecture (`gdb-multiarch` for ARM) | debugging through GDB/MI | 5 |
-| objdump or llvm-objdump | optional: PyxForge disassembles x86 itself (`golang.org/x/arch`) | 5 |
+| Tool | Used for |
+|---|---|
+| Language servers: gopls, rust-analyzer, clangd, asm-lsp, lua-language-server, pyright or basedpyright, typescript-language-server, jdtls, bash-language-server, marksman, taplo | editor intelligence; each is optional, and `pyxforge doctor` shows how to install the ones it lists |
+| NASM, gcc or clang, GNU ld or lld | building boot sectors, kernels and bare-metal code |
+| Git | the Git tab: status, diffs, stage, commit, branches, stash |
+| QEMU (`qemu-system-x86_64`, `qemu-system-i386`; `qemu-system-arm` for embedded targets) | Run and Debug, QMP control, the monitor |
+| `qemu-img` | machine snapshots (`snapshots = true`) |
+| GDB with the target's architecture (`gdb-multiarch` for ARM) | debugging through GDB/MI |
+| objdump or llvm-objdump | optional: PyxForge disassembles x86 itself (`golang.org/x/arch`) |
 
 On Windows the QEMU installer (`winget install --id SoftwareFreedomConservancy.QEMU --exact`)
 needs administrator approval and does not add itself to `PATH`; PyxForge looks in
@@ -59,5 +59,4 @@ installed and report a skip, not a pass, when they are not (`go test -v` shows w
 
 The 2.x implementation (a Rust core, a VS Code extension and a Tauri shell) is no longer in the
 tree (decision D19). It and its documents are in git history up to `fd193a2`. PyxForge itself
-needs no Node.js, Lua or Neovim;
-the editor and the terminal are its own (decisions D16 and D17).
+needs no Node.js, Lua or Neovim: the editor and the terminal are its own (decisions D16 and D17).

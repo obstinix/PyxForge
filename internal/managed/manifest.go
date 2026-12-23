@@ -120,7 +120,7 @@ var Packages = []Package{
 		Bin:      []string{"cmd"},
 		Requires: []string{"cmd/git.exe", "ucrt64/bin/git.exe"},
 		Provides: []string{"git"},
-		About:    "Git for Windows' minimal distribution: the Git tab, cloning, and fetching editor plugins (the Windows installer already includes it)",
+		About:    "Git for Windows' minimal distribution: the Git tab and cloning (the Windows installer already includes it)",
 		License:  "GPL-2.0 (Git), with the licenses of its components in the distribution",
 		Source:   "https://github.com/git-for-windows/git/tree/v2.56.0.windows.4",
 	},
