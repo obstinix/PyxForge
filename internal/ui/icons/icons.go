@@ -87,6 +87,8 @@ const (
 	Bell            Name = "bell" // the notification history
 	Monitor         Name = "monitor"
 	StepOver        Name = "redo-dot"
+	Variable        Name = "variable"
+	SquareCheck     Name = "square-check" // a task that is done
 	StepInto        Name = "arrow-down-to-dot"
 	StepOut         Name = "arrow-up-from-dot"
 )

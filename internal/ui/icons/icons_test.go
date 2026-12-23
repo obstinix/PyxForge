@@ -14,7 +14,7 @@ import (
 var all = []Name{
 	Binary, Bug, Check, ChevronDown, ChevronRight, Circle, CircleCheck, CircleX, Command, CPU,
 	Ellipsis, File, FileCode, FileText, Flag, Folder, FolderOpen, FolderTree, GitBranch, Hammer, Hash,
-	Info, List, ListTree, MemoryStick, Palette, PanelLeft, PanelRight, Play, Plus, GitCommit, ChevronUp, Minus, Camera, Compare, Save, Pause, StepForward, StepOver, StepInto, StepOut, Pin, Copy, Network,
+	Info, List, ListTree, MemoryStick, Palette, PanelLeft, PanelRight, Play, Plus, GitCommit, ChevronUp, Minus, Camera, Compare, Save, Pause, StepForward, StepOver, StepInto, StepOut, Variable, SquareCheck, Pin, Copy, Network,
 	Refresh, Search, Server, Settings, Square, SunMoon, Terminal, TriangleAlert, X,
 	Bookmark, Eye, CircleDot, Layers, Link, Map, LayoutDashboard, GitFork, BookOpen, Monitor, Bell,
 }

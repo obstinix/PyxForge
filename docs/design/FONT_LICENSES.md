@@ -41,10 +41,10 @@ git-commit-horizontal, git-compare, hammer, hash, info, list, list-tree, memory-
 palette, panel-left, panel-right, pause, pin, play, plus, refresh-cw, save, search, server,
 settings, square, step-forward, sun-moon, terminal, triangle-alert, x.
 
-16 were transcribed from Lucide's published icon source rather than copied from the verified
+18 were transcribed from Lucide's published icon source rather than copied from the verified
 archive; they are under the same ISC license and have not been checked against its digest:
 arrow-down-to-dot, arrow-up-from-dot, bell, book-open, bookmark, circle-dot, copy, eye, git-fork,
-layers, layout-dashboard, link, map, monitor, network, redo-dot. Icons 20 px and larger (the
+layers, layout-dashboard, link, map, monitor, network, redo-dot, square-check, variable. Icons 20 px and larger (the
 ribbon's) are drawn with a 1.8-unit stroke, 1.5 px at 20 px; smaller ones keep Lucide's 2.
 
 All share one drawing style: 24 px grid, 2 px round strokes, `stroke="currentColor"`, no fills.
