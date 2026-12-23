@@ -4,7 +4,8 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
-	"runtime"
+	"slices"
+	"strings"
 	"testing"
 )
 
@@ -60,25 +61,26 @@ func TestStateRoundTrip(t *testing.T) {
 	}
 }
 
-// TestShadaFile: each workspace has a ShaDa file of its own beside its state, in a folder that
-// exists, the same however the folder is spelled where the file system ignores case.
-func TestShadaFile(t *testing.T) {
-	st := StateStore{Dir: filepath.Join(t.TempDir(), "workspaces")}
-	a, b := st.ShadaFile(filepath.Join("C:", "src", "kernel")), st.ShadaFile(filepath.Join("C:", "src", "bootloader"))
-	if a == b || filepath.Ext(a) != ".shada" || filepath.Dir(a) != st.Dir {
-		t.Errorf("ShadaFile: %q and %q", a, b)
+// TestGroupsFollowFiles: when a file is gone, the others keep the editor group each was in. The
+// groups were a list of their own that stayed whole, no longer matched the files, and was then
+// ignored: one deleted file put every tab back in the first group.
+func TestGroupsFollowFiles(t *testing.T) {
+	st, root := StateStore{Dir: t.TempDir()}, t.TempDir()
+	var files []string
+	for _, n := range []string{"a.c", "gone.c", "b.c", "c.c"} {
+		p := filepath.Join(root, n)
+		if n != "gone.c" {
+			if err := os.WriteFile(p, []byte("x\n"), 0o644); err != nil {
+				t.Fatal(err)
+			}
+		}
+		files = append(files, p)
 	}
-	if fi, err := os.Stat(st.Dir); err != nil || !fi.IsDir() {
-		t.Errorf("the folder for ShaDa files was not made: %v", err)
+	if err := st.Save(State{Root: root, Files: files, Groups: []int{0, 0, 1, 2}}); err != nil {
+		t.Fatal(err)
 	}
-	if again := st.ShadaFile(filepath.Join("C:", "src", "kernel") + string(filepath.Separator)); again != a {
-		t.Errorf("a trailing separator gave another file: %q", again)
-	}
-	if runtime.GOOS == "windows" && st.ShadaFile(filepath.Join("C:", "SRC", "Kernel")) != a {
-		t.Error("the same folder in other letter case gave another file")
-	}
-	if none := st.ShadaFile(""); none == a || filepath.Dir(none) != st.Dir || filepath.Base(none) != "no-workspace.shada" {
-		t.Errorf("without a workspace: %q", none)
+	if got := st.Load(root); len(got.Files) != 3 || !slices.Equal(got.Groups, []int{0, 1, 2}) {
+		t.Errorf("files %v in groups %v", got.Files, got.Groups)
 	}
 }
 
@@ -87,6 +89,7 @@ func TestShadaFile(t *testing.T) {
 func TestPruneForgetsMissingWorkspaces(t *testing.T) {
 	st := StateStore{Dir: t.TempDir()}
 	here, gone := t.TempDir(), filepath.Join(t.TempDir(), "deleted-project")
+	shada := func(root string) string { return strings.TrimSuffix(st.path(root), ".json") + ".shada" }
 	if err := os.WriteFile(filepath.Join(here, "boot.asm"), []byte("hlt\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -94,7 +97,7 @@ func TestPruneForgetsMissingWorkspaces(t *testing.T) {
 		if err := st.Save(State{Root: root, Files: []string{filepath.Join(root, "boot.asm")}}); err != nil {
 			t.Fatal(err)
 		}
-		if err := os.WriteFile(st.ShadaFile(root), []byte("shada"), 0o644); err != nil {
+		if err := os.WriteFile(shada(root), []byte("shada"), 0o644); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -105,13 +108,13 @@ func TestPruneForgetsMissingWorkspaces(t *testing.T) {
 	if _, err := os.Stat(st.path(gone)); !os.IsNotExist(err) {
 		t.Errorf("the missing workspace's state is still there: %v", err)
 	}
-	if _, err := os.Stat(st.ShadaFile(gone)); !os.IsNotExist(err) {
+	if _, err := os.Stat(shada(gone)); !os.IsNotExist(err) {
 		t.Errorf("its history is still there: %v", err)
 	}
 	if got := st.Load(here); len(got.Files) != 1 {
 		t.Errorf("the existing workspace lost its state: %+v", got)
 	}
-	if _, err := os.Stat(st.ShadaFile(here)); err != nil {
+	if _, err := os.Stat(shada(here)); err != nil {
 		t.Errorf("the existing workspace lost its history: %v", err)
 	}
 }
