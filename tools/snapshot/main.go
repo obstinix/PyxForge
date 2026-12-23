@@ -45,6 +45,7 @@ func main() {
 	rootFlag := flag.String("root", ".", "workspace shown in the explorer")
 	emptyWorkspace := flag.Bool("empty-workspace", false, "render without selecting a workspace")
 	only := flag.String("only", "", "render only the scenarios whose names contain one of these, comma-separated")
+	scale := flag.Float64("scale", 1, "pixels per unit, as a display set to 150 % or 200 % has")
 	flag.Parse()
 	root, err := filepath.Abs(*rootFlag)
 	if err != nil {
@@ -628,7 +629,7 @@ func main() {
 			continue
 		}
 		p := filepath.Join(*out, sc.name+".png")
-		if err := render(p, root, sc); err != nil {
+		if err := render(p, root, sc, float32(*scale)); err != nil {
 			fail(fmt.Errorf("%s: %w", sc.name, err))
 		}
 		fmt.Println(p)
@@ -727,7 +728,7 @@ func standInWallpaper() string {
 	return p
 }
 
-func render(path, root string, sc scenario) error {
+func render(path, root string, sc scenario, scale float32) error {
 	if r, ok := scenarioRoots[sc.name]; ok {
 		root = r
 	}
@@ -742,6 +743,9 @@ func render(path, root string, sc scenario) error {
 	s := shell.NewWithOptions(a, root, opts)
 	defer s.StopAll()
 	s.SetSelection(sc.sel)
+	if c, ok := s.Window().Canvas().(interface{ SetScale(float32) }); ok {
+		c.SetScale(scale)
+	}
 	s.Window().Resize(sc.size)
 	if sc.setup != nil {
 		sc.setup(s, root)
