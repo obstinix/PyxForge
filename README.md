@@ -21,7 +21,7 @@
   <a href="CHANGELOG.md">Changelog</a>
 </p>
 
-![PyxForge with a boot sector open: the editor, its outline, the terminal and the machine's registers](assets/screenshots/workbench.png)
+![PyxForge with a boot sector open: its outline, the editor, the terminal and the inspector](assets/screenshots/workbench.png)
 
 Writing a bootloader or a kernel usually means five programs: an editor, a terminal, QEMU, GDB and a
 hex viewer. PyxForge is all of them in one window, around one small project file. It is a single
