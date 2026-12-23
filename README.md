@@ -15,7 +15,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/obstinix/PyxForge/releases/latest/download/PyxForge-Windows-x64.exe"><b>Download for Windows</b></a> ·
+  <a href="https://github.com/obstinix/PyxForge/releases/latest/download/PyxForge-Beta-Windows-x64.exe"><b>Download the Beta for Windows</b></a> ·
   <a href="#linux">Linux</a> ·
   <a href="docs/INSTALL.md">Install guide</a> ·
   <a href="CHANGELOG.md">Changelog</a>
@@ -27,6 +27,10 @@ Writing a bootloader or a kernel usually means five programs: an editor, a termi
 hex viewer. PyxForge is all of them in one window, around one small project file. It is a single
 program written in Go. There is no browser engine inside, no account and no telemetry, and it works
 offline.
+
+> [!NOTE]
+> PyxForge 3.1 is in beta testing. It is ready to be used, and it is still being improved. If something goes
+> wrong or could work better, please [say so](https://github.com/obstinix/PyxForge/issues/new/choose).
 
 ## Features
 
@@ -70,10 +74,10 @@ PyxForge comes with 24 themes, on frosted glass or flat:
 
 ### Windows
 
-[**PyxForge-Windows-x64.exe**](https://github.com/obstinix/PyxForge/releases/latest/download/PyxForge-Windows-x64.exe)
+[**PyxForge-Beta-Windows-x64.exe**](https://github.com/obstinix/PyxForge/releases/latest/download/PyxForge-Beta-Windows-x64.exe)
 installs for your account, without administrator rights. It needs Windows 10 version 1809 or later,
 64-bit. There is also a
-[portable archive](https://github.com/obstinix/PyxForge/releases/latest/download/PyxForge-Windows-x64-Portable.zip):
+[portable archive](https://github.com/obstinix/PyxForge/releases/latest/download/PyxForge-Beta-Windows-x64-Portable.zip):
 unzip it and run `PyxForge.exe`.
 
 The installer is not code-signed yet, so Windows may show *Windows protected your PC*. Compare the file
@@ -81,7 +85,7 @@ with [`SHA256SUMS.txt`](https://github.com/obstinix/PyxForge/releases/latest/dow
 then choose **More info › Run anyway**:
 
 ```powershell
-Get-FileHash .\PyxForge-Windows-x64.exe -Algorithm SHA256
+Get-FileHash .\PyxForge-Beta-Windows-x64.exe -Algorithm SHA256
 ```
 
 To upgrade, run the new installer. Your settings, projects and toolchains are kept.

@@ -9,7 +9,7 @@ notes unless you prefer otherwise.
 
 ## Supported versions
 
-The latest release gets security fixes.
+The latest release, which is the 3.1 Beta, gets security fixes.
 
 ## Scope
 
@@ -28,5 +28,5 @@ projects.
 Each release carries SHA-256 sums, an SBOM and signed build provenance:
 
 ```sh
-gh attestation verify PyxForge-Windows-x64.exe --repo obstinix/PyxForge
+gh attestation verify PyxForge-Beta-Windows-x64.exe --repo obstinix/PyxForge
 ```
