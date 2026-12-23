@@ -173,11 +173,10 @@ func (s *Shell) trashEntry(path string, dir bool) {
 	}
 	move := func() {
 		s.releaseFiles(path, "move it", func([]string) {
-			if err := moveToTrash(path); err != nil {
+			if err := s.explorer.Relocate(path, func() error { return moveToTrash(path) }); err != nil {
 				s.Notify(notifications.Error, "Not moved to the "+trashName(), filepath.Base(path)+": "+err.Error())
 				return
 			}
-			s.explorer.Reload()
 			s.Notify(notifications.Success, "Moved to the "+trashName(), filepath.Base(path)+" can be restored from there.")
 		})
 	}
