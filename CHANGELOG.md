@@ -69,7 +69,8 @@ Measured on one Windows 11 computer, Beta 1 against Beta 2:
 - A `file://` link in a Markdown preview could start a program. Only web pages and files of the
   project open now.
 - Debug in QEMU opened its debugger port to the whole network; it now listens on this computer only.
-- A batch file in a folder with `&` in its name ran what followed the `&`.
+- On Windows, running a batch file, or a file with a tool that npm installed (such as `tsx`), in a
+  folder with `&` in its name ran what followed the `&`.
 
 ### Fixed: crashes and hangs
 

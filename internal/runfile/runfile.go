@@ -217,9 +217,7 @@ func For(file, out string, look func(string) (string, error)) (Plan, error) {
 		if runtime.GOOS != "windows" {
 			return Plan{}, ErrUnknown
 		}
-		// By name, in its folder: cmd would take the & of a folder such as R&D for the end of the
-		// command.
-		return Plan{Language: "Batch file", Run: Step{Tool: "cmd", Args: []string{"/c", `.\` + base}, Dir: dir}}, nil
+		return Plan{Language: "Batch file", Run: Step{Tool: file, Dir: dir}}, nil
 	case ".lua":
 		return interpreted("Lua", "install Lua from lua.org", nil, "lua", "luajit")
 	case ".rb":

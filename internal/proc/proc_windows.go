@@ -48,6 +48,10 @@ func noWindow(cmd *exec.Cmd) {
 		cmd.SysProcAttr = &windows.SysProcAttr{}
 	}
 	cmd.SysProcAttr.CreationFlags |= windows.CREATE_NO_WINDOW
+	if batch(cmd.Path) && cmd.SysProcAttr.CmdLine == "" && len(cmd.Args) > 0 {
+		cmd.SysProcAttr.CmdLine = CommandLine(cmd.Path, cmd.Args[1:])
+		cmd.Path = cmdExe()
+	}
 }
 
 func alive(pid int) bool {

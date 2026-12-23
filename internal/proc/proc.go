@@ -23,7 +23,8 @@ func Bind(cmd *exec.Cmd) { bind(cmd) }
 // GDB, QEMU) would otherwise get a console of its own, which Windows shows as a new
 // window, in Windows Terminal by default. The program still has a console, so its
 // children share it, and its output still reaches the pipes PyxForge reads. Call it before
-// cmd.Start, after anything else that sets cmd.SysProcAttr. It does nothing elsewhere.
+// cmd.Start, after anything else that sets cmd.SysProcAttr. It also quotes a batch file's
+// arguments as cmd.exe needs (CommandLine). It does nothing elsewhere.
 func NoWindow(cmd *exec.Cmd) { noWindow(cmd) }
 
 // Alive reports whether a process with this ID is still running.
