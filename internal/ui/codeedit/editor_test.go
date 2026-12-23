@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -18,6 +19,24 @@ import (
 	"github.com/obstinix/PyxForge/internal/textbuf"
 )
 
+// queues holds each open editor's UI work. Fyne's test driver runs fyne.Do on the goroutine that
+// calls it, so work from the colouring worker would run at the same time as the test, which the
+// app never does.
+var queues sync.Map
+
+// drain runs the editor's waiting UI work, on the test's goroutine.
+func drain(e *Editor) {
+	q, ok := queues.Load(e)
+	for ok {
+		select {
+		case f := <-q.(chan func()):
+			f()
+		default:
+			return
+		}
+	}
+}
+
 func open(t *testing.T, name, text string) (*Editor, string, fyne.Window) {
 	t.Helper()
 	p := filepath.Join(t.TempDir(), name)
@@ -29,6 +48,10 @@ func open(t *testing.T, name, text string) (*Editor, string, fyne.Window) {
 		t.Fatal(err)
 	}
 	e := New(b, p)
+	uiQueue := make(chan func(), 64)
+	e.Dispatch = func(f func()) { uiQueue <- f }
+	queues.Store(e, uiQueue)
+	t.Cleanup(func() { queues.Delete(e) })
 	w := test.NewTempWindow(t, e)
 	w.Resize(fyne.NewSize(800, 400))
 	w.Canvas().Focus(e)
@@ -36,6 +59,7 @@ func open(t *testing.T, name, text string) (*Editor, string, fyne.Window) {
 }
 
 func texts(e *Editor) []string {
+	drain(e)
 	var out []string
 	for _, o := range test.WidgetRenderer(e).Objects() {
 		if tx, ok := o.(*canvas.Text); ok {
@@ -116,6 +140,7 @@ func TestCompletionList(t *testing.T) {
 	e.Complete = func(at Pos) {
 		asked++
 		e.ShowCompletions([]Completion{{Label: "toast"}, {Label: "total", Detail: "int"}})
+		drain(e)
 	}
 	e.SetCursor(Pos{Line: 1, Col: 0}, false)
 	test.Type(e, "to")
@@ -197,6 +222,7 @@ func TestGlassPopups(t *testing.T) {
 	test.NewTempApp(t)
 	e, _, _ := open(t, "a.c", "int total;\n")
 	e.ShowCompletions([]Completion{{Label: "toast"}, {Label: "total"}})
+	drain(e)
 	blurs := func() int {
 		n := 0
 		for _, o := range test.WidgetRenderer(e).Objects() {
