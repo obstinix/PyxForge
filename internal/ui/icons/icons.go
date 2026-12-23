@@ -22,7 +22,7 @@ var files embed.FS
 type Name string
 
 // The icons the app uses. Adding one means copying its SVG from the same Lucide release and
-// listing it in docs/design/FONT_LICENSES.md.
+// listing it in docs/FONT_LICENSES.md.
 const (
 	Binary        Name = "binary"
 	Bug           Name = "bug"

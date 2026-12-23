@@ -5,7 +5,7 @@
 # it doesn't (with how to get it), uninstalls it, then checks the portable archive and the
 # programs on their own.
 #
-#   powershell -File clean-machine.ps1 -Version 3.1.0-beta.1 [-Files C:\files]
+#   powershell -File clean-machine.ps1 -Version 3.1.0 [-Files C:\files]
 #
 # Server Core has no desktop, so the window itself isn't opened here: pyxforge.com, the console
 # build of the same program, is.
@@ -69,8 +69,8 @@ foreach ($f in 'PyxForge.exe', 'pyxforge.com', 'git\cmd\git.exe', 'LICENSE.txt',
     Check (Test-Path "$dir\$f") "installed $f"
 }
 Check (-not (Test-Path "$dir\nvim")) "no nvim folder: the editor is PyxForge's own"
-foreach ($doc in "KEYMAP.md", "FEATURES.md", "INSTALL.md", "ACCESSIBILITY.md", "CHANGELOG.md") {
-    Check (Test-Path "$dir\docs\$doc") "installed docs\$($doc), which Help opens offline (D22)"
+foreach ($doc in "KEYMAP.md", "pyxforge-toml.md", "INSTALL.md", "ACCESSIBILITY.md", "CHANGELOG.md") {
+    Check (Test-Path "$dir\docs\$doc") "installed docs\$($doc), which Help opens offline"
 }
 VersionIs $com 'pyxforge.com version'
 

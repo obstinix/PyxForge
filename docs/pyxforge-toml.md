@@ -1,8 +1,8 @@
 # pyxforge.toml
 
 A project's `pyxforge.toml` sits at its root folder. PyxForge finds it from any folder inside the
-project (`pyxforge info` shows which file is in use). The format is unchanged from PyxForge 2.x,
-so existing projects open as they are.
+project (`pyxforge info` shows which file is in use). Projects made with PyxForge 2 open as
+they are.
 
 The desktop app's **Set Up Machine…** (Run menu) writes the `[qemu]`, `[qemu.debug]` and `[gdb]`
 tables for a project that has no `[qemu]` table: into a new file with a `[project]` table named
@@ -58,7 +58,7 @@ The `-I` and `-i` folders in a profile's `args` (GCC, Clang, NASM), relative to 
 
 ## Notes (3.1)
 
-`[notes] dir` is the folder Forge Notes (D25) are kept in, relative to the root; `notes/` by
+`[notes] dir` is the folder Forge Notes are kept in, relative to the root; `notes/` by
 default. It is created when the first note is. A folder outside the project is refused with a
 warning, and `notes/` is used. New Note, New Note from Selection and Open Today's Dev Log write
 there; the dev log is `log/YYYY-MM-DD.md`, made from `templates/dev-log.md`, which PyxForge
@@ -84,7 +84,7 @@ line, and Microsoft's `file(line[,column]): error C2065: …` and `LINK : fatal 
 
 ## Machine snapshots
 
-`snapshots = true` (new in 3.0; 2.x ignores unknown keys) makes Run and Debug boot `boot_image`
+`snapshots = true` makes Run and Debug boot `boot_image`
 through a qcow2 overlay that `qemu-img` creates in PyxForge's cache folder, backed by the image.
 The guest's disk writes and QEMU's saved machine states go to the overlay; the image stays as the
 build left it. When the image changes, or `qemu-img check` finds the overlay damaged (a machine
@@ -110,10 +110,4 @@ are followed; a build step that points elsewhere is refused before anything runs
 | `boot_image` or `kernel` is present but empty | `qemu.boot_image must not be empty if configured` |
 | An unknown GDB architecture | `gdb.architecture 'arm64' is invalid. Valid values: i8086, i386, i386:x86-64, auto, arm` |
 
-Keys PyxForge does not know are ignored, as in 2.x, and listed as warnings by `pyxforge info`.
-
-## Changes from 2.x
-
-- `architecture = "arm"` is accepted. 2.x wrote it from its Embedded preset but rejected it, so
-  those projects could not build or debug.
-- Profiles keep the order they have in the file.
+Keys PyxForge does not know are ignored, and listed as warnings by `pyxforge info`.

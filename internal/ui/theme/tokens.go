@@ -2,7 +2,7 @@
 
 // A theme is data: a Palette (surfaces, text, borders, floating overlays, status, syntax) plus an Accent
 // chosen independently. Widgets read semantic tokens through Current and never branch on a
-// theme's name. Every value cites its source in docs/design/DESIGN_SYSTEM.md.
+// theme's name. Every value cites its source in docs/DESIGN_SYSTEM.md.
 package theme
 
 import "image/color"

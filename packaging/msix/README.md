@@ -1,9 +1,7 @@
-# MSIX and the Microsoft Store
+# MSIX package
 
-PyxForge goes to the Microsoft Store as an MSIX: Microsoft's recommended format, which the Store
-signs and hosts itself, so no code-signing certificate is needed for the Store. (The other route,
-an EXE or MSI installer on our own server, would need a certificate from a trusted CA, which
-PyxForge does not have yet: #33.)
+`tools/msixpkg` packs the Windows release as an MSIX, the format the Microsoft Store signs and hosts.
+PyxForge is not in the Store yet.
 
 ## Build it
 
@@ -34,7 +32,7 @@ the three identity values; the package is kept as the run's artifact.
 - **Updates.** A copy installed as a package does not offer PyxForge's own updates (Store policy:
   apps update through the Store); Check for Updates says the Store keeps it up to date.
 
-## Test it before submitting
+## Test it
 
 With Developer Mode on (Settings › System › For developers), Windows installs the unsigned
 layout as a package:
@@ -52,15 +50,3 @@ Store's local checks on the `.msix`:
 ```powershell
 & "${env:ProgramFiles(x86)}\Windows Kits\10\App Certification Kit\appcert.exe" test -appxpackagepath dist\msix\PyxForge-3.1.0-x64.msix -reportoutputpath $env:TEMP\wack.xml
 ```
-
-## Submit it
-
-1. Partner Center: create a developer account (individual or company; verification can take
-   days), then **Apps and games › New product › MSIX or PWA app**, reserve **PyxForge**.
-2. Copy the three identity values from **Product management › Product identity** and build the
-   package with them (above).
-3. Fill the submission from [`STORE_LISTING.md`](STORE_LISTING.md): pricing (free), properties
-   (category Developer tools), the age-rating questionnaire, the package, the listing
-   (description, screenshots, privacy policy URL), and the notes for certification with the
-   `runFullTrust` justification.
-4. Submit for certification. Microsoft certifies it; nothing here claims it will pass.

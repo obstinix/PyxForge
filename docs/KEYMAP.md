@@ -1,9 +1,8 @@
-# Keymap policy
+# Keyboard shortcuts
 
-**PyxForge takes the keys a conventional editor uses, and the editor (`internal/ui/codeedit`) gets
-every other key** (decision K2 in [`ARCHITECTURE_DECISIONS.md`](../ARCHITECTURE_DECISIONS.md)).
+PyxForge takes the keys editors usually take. The editor or the terminal gets every other key.
 
-## The rule
+## Which keys PyxForge takes
 
 1. **Ctrl+Shift chords** (Cmd+Shift on macOS) are PyxForge's wherever keyboard focus is.
 2. **The conventional editor keys** Ctrl+N, Ctrl+O, Ctrl+S, Ctrl+W, Ctrl+F, Ctrl+H and Ctrl+P
@@ -17,25 +16,15 @@ every other key** (decision K2 in [`ARCHITECTURE_DECISIONS.md`](../ARCHITECTURE_
 4. PyxForge never binds **Alt** or **Ctrl+Alt**. On Windows, AltGr arrives as Ctrl+Alt, and code
    needs AltGr for `{ } [ ] \ |` on many layouts (Hungarian AltGr+B is `{`).
 5. Every command is in the command palette (Ctrl+Shift+P), so nothing depends on a key.
-6. Keybindings are registered once, in `internal/ui/shell/commands.go`, and the editor and
-   terminal ask `takesFromEditor` / `takesFromTerminal` (`internal/ui/shell/keymap.go`) which keys
-   are PyxForge's, so a key runs one command once. `TestKeyboardPolicy` and
-   `TestEditorShortcutRunsOnce` enforce this; anything that lists the bindings reads the registry.
 
 ## Changing keys
 
-Settings › Hotkeys changes a command's key ([D33](../ARCHITECTURE_DECISIONS.md)):
-Change takes the next chord pressed, Backspace removes the key, Esc leaves it. A new key keeps
-to the rules above: Ctrl+Shift or Ctrl with a key, never Alt, never a key alone, never Tab,
-Enter, Esc, Backspace or Delete, nor the editor's and terminal's own (Ctrl+C, V, X, A, Z, Y;
-Ctrl+Shift+C and V). A key another command has moves only after a question, and that command
-is left without one. Changes are saved as overrides of the defaults below, which Reset and
-Reset All Keys give back. F9 for a breakpoint is the editor's own and stays.
+Settings › Hotkeys changes a command's key: choose Change and press the new one. Backspace removes the
+key and Esc leaves it as it was. A key can be Ctrl or Ctrl+Shift with another key. If another command
+has it, PyxForge asks before moving it. Reset and Reset All Keys bring the defaults back. The editor's own
+keys, such as F9, stay as they are.
 
 ## Bindings
-
-On macOS read Cmd for Ctrl, except in Ctrl+Tab. `TestKeymapDocumentsEveryChord` fails if a
-binding the shell registers is missing here.
 
 | Keys | Command |
 |---|---|
@@ -96,7 +85,7 @@ Close All (Ctrl+Shift+W) leave them open, a middle click does not close them, an
 Ctrl+W still does. Drag a tab to move it; the palette also has Move Editor Tab Left and Right,
 Pin or Unpin Editor Tab and the bulk closes. Pins and the tab order come back with the workspace.
 
-The editor splits into up to three groups side by side (D20): Split Right in a tab's menu or the
+The editor splits into up to three groups side by side: Split Right in a tab's menu or the
 palette moves the tab into the group on its right, adding one; a file is in one group at a time.
 The palette also has Move Editor to Left Group, Focus Next and Previous Editor Group and Join All
 Editor Groups. Commands and keys act on the active group, whose selected tab is drawn in the
@@ -115,7 +104,7 @@ Delete moves it to the Recycle Bin (the Trash on Linux) after asking. With no hi
 F2 and Delete act on the active file. Right-click a row for the same actions and New File, New
 Folder, Copy Path, Copy Relative Path and Reveal in the file manager.
 
-The editor (decision D16) has keys of its own, which act
+The editor has keys of its own, which act
 only while it has focus because no shell chord uses them: F9 sets or clears a breakpoint, F12
 goes to the definition of the symbol at the cursor, Shift+F12 lists its references in the
 palette, F2 renames it, Ctrl+K shows the language
@@ -126,15 +115,14 @@ and Ctrl+Home and Ctrl+End go to the start and end of the file. A click on a lin
 clears a breakpoint there; a click in the narrow column between the numbers and the text folds
 the block that starts on that line, as the palette's Fold or Unfold Block does at the cursor.
 
-The Terminal panel (D17) gives every key to the program except the Ctrl+Shift chords and
+The Terminal panel gives every key to the program except the Ctrl+Shift chords and
 Ctrl+Tab. Ctrl+C copies when text is selected and interrupts otherwise; Ctrl+Shift+C and
 Ctrl+Shift+V copy and paste, as does Shift+Insert for paste; on Windows Ctrl+V pastes too.
 The wheel and Shift+PageUp/PageDown scroll the history, typing returns to the end, a drag or
 a double click selects, and a right click copies the selection or pastes. A program that asks
 for the mouse (htop, vim with `mouse=a`) gets it; Shift with the mouse still selects.
 
-Command blocks (D24). Ctrl+Shift+Up and Ctrl+Shift+Down jump between prompts: K2 gives the shell
-every plain-Ctrl key (readline and PSReadLine use Ctrl+arrows). Ctrl+Shift+F opens Find in Terminal Output over the
+**Command blocks.** Ctrl+Shift+Up and Ctrl+Shift+Down jump between prompts. The shell keeps every plain Ctrl key. Ctrl+Shift+F opens Find in Terminal Output over the
 panes: Enter and Shift+Enter step through the matches and Esc closes it. Ctrl+click opens a
 `path:line` link in the editor. Hovering a block shows its actions (Copy Command, Copy Output,
 Rerun, Collapse, Send to Problems); from the keyboard they are palette commands (Copy Terminal
@@ -145,27 +133,26 @@ rail's right-click menu renames, restarts, splits and closes sessions, and Split
 Right, Close Terminal Split and Close Exited Terminals are in the palette. A QEMU serial or
 GDB session is read only until its Send input switch (Tab reaches it, Space turns it on).
 
-## Graph view (D23)
+## Graph view
 
 Open Graph View and Show Local Graph are in the palette, and the ribbon's Graph entry opens the
 Graph. With keyboard focus on the graph, the arrows pan, + and - zoom, 0 fits the graph to the
 view, Tab and Shift+Tab go through the nodes in PageRank order (the most linked first), Enter
 opens the node's file and Esc lets go of the node. With the mouse, the wheel zooms around the
 pointer, a drag on the background pans, a drag on a node moves and pins it, a double click on a
-pinned node lets it go, a click opens the file and Ctrl+click opens it in another editor group. The controls
-panel's switches, lists and sliders are kit controls: Tab reaches each.
+pinned node lets it go, a click opens the file and Ctrl+click opens it in another editor group. Tab reaches everything
+in the controls panel.
 
-## Forge Notes (D25)
+## Forge Notes
 
 New Note…, New Note from Selection…, Open Today's Dev Log, Insert Link to Current Location,
 Open Markdown Preview and Show Backlinks are in the palette (the Notes commands). In a preview,
 a link is a button: Tab reaches it, Enter or a click follows it. A link to a name several files
 have opens the palette to choose one. The Backlinks tab lists each linking note as a button.
 
-## Settings (D22)
+## Settings
 
-Ctrl+Shift+, opens Settings over the workspace with keyboard focus in its search field (K2 gives
-PyxForge no plain Ctrl+, chord); the status bar's theme item opens it at Appearance with focus on
+Ctrl+Shift+, opens Settings over the workspace with keyboard focus in its search field; the status bar's theme item opens it at Appearance with focus on
 the first theme card. Typing searches every page. Tab moves from the search field to the page
 list, where Up and Down move and Enter chooses a page, and on into the page's controls. Esc closes
 Settings whatever has focus, except that in a search field with text it clears the text first; the
@@ -178,10 +165,10 @@ ring while it has it.
 
 | Control | Keys |
 |---|---|
-| Button (`kit.Button`) | Space, Enter or Return presses it; in a dialog, Esc closes the dialog |
-| Switch (`kit.Switch`) | Space, Enter or Return turns it on or off |
-| Dropdown (`kit.Dropdown`) | Space, Enter or Return opens the list; Up and Down change the choice without opening it |
-| Slider (`kit.Slider`) | Left/Down and Right/Up move one step, with Shift ten steps; Home and End go to the ends |
-| Navigation list (`kit.NavList`) | Up and Down move the cursor past section headings; Enter, Return or Space selects |
-| Search field (`kit.SearchField`) | Esc clears the text; Esc on an empty field leaves it (what holds the field decides what that does) |
+| Button | Space, Enter or Return presses it; in a dialog, Esc closes the dialog |
+| Switch | Space, Enter or Return turns it on or off |
+| Dropdown | Space, Enter or Return opens the list; Up and Down change the choice without opening it |
+| Slider | Left/Down and Right/Up move one step, with Shift ten steps; Home and End go to the ends |
+| Navigation list | Up and Down move the cursor past section headings; Enter, Return or Space selects |
+| Search field | Esc clears the text; Esc on an empty field leaves it (what holds the field decides what that does) |
 

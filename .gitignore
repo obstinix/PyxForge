@@ -2,20 +2,8 @@
 .DS_Store
 *.log
 
-# Files that web tools could write into the repository root. The app has no web technology, and
-# tools/forbidcheck fails on these too.
-/.mcp.json
-/package.json
-/package-lock.json
-/components.json
-node_modules/
-.impeccable/
-
-# Working notes and tool settings stay local: the repository carries product documentation only.
+# Local working files
 /.internal/
-/.claude/
-/CLAUDE.md
-/AGENTS.md
 
 # Release builds: go run ./tools/release, and the Windows installer and portable archive
 # from go run ./tools/winpkg (dist/windows/).

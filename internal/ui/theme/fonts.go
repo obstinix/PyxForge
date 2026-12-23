@@ -12,7 +12,7 @@ import (
 )
 
 // Fonts are bundled, never fetched. Licenses sit next to the files
-// and are listed in docs/design/FONT_LICENSES.md and docs/THIRD_PARTY.md.
+// and are listed in docs/FONT_LICENSES.md and docs/THIRD_PARTY.md.
 // Inter is the interface's face, Geist SemiBold its display face, JetBrains Mono the
 // code's; Settings › Appearance › Fonts picks others, including any TTF dropped into
 // PyxForge's fonts folder.

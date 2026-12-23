@@ -34,8 +34,8 @@ func (s *Shell) about() {
 		facts.Add(container.New(layout.NewCustomPaddedLayout(0, 0, theme.Space3, 0), kit.NewText(row[1], kit.Mono, kit.Primary)))
 	}
 	content := container.NewVBox(name,
-		kit.NewText("A native development environment.", kit.Body, kit.Primary),
-		kit.NewText("Its own editor and terminal, builds, Git, and QEMU and GDB debugging in one offline-first desktop app.", kit.Body, kit.Secondary),
+		kit.NewText("A native development environment for low-level work.", kit.Body, kit.Primary),
+		kit.NewText("An editor, a terminal, builds, Git, and debugging with QEMU and GDB, in one program that works offline.", kit.Body, kit.Secondary),
 		widget.NewSeparator(), facts)
 	d := escCustom("About", "Close", content, s.win)
 	s.present(d, d.Hide)

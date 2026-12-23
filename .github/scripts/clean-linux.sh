@@ -25,8 +25,8 @@ ok "every library the program links is installed"
 v=$(pyxforge version)
 [[ $v == pyxforge\ * ]] || fail "pyxforge version said: $v"
 ok "$v"
-for doc in KEYMAP.md FEATURES.md INSTALL.md ACCESSIBILITY.md CHANGELOG.md; do
-	[ -f "/usr/share/pyxforge/docs/$doc" ] || fail "/usr/share/pyxforge/docs/$doc is missing: Help opens it offline (D22)"
+for doc in KEYMAP.md pyxforge-toml.md INSTALL.md ACCESSIBILITY.md CHANGELOG.md; do
+	[ -f "/usr/share/pyxforge/docs/$doc" ] || fail "/usr/share/pyxforge/docs/$doc is missing: Help opens it offline"
 done
 ok "the documents Help opens are installed"
 

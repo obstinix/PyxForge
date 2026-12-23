@@ -6,10 +6,10 @@ text is kept. Go modules are listed by `go list -m all` and checked by
 
 | Asset | Used for | Licence | Licence text | Details |
 |---|---|---|---|---|
-| Lucide icons | Every icon in the interface | ISC | [`third_party/lucide/LICENSE`](../third_party/lucide/LICENSE) (also `internal/ui/icons/LICENSE`) | [`design/FONT_LICENSES.md`](design/FONT_LICENSES.md#icons-internaluiiconssvg) |
-| Inter 4.1 | Interface text (default) | SIL OFL 1.1 | [`third_party/inter/LICENSE`](../third_party/inter/LICENSE) | [`design/FONT_LICENSES.md`](design/FONT_LICENSES.md) |
-| Geist 1.7.2 | Display titles; interface text when chosen | SIL OFL 1.1 | [`third_party/geist/LICENSE`](../third_party/geist/LICENSE) | [`design/FONT_LICENSES.md`](design/FONT_LICENSES.md) |
-| JetBrains Mono 2.304 | Code, data, terminal | SIL OFL 1.1 | [`third_party/jetbrainsmono/LICENSE`](../third_party/jetbrainsmono/LICENSE) | [`design/FONT_LICENSES.md`](design/FONT_LICENSES.md) |
+| Lucide icons | Every icon in the interface | ISC | [`third_party/lucide/LICENSE`](../third_party/lucide/LICENSE) (also `internal/ui/icons/LICENSE`) | [`FONT_LICENSES.md`](FONT_LICENSES.md#icons-internaluiiconssvg) |
+| Inter 4.1 | Interface text (default) | SIL OFL 1.1 | [`third_party/inter/LICENSE`](../third_party/inter/LICENSE) | [`FONT_LICENSES.md`](FONT_LICENSES.md) |
+| Geist 1.7.2 | Display titles; interface text when chosen | SIL OFL 1.1 | [`third_party/geist/LICENSE`](../third_party/geist/LICENSE) | [`FONT_LICENSES.md`](FONT_LICENSES.md) |
+| JetBrains Mono 2.304 | Code, data, terminal | SIL OFL 1.1 | [`third_party/jetbrainsmono/LICENSE`](../third_party/jetbrainsmono/LICENSE) | [`FONT_LICENSES.md`](FONT_LICENSES.md) |
 | Catppuccin palette | Catppuccin Mocha, Macchiato, Frappé, Latte themes | MIT | [`third_party/catppuccin/LICENSE`](../third_party/catppuccin/LICENSE) | `catppuccin/palette` `palette.json` |
 | Rosé Pine palette | Rosé Pine, Moon, Dawn themes | MIT | [`third_party/rose-pine/LICENSE`](../third_party/rose-pine/LICENSE) | `rose-pine/palette` `palette.json` |
 | Tokyo Night palette | Tokyo Night, Storm themes | Apache-2.0 | [`third_party/tokyonight/LICENSE`](../third_party/tokyonight/LICENSE) | `folke/tokyonight.nvim` `lua/tokyonight/colors/` |
