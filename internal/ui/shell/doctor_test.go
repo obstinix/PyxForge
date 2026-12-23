@@ -22,6 +22,8 @@ func texts(o fyne.CanvasObject) []string {
 		switch w := o.(type) {
 		case *kit.Text:
 			out = append(out, w.Text)
+		case *kit.Note:
+			out = append(out, w.Text)
 		case *widget.Label:
 			out = append(out, w.Text)
 		case *kit.Button:

@@ -10,13 +10,10 @@ import (
 	"time"
 
 	"fyne.io/fyne/v2"
-	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/dialog"
-	"fyne.io/fyne/v2/layout"
 	"fyne.io/fyne/v2/widget"
 	"github.com/obstinix/PyxForge/internal/ui/icons"
 	"github.com/obstinix/PyxForge/internal/ui/kit"
-	"github.com/obstinix/PyxForge/internal/ui/theme"
 )
 
 // The start screen's state.
@@ -171,40 +168,41 @@ func (s *Shell) dropped(_ fyne.Position, uris []fyne.URI) {
 	}
 }
 
-// recentRow is one folder on the Welcome page: its name and path, a pin, and Remove, or
-// Locate… when it is gone.
+// recentRow is one folder on the Welcome page, by name and path: a click opens it. It can be pinned
+// and removed; one that is gone is marked, and offers Locate….
 func (s *Shell) recentRow(dir string) fyne.CanvasObject {
-	_, err := os.Stat(dir)
-	missing := err != nil
-	name := welcomeLink(filepath.Base(dir), func() { s.openRecent(prefRecentFolders, dir) })
-	detail := kit.NewText(dir, kit.Body, kit.Tertiary)
-	detail.TextSize = theme.TextSmall
-	pinLabel := "Pin " + filepath.Base(dir)
-	if s.isPinned(dir) {
-		pinLabel = "Unpin " + filepath.Base(dir)
-	}
-	pin := kit.NewIconButton(icons.Pin, pinLabel, func() { s.togglePin(dir) })
-	pin.Selected = s.isPinned(dir)
-	remove := kit.NewIconButton(icons.X, "Remove "+filepath.Base(dir)+" from Recent Projects", func() {
+	name := filepath.Base(dir)
+	remove := kit.NewIconButton(icons.X, "Remove "+name+" from Recent Projects", func() {
 		s.dropRecent(prefRecentFolders, dir)
 		if s.isPinned(dir) {
 			s.togglePin(dir)
 		}
 	})
-	icon := kit.NewIcon(icons.Folder, kit.Secondary)
-	actions := container.NewHBox(pin, remove)
-	head := fyne.CanvasObject(name)
-	if missing {
-		icon = kit.NewIcon(icons.TriangleAlert, kit.Warning)
-		missingName := kit.NewText(filepath.Base(dir), kit.Strong, kit.Tertiary)
-		// Indented as a link's text is, so the names line up from row to row.
-		head = container.New(layout.NewCustomPaddedLayout(theme.Space1, theme.Space1, theme.Space2, 0),
-			container.NewHBox(missingName, welcomeChip("Not found", kit.Warning)))
-		actions = container.NewHBox(kit.NewButton("Locate…", func() { s.locate(dir) }), remove)
+	remove.Side = 28
+	if _, err := os.Stat(dir); err != nil {
+		return newWelcomeRow(&welcomeRow{icon: icons.TriangleAlert, title: name, about: "Not found: " + homeShort(dir), missing: true,
+			run: func() { s.locate(dir) }, actions: []fyne.CanvasObject{kit.NewButton("Locate…", func() { s.locate(dir) }), remove}})
 	}
-	text := container.New(layout.NewCustomPaddedVBoxLayout(0), head, container.New(layout.NewCustomPaddedLayout(0, 0, theme.Space2, 0), detail))
-	row := container.NewBorder(nil, nil, container.NewCenter(icon), container.NewCenter(actions), text)
-	return container.New(layout.NewCustomPaddedLayout(theme.Space1, theme.Space1, 0, 0), row)
+	label := "Pin " + name
+	if s.isPinned(dir) {
+		label = "Unpin " + name
+	}
+	pin := kit.NewIconButton(icons.Pin, label, func() { s.togglePin(dir) })
+	pin.Side, pin.Selected = 28, s.isPinned(dir)
+	return newWelcomeRow(&welcomeRow{icon: icons.Folder, title: name, about: homeShort(dir),
+		run: func() { s.openRecent(prefRecentFolders, dir) }, actions: []fyne.CanvasObject{pin, remove}})
+}
+
+// homeShort is a path with the home folder as ~.
+func homeShort(dir string) string {
+	home, err := os.UserHomeDir()
+	if err != nil || home == "" {
+		return dir
+	}
+	if rel, err := filepath.Rel(home, dir); err == nil && rel != "." && filepath.IsLocal(rel) {
+		return "~" + string(filepath.Separator) + rel
+	}
+	return dir
 }
 
 // LogStartup records in the Log tab how long the start took, from the process starting to the
