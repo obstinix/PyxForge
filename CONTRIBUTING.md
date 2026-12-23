@@ -37,6 +37,10 @@ they are installed. A package whose tests all skipped still prints `ok`;
 CI does in a notice on each run. [`docs/INSTALL.md`](docs/INSTALL.md)
 lists how to install them.
 
+One test opens PyxForge's real window, so it runs only when asked: set `PYXFORGE_WINDOW_TESTS=1`
+and run `go test ./cmd/pyxforge`. Run it after a change to how PyxForge starts or closes; CI runs it
+on Linux.
+
 The application icon is drawn in `internal/ui/brand/icon.svg`; after changing it, run
 `go run ./tools/appicon` (a test fails while the rendered PNG and `.ico` are out of date). The
 Windows installer is built with `go run ./tools/winpkg -version <version>`, described in
