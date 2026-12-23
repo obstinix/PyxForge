@@ -34,7 +34,7 @@ PyxisOS v7 has been built, booted and debugged through PyxForge; see
 | Code signing | A certificate for the Windows installer and programs (#33), so SmartScreen does not warn |
 | Microsoft Store | A Partner Center account and reservation, then the MSIX from [`packaging/msix`](../packaging/msix/README.md) through certification |
 | Clean machines | The Windows installer on a clean physical machine (a clean container passes); Linux packages beyond Ubuntu |
-| Language servers beyond clangd | The Python, Go, Rust, TypeScript and other servers run against the editor in CI, as clangd is |
+| More language servers tested | The Python, TypeScript, assembly and other servers run against the editor in CI, as clangd, gopls and rust-analyzer are |
 | Debugging | A Debug Adapter Protocol layer (#60), which would bring a call stack and variables to Python, JavaScript, Go and Java; Rust's MSVC target (#64) |
 | QEMU facts | Its process ID and uptime in the status bar, from QMP |
 | macOS | The app and its tests run on macOS (#89) before support is claimed (decision D5) |

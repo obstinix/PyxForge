@@ -73,8 +73,8 @@ and configuration. PyxForge puts the whole loop in one window, around one small 
 - PyxForge's own code editor: tabs, up to three groups side by side, find and replace, go to
   line, folding, comment toggling, bracket matching and auto-indent.
 - Syntax highlighting for every common language, and **language servers** for completion,
-  hover, go to definition, find references, symbols, rename and formatting (`clangd` is tested
-  in CI; Go, Rust, Python, TypeScript and others are configured).
+  hover, go to definition, find references, symbols, rename and formatting (`clangd`, `gopls` and
+  `rust-analyzer` are tested in CI; Python, TypeScript and others are configured).
 - Files keep their encoding (UTF-8, UTF-16) and every line its ending; binary files open read-only, and a
   file changed on disk under unsaved edits asks before anything is lost.
 - **Forge Notes**: Markdown notes kept in the project, linked to files, lines and symbols
@@ -410,7 +410,7 @@ More in [`docs/INSTALL.md`](docs/INSTALL.md#troubleshooting).
 ## Known limitations of the Beta
 
 - **Not code-signed** (#33): SmartScreen warns on the first run.
-- **Language servers** other than `clangd` are configured but not yet tested against the editor.
+- **Language servers** other than `clangd`, `gopls` and `rust-analyzer` are configured but not yet tested against the editor.
 - **Debugging** Python, JavaScript, Go and Java happens at their own debuggers' command lines, with
   breakpoints but no call stack or variables view (#60); Rust programs built for Windows' MSVC target cannot be debugged with GDB (#64).
 - **macOS** is not supported yet (#89).
@@ -423,7 +423,7 @@ More in [`docs/INSTALL.md`](docs/INSTALL.md#troubleshooting).
 ## Roadmap
 
 Next: the Beta used on real projects and its reports fixed, code signing, the Microsoft Store,
-language servers beyond `clangd` tested in CI, a debugger view for more languages, and macOS. Not planned: AI agents or a coding assistant. The full roadmap is
+more language servers tested in CI, a debugger view for more languages, and macOS. Not planned: AI agents or a coding assistant. The full roadmap is
 [`docs/ROADMAP.md`](docs/ROADMAP.md); what changed in each release is in
 [`CHANGELOG.md`](CHANGELOG.md).
 

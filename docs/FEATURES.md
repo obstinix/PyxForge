@@ -21,7 +21,7 @@ macOS is compile-checked on CI only: nothing has been run there, so every macOS 
 |---|---|---|---|
 | PyxForge's editor (D16): files as tabs, save, Save As, Close All, UTF-8 and UTF-16, binary files read-only | CI | CI | `TestNativeEditorInTheShell`, `TestSaveAsAndCloseAll`, `TestUTF16RoundTrip`, `TestBinaryFilesAreNotEditedAsText` |
 | Editor tabs: right-click menu (Close Others, to the Right, Saved, All; Copy Path, Reveal), pinned tabs, moving by drag or the palette; pins and order restored | CI | CI | `TestTabsPinAndMove`, `TestEditorTabManagement`, `TestPinnedTabsRestore` |
-| Find References (Shift+F12) and Go to Symbol in File (Ctrl+Shift+O), listed in the palette | Local (clangd) | No | `TestNativeEditorLanguageServer`, `TestClangd`, `TestSymbolForms` |
+| Find References (Shift+F12) and Go to Symbol in File (Ctrl+Shift+O), listed in the palette | CI | CI | `TestNativeEditorLanguageServer`, `TestGoAndRustLanguageServers`, `TestClangd`, `TestSymbolForms` |
 | Split editor groups (up to three, a file in one group at a time), restored with the workspace | Local | Local (WSL) | `TestEditorGroups`, `TestEditorGroupsRestore`; render `editor-groups-*` |
 | Encoding and line endings in the status bar | Local | Local (WSL) | `TestEncodingAndLineEndingNames`, `TestNativeEditorInTheShell` |
 | Find and replace bar | CI | CI | `TestFindBar` |
@@ -36,8 +36,9 @@ macOS is compile-checked on CI only: nothing has been run there, so every macOS 
 | Command palette, menus, keyboard policy | CI | CI | `TestKeyboardPolicy`, `TestKeymapDocumentsEveryChord` |
 | Themes: 24, three of them for contrast, with nine accents and a custom one | CI | CI | `TestContrast` |
 | Language servers: C and C++ (clangd): diagnostics, completion, hover, definition, rename | CI | CI | `TestClangd`, `TestNativeEditorLanguageServer` |
+| Language servers: Go (gopls) and Rust (rust-analyzer): diagnostics, completion, hover, definition, references, symbols, rename across files, formatting | CI | CI | `TestGoAndRustLanguageServers` |
 | Language servers: Python (pyright, basedpyright) | Not tried | Not tried | `TestServerTable` checks how the server is chosen |
-| Language servers: Go, Rust, assembly, Lua, JavaScript/TypeScript, TOML, Markdown, shell | Not tried | Not tried | Configured in `internal/lsp/servers.go`; `TestServerTable` checks how a server is chosen |
+| Language servers: assembly, Lua, JavaScript/TypeScript, TOML, Markdown, shell | Not tried | Not tried | Configured in `internal/lsp/servers.go`; `TestServerTable` checks how a server is chosen |
 
 ## Interface
 

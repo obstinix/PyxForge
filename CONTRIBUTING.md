@@ -31,7 +31,7 @@ go test -race ./...
 go test -count=1 ./...                       # also without the race detector: it slows timing
 ```
 
-The integration tests run real language servers (clangd), shells, Git, QEMU, `qemu-img`, GDB, NASM, rustc and Clang when
+The integration tests run real language servers (clangd, gopls, rust-analyzer), shells, Git, QEMU, `qemu-img`, GDB, NASM, rustc and Clang when
 they are installed. A package whose tests all skipped still prints `ok`;
 `go test -json ./... | go run ./tools/testsummary` lists every skipped test with its reason, as
 CI does in a notice on each run. [`docs/INSTALL.md`](docs/INSTALL.md)

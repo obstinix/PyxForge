@@ -108,6 +108,14 @@ jobs:
         shell: bash
         run: go install github.com/go-delve/delve/cmd/dlv@v1.27.2 && dlv version | head -2
 
+      # The Go and Rust language servers, for TestGoAndRustLanguageServers. The runner images have
+      # rustup and a stable toolchain, but not this component.
+      - name: Install gopls and rust-analyzer
+        shell: bash
+        run: |
+          go install golang.org/x/tools/gopls@v0.23.0 && gopls version
+          rustup component add rust-analyzer rust-src rustfmt && rust-analyzer --version
+
       # QEMU for Windows through PyxForge's own toolchain manager, as a user gets it (#38): the
       # pinned build, its installer checked against its SHA-256 and run elevated (the runner's
       # account is an administrator, so Windows asks nothing), then checked again with verify.
@@ -173,7 +181,7 @@ jobs:
       - name: Test without the race detector
         shell: bash
         env:
-          REQUIRED: '(qemu-system-x86_64|qemu-system-i386|qemu-img|gdb|nasm) is not installed|QEMU needs|Go debugging needs dlv|TypeScript needs tsx'
+          REQUIRED: '(qemu-system-x86_64|qemu-system-i386|qemu-img|gdb|nasm) is not installed|QEMU needs|Go debugging needs dlv|(gopls|rust-analyzer|cargo) is not installed|TypeScript needs tsx'
         run: |
           [ "$RUNNER_OS" = Linux ] && REQUIRED="$REQUIRED|Lua needs lua|(zsh|fish) is not installed on this machine"
           [ "$RUNNER_OS" = Windows ] && REQUIRED="$REQUIRED|MSVC is not installed|the OEM code page is"
@@ -282,6 +290,8 @@ jobs:
         shell: bash
         run: |
           go mod download
+          go install golang.org/x/tools/gopls@v0.23.0
+          rustup component add rust-analyzer rust-src rustfmt
           go test -count=1 -run '^$' ./... > /dev/null
           go build -o /dev/null ./tools/testsummary
 
