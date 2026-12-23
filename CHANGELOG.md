@@ -2,11 +2,11 @@
 
 Versions follow [Semantic Versioning](https://semver.org).
 
-## 3.1.0 (2026-12-23)
+## 3.1.0-beta.3 (2026-12-23)
 
-The first stable release of PyxForge 3, rewritten from the ground up as a native program. It replaces the
-3.0 previews and the 3.1 betas: run the installer over any of them, and your settings, layouts, projects
-and toolchains are kept.
+The Beta of PyxForge 3.1, rewritten from the ground up as a native program. It replaces the 3.0 previews and
+the earlier betas: run the installer over any of them, and your settings, layouts, projects and toolchains
+are kept. It is still being tested and improved, and reports are welcome.
 
 ### Editor
 
@@ -55,9 +55,9 @@ and toolchains are kept.
 - The debugger port of a virtual machine is open to this computer only.
 - Built with Go 1.27.5. Every release file has a checksum, an SBOM and signed build provenance.
 
-### Fixed since the betas
+### Fixed
 
-- Closing the window ends the program. Beta 1 and Beta 2 stayed in memory; the installer ends copies that are
+- Closing the window ends the program. Earlier betas stayed in memory; the installer ends copies that are
   still running.
 - Backspace, Delete and typing act on selected lines wherever the mouse button was let go.
 - Clicks count even when the mouse moves slightly, and act at once.
@@ -76,4 +76,4 @@ and toolchains are kept.
 
 ## 3.0.0 previews (October 2026)
 
-Development previews of the native rewrite, replaced by 3.1.0.
+Development previews of the native rewrite.

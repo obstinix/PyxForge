@@ -6,22 +6,22 @@ for you, and nothing is downloaded unless you ask for it.
 
 ## Windows: the installer
 
-Download `PyxForge-Windows-x64.exe` from the
+Download `PyxForge-Beta-Windows-x64.exe` from the
 [releases page](https://github.com/obstinix/PyxForge/releases) and check it against
 `SHA256SUMS.txt` from the same release:
 
 ```powershell
-Get-FileHash .\PyxForge-Windows-x64.exe -Algorithm SHA256
+Get-FileHash .\PyxForge-Beta-Windows-x64.exe -Algorithm SHA256
 ```
 
 Every release carries signed build provenance. With the [GitHub CLI](https://cli.github.com/),
 
 ```powershell
-gh attestation verify .\PyxForge-Windows-x64.exe --repo obstinix/PyxForge
+gh attestation verify .\PyxForge-Beta-Windows-x64.exe --repo obstinix/PyxForge
 ```
 
 checks that the file was built by this repository's release workflow from the tagged commit.
-`PyxForge-Windows-x64.spdx.json` (an SPDX 2.3 SBOM, attested to the same files) lists what
+`PyxForge-Beta-Windows-x64.spdx.json` (an SPDX 2.3 SBOM, attested to the same files) lists what
 the installer and the archive contain (PyxForge, its Go modules and the bundled Git) and what
 built them, including the C compiler's version.
 
@@ -81,7 +81,7 @@ defaults to No). Projects are never removed.
 
 ### Portable archive
 
-`PyxForge-Windows-x64-Portable.zip` holds the same files plus `examples\boot-sector` and
+`PyxForge-Beta-Windows-x64-Portable.zip` holds the same files plus `examples\boot-sector` and
 `PORTABLE.txt`, a one-page guide. Unzip it anywhere and run `PyxForge.exe`; there is nothing to
 install or uninstall. Settings still go to
 your profile (the folders under [Where PyxForge keeps things](#where-pyxforge-keeps-things)), so
@@ -198,7 +198,7 @@ go run ./tools/winpkg -version 3.1.0
 
 writes `dist\windows\PyxForge-Setup-3.1.0.exe`, `PyxForge-Portable-3.1.0.zip`, the SBOM
 `PyxForge-3.1.0.spdx.json`, `SHA256SUMS.txt` and the staged folder `PyxForge-3.1.0` (a GitHub
-release carries them under shorter names, such as `PyxForge-Windows-x64.exe`). It:
+release carries them under shorter names: `PyxForge-Beta-Windows-x64.exe` for a beta, `PyxForge-Windows-x64.exe` for a version without one). It:
 
 - builds `PyxForge.exe` (no console) and `pyxforge.com`, each twice, and stops unless both
   builds are byte-identical;
