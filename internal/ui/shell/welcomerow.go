@@ -180,7 +180,7 @@ func (r *welcomeRowRenderer) Objects() []fyne.CanvasObject {
 
 func (r *welcomeRowRenderer) Destroy() {}
 
-// welcomeChip is a small label on a tinted pill: the Beta mark, a missing folder's "Not found".
+// welcomeChip is a small label on a tinted pill.
 func welcomeChip(text string, role kit.Role) fyne.CanvasObject {
 	label := kit.NewText(text, kit.Label, role)
 	bg := canvas.NewRectangle(color.Transparent)
