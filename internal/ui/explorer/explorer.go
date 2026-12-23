@@ -170,6 +170,12 @@ func (e *Explorer) click(id widget.TreeNodeID, dir bool) {
 		c.Focus(e.tree)
 	}
 	e.selected = id
+	// The keyboard goes on from the row clicked: Fyne moves its own highlight only when a row is
+	// selected, and F2 and Delete act on that highlight.
+	var at string
+	e.peek = &at
+	e.tree.Select(id)
+	e.peek = nil
 	if dir {
 		e.tree.ToggleBranch(id)
 	}

@@ -57,7 +57,16 @@ func (e *Explorer) Watch(dispatch func(func())) error {
 				if !ok {
 					return
 				}
-				if e.OnErr != nil && !errors.Is(err, fsnotify.ErrEventOverflow) {
+				if errors.Is(err, fsnotify.ErrEventOverflow) { // some changes went unreported: any folder may be out of date
+					dispatch(func() {
+						if e.watch == w {
+							for id := range e.children {
+								e.forget(id)
+							}
+							e.tree.Refresh()
+						}
+					})
+				} else if e.OnErr != nil {
 					dispatch(func() { e.OnErr(fmt.Errorf("watching files: %w", err)) })
 				}
 			}
@@ -267,11 +276,31 @@ func (e *Explorer) Rename(path, name string) (string, error) {
 			return "", fmt.Errorf("%s already exists", name)
 		}
 	}
-	if err := os.Rename(path, to); err != nil {
+	if err := e.Relocate(path, func() error { return os.Rename(path, to) }); err != nil {
 		return "", err
 	}
-	e.Reload()
 	return to, nil
+}
+
+// Relocate runs move, which takes path away from where it is, with nothing under path watched:
+// Windows does not move a folder while a folder in it is open, as each watched one is. Then it
+// lists the tree again.
+func (e *Explorer) Relocate(path string, move func() error) error {
+	released := false
+	if e.watch != nil {
+		for _, p := range e.watch.fs.WatchList() {
+			if p == path || workspace.Within(path, p) {
+				released = e.watch.fs.Remove(p) == nil || released
+			}
+		}
+	}
+	err := move()
+	for end := time.Now().Add(time.Second); err != nil && released && errors.Is(err, os.ErrPermission) && time.Now().Before(end); {
+		time.Sleep(20 * time.Millisecond) // the watch is closed on a thread of its own
+		err = move()
+	}
+	e.Reload() // which watches again what it lists
+	return err
 }
 
 // Move puts path (a file or a folder in the workspace) into the folder dir, keeping its name,
@@ -296,10 +325,9 @@ func (e *Explorer) Move(path, dir string) (string, error) {
 	if _, err := os.Lstat(to); err == nil {
 		return "", fmt.Errorf("%s already has a %s", filepath.Base(dir), filepath.Base(path))
 	}
-	if err := os.Rename(path, to); err != nil {
+	if err := e.Relocate(path, func() error { return os.Rename(path, to) }); err != nil {
 		return "", err
 	}
-	e.Reload()
 	return to, nil
 }
 
