@@ -41,6 +41,7 @@ func (s *Shell) onWindowAppearance(f func()) { s.windowHooks = append(s.windowHo
 
 // appearanceChanged runs the hooks after a theme, font or material change.
 func (s *Shell) appearanceChanged() {
+	s.markStale()
 	for _, f := range s.windowHooks {
 		f()
 	}

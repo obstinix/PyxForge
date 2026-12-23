@@ -31,7 +31,7 @@ type gitPanel struct {
 	view    fyne.CanvasObject
 	list    *widget.List
 	rows    []gitRow
-	branch  *widget.Label // upstream and ahead/behind, beside the branch button; cut short first
+	branch  *kit.Note // upstream and ahead/behind, beside the branch button; cut short first
 	message *widget.Entry
 	commit  *kit.Button
 	history *fyne.Container
@@ -72,10 +72,8 @@ func (s *Shell) buildGitPanel() *container.TabItem {
 	g := &gitPanel{s: s}
 	s.gitp = g
 	g.scheduleFetch()
-	g.branch = widget.NewLabel("")
+	g.branch = kit.NewNote("").Small()
 	g.branch.Truncation = fyne.TextTruncateEllipsis
-	g.branch.SizeName = fynetheme.SizeNameCaptionText
-	g.branch.Importance = widget.LowImportance
 	refresh := kit.NewIconButton(icons.Refresh, "Refresh Git status", g.refresh)
 	stageAll := kit.NewIconButton(icons.Plus, "Stage all changes", func() { g.apply("stage", true, nil) })
 	unstageAll := kit.NewIconButton(icons.Minus, "Unstage all", func() { g.apply("unstage", true, nil) })
@@ -124,8 +122,7 @@ func (s *Shell) buildGitPanel() *container.TabItem {
 	right := container.New(layout.NewCustomPaddedLayout(theme.Space2, theme.Space2, theme.Space2, theme.Space2), side)
 
 	g.banner = container.NewVBox()
-	split := container.NewHSplit(container.NewBorder(g.banner, nil, nil, nil, g.list), container.NewVScroll(right))
-	split.Offset = 0.62
+	split := newSashSplit(0.62, container.NewBorder(g.banner, nil, nil, nil, g.list), container.NewVScroll(right))
 	g.view = container.NewBorder(top, nil, nil, nil, split)
 	g.body = container.NewStack(placeholder(icons.GitBranch, "Reading Git status", "The Git tab shows the files this checkout has changed."))
 	g.tab = container.NewTabItem("Git", g.body)
@@ -137,10 +134,8 @@ func (g *gitPanel) createRow() fyne.CanvasObject {
 	letter.TextSize = theme.TextSmall
 	name := kit.NewText("", kit.Body, kit.Primary)
 	// The folder gives way first in a narrow panel: it is cut with an ellipsis.
-	where := widget.NewLabel("")
+	where := kit.NewNote("").Small()
 	where.Truncation = fyne.TextTruncateEllipsis
-	where.SizeName = fynetheme.SizeNameCaptionText
-	where.Importance = widget.LowImportance
 	action := kit.NewIconButton(icons.Plus, "", nil)
 	action.Side = 24
 	row := container.NewBorder(nil, nil, container.NewHBox(letter, name), action, where)
@@ -149,7 +144,7 @@ func (g *gitPanel) createRow() fyne.CanvasObject {
 
 func (g *gitPanel) updateRow(i widget.ListItemID, o fyne.CanvasObject) {
 	row := o.(*fyne.Container).Objects[0].(*fyne.Container)
-	where := row.Objects[0].(*widget.Label)
+	where := row.Objects[0].(*kit.Note)
 	lead := row.Objects[1].(*fyne.Container)
 	letter, name := lead.Objects[0].(*kit.Text), lead.Objects[1].(*kit.Text)
 	action := row.Objects[2].(*kit.IconButton)

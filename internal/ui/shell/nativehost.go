@@ -270,7 +270,11 @@ const noFileOpen = "No file open"
 func (h *nativeHost) syncStatus() {
 	d := h.s.activeDoc()
 	if d == nil {
-		h.s.statusEditor.SetText(noFileOpen)
+		text := noFileOpen
+		if p := h.s.activeFile(); p != "" { // a picture or a binary file, which has no cursor
+			text = filepath.Base(p)
+		}
+		h.s.statusEditor.SetText(text)
 		return
 	}
 	text := d.name()
@@ -293,7 +297,7 @@ func (h *nativeHost) syncStatus() {
 		text += fmt.Sprintf(" · Line cut: %d more characters at its end", n)
 	}
 	switch {
-	case d.client != nil:
+	case d.client != nil && d.client.Name != "": // a server need not say its name
 		text += " · " + d.client.Name
 	case d.untrusted != "":
 		text += " · " + d.untrusted + " (folder not trusted)"

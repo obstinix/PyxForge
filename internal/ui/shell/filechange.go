@@ -2,10 +2,10 @@ package shell
 
 import (
 	"fmt"
+
 	"github.com/obstinix/PyxForge/internal/ui/kit"
 
 	"fyne.io/fyne/v2"
-	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/dialog"
 	"fyne.io/fyne/v2/widget"
 )
@@ -29,9 +29,10 @@ func (s *Shell) askConflict(d *nativeDoc) {
 		"Reload from Disk shows the file as it is now and drops your changes. Overwrite Disk saves your "+
 		"changes over it. Keep Editing leaves both as they are; saving asks again.", name))
 	text.Wrapping = fyne.TextWrapWord
-	content := container.NewVBox(text, container.NewHBox(reload, overwrite, keep))
-	dlg = newPyxDialog(name+" changed on disk", content, s.win)
-	dlg.Resize(fyne.NewSize(520, dlg.MinSize().Height))
+	frame := newPyxDialog(name+" changed on disk", text, s.win)
+	frame.SetButtons([]fyne.CanvasObject{reload, overwrite, keep})
+	frame.Resize(fyne.NewSize(520, 0)) // as tall as the text needs
+	dlg = frame
 	dlg.SetOnClosed(func() { d.asking = false }) // Esc too: the question can come again
 	s.present(dlg, done)                         // Enter: Keep Editing, the safe choice
 	s.lastDialog = dlg

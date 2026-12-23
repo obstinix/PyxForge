@@ -2,13 +2,14 @@ package shell
 
 import (
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/container"
-	"fyne.io/fyne/v2/layout"
 	"github.com/obstinix/PyxForge/internal/ui/icons"
 	"github.com/obstinix/PyxForge/internal/ui/kit"
+	"github.com/obstinix/PyxForge/internal/ui/theme"
 )
 
 // The header row: the menus, then where you are (the workspace and the active
@@ -84,9 +85,56 @@ func (s *Shell) buildHeaderExtras() fyne.CanvasObject {
 	})
 	s.pill.Variant = kit.ButtonGhost
 	s.syncHeader()
-	return container.NewHBox(layout.NewSpacer(), container.NewCenter(s.crumb), layout.NewSpacer(),
-		palette, build, run, s.pill)
+	s.headerRow = container.New(&headerLayout{s: s}, s.crumb, container.NewHBox(palette, build, run, s.pill))
+	return s.headerRow
 }
+
+// headerLayout puts the buttons at the right and the breadcrumb in the middle of what is left
+// of the menus. In a narrow window the breadcrumb gives way: it drops folders from its start
+// and keeps the file's name, and hides when not even that fits.
+type headerLayout struct{ s *Shell }
+
+func (l *headerLayout) Layout(objs []fyne.CanvasObject, size fyne.Size) {
+	crumb, buttons := l.s.crumb, objs[1]
+	bw := buttons.MinSize().Width
+	buttons.Move(fyne.NewPos(size.Width-bw, 0))
+	buttons.Resize(fyne.NewSize(bw, size.Height))
+	room := size.Width - bw - 2*theme.Space3
+	text, fits := l.fit(room)
+	if !fits {
+		crumb.Hide()
+		return
+	}
+	crumb.Show()
+	if crumb.Text != text {
+		crumb.SetText(text)
+	}
+	m := crumb.MinSize()
+	crumb.Move(fyne.NewPos(theme.Space3+(room-m.Width)/2, (size.Height-m.Height)/2))
+	crumb.Resize(m)
+}
+
+// fit is the breadcrumb as it fits in w points.
+func (l *headerLayout) fit(w float32) (string, bool) {
+	parts := l.s.crumbParts
+	for i := range parts {
+		text := strings.Join(parts[i:], crumbSep)
+		if i > 0 {
+			text = "…" + crumbSep + text
+		}
+		if fyne.MeasureText(text, theme.TextBody, fyne.TextStyle{}).Width <= w {
+			return text, true
+		}
+	}
+	return "", false
+}
+
+func (l *headerLayout) MinSize(objs []fyne.CanvasObject) fyne.Size {
+	return fyne.NewSize(objs[1].MinSize().Width, max(objs[0].MinSize().Height, objs[1].MinSize().Height))
+}
+
+// crumbSep stands between the breadcrumb's parts.
+const crumbSep = "  ›  "
 
 // syncHeader shows the active file's place and the machine's state.
 func (s *Shell) syncHeader() {
@@ -102,9 +150,9 @@ func (s *Shell) syncHeader() {
 			parts = append(parts, filepath.Base(p))
 		}
 	}
-	crumb := strings.Join(parts, "  ›  ")
-	if s.crumb.Text != crumb {
-		s.crumb.SetText(crumb)
+	if !slices.Equal(s.crumbParts, parts) {
+		s.crumbParts = parts
+		s.crumb.SetText(strings.Join(parts, crumbSep)) // shortened when it is laid out
 	}
 	st, why := s.machineNow()
 	text, icon := st.pillLook()
@@ -118,5 +166,8 @@ func (s *Shell) syncHeader() {
 		s.pill.Show()
 	} else {
 		s.pill.Hide()
+	}
+	if s.headerRow != nil {
+		s.headerRow.Refresh() // the pill's width or the breadcrumb's changed
 	}
 }

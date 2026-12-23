@@ -126,6 +126,7 @@ func newArea(s *Shell, id areaID) *area {
 			if p := s.panelOf(it); p != nil {
 				a.active = p
 				a.syncTrail()
+				s.freshen()
 				if p.onShow != nil && !s.restoring {
 					p.onShow()
 				}
@@ -276,6 +277,7 @@ func (a *area) show(p *panel) {
 			p.onShow()
 		}
 	}
+	a.s.freshen()
 	a.s.ribbonMark()
 }
 
@@ -323,6 +325,8 @@ func (a *area) sync() {
 		}
 	}
 	a.body.Objects = objs
+	a.s.freshen()
+	settleSections(objs, a.body.Size().Width)
 	a.body.Refresh()
 	a.s.syncDebugBanner()
 	a.s.ribbonMark()
@@ -382,7 +386,22 @@ func (l *stackLayout) heights(objs []fyne.CanvasObject, h float32) ([]float32, f
 	return hs, need
 }
 
+// settleSections gives the open sections the column's width, so wrapped text has its height
+// at that width before the heights are shared out: a section just opened was given the height of
+// its text unwrapped, and the next section's header was drawn over its last line.
+func settleSections(objs []fyne.CanvasObject, w float32) {
+	if w <= 0 {
+		return // not laid out yet
+	}
+	for i := 1; i < len(objs); i += 2 {
+		if body := objs[i]; body.Visible() && body.Size().Width != w {
+			body.Resize(fyne.NewSize(w, body.MinSize().Height))
+		}
+	}
+}
+
 func (l *stackLayout) Layout(objs []fyne.CanvasObject, s fyne.Size) {
+	settleSections(objs, s.Width)
 	hs, _ := l.heights(objs, s.Height)
 	y := float32(0)
 	for i := 0; i+1 < len(objs); i += 2 {

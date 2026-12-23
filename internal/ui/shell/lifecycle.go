@@ -1,13 +1,13 @@
 package shell
 
 import (
-	"github.com/obstinix/PyxForge/internal/ui/kit"
 	"os"
 	"path/filepath"
 	"strings"
 
+	"github.com/obstinix/PyxForge/internal/ui/kit"
+
 	"fyne.io/fyne/v2"
-	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/dialog"
 	"fyne.io/fyne/v2/widget"
 )
@@ -34,9 +34,9 @@ func (s *Shell) confirmUnsaved(question string, save, discard func()) {
 	saveBtn.Variant = kit.ButtonCTA
 	discardBtn := newDialogButton(s, "Don't Save", func() { d.Hide(); discard() })
 	cancelBtn := newDialogButton(s, "Cancel", func() { d.Hide() })
-	content := container.NewVBox(widget.NewLabel("Your changes will be lost if you don't save them."),
-		container.NewHBox(discardBtn, cancelBtn, saveBtn))
-	d = newPyxDialog(question, content, s.win)
+	frame := newPyxDialog(question, widget.NewLabel("Your changes will be lost if you don't save them."), s.win)
+	frame.SetButtons([]fyne.CanvasObject{discardBtn, cancelBtn, saveBtn})
+	d = frame
 	s.present(d, func() { d.Hide(); save() }) // Enter saves, as the highlighted button says
 	s.lastDialog = d
 }

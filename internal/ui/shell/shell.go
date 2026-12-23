@@ -75,7 +75,7 @@ type Shell struct {
 	cmdRuns     map[string]func()
 	menuBar     *fyne.Container // File, Edit, View, Go, Run, Help (menus.go)
 	tips        *kit.Tooltips   // icon buttons' tooltips
-	emptyNote   *widget.Label   // the editor's empty state's note, which wraps
+	emptyNote   *kit.Note       // the editor's empty state's note, which wraps
 	emptyTitle  *kit.Text       // its "No file open"
 	openMenu    *menuPop        // the menu showing, if one is
 	ribbonLast  string          // the panel the ribbon last brought into view
@@ -162,12 +162,15 @@ type Shell struct {
 	ribbonTopBox  *fyne.Container
 	ribbonFootBox *fyne.Container
 	ribbonRun     map[string]ribbonEntry
-	restoring     bool             // a layout is being applied: panels are placed, their onShow not run
-	focusedWindow bool             // the window is in front: the ambience drifts only then
-	backdrop      *backdrop        // the ambience under the glass (backdrop.go)
-	previewFrom   *theme.Selection // the theme chosen before a theme card previewed another (themepicker.go)
+	stale         map[*container.TabItem]bool // out of sight at the last change of appearance (stale.go)
+	restoring     bool                        // a layout is being applied: panels are placed, their onShow not run
+	focusedWindow bool                        // the window is in front: the ambience drifts only then
+	backdrop      *backdrop                   // the ambience under the glass (backdrop.go)
+	previewFrom   *theme.Selection            // the theme chosen before a theme card previewed another (themepicker.go)
 	memoryTab     *container.TabItem
-	crumb         *kit.Text   // the header's breadcrumb (headerrow.go)
+	crumb         *kit.Text // the header's breadcrumb (headerrow.go)
+	crumbParts    []string  // the workspace, the folders and the file it names
+	headerRow     *fyne.Container
 	pill          *kit.Button // the machine's state
 
 	// The panels of workbenchpanels.go.

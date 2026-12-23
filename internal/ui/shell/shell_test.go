@@ -108,6 +108,9 @@ func TestKeyboardPolicy(t *testing.T) {
 	c, _ := s.Commands().Get("go.file")
 	found := false
 	for _, o := range s.emptyKeys.Objects {
+		if box, ok := o.(*fyne.Container); ok { // the keys' column stands clear of the names
+			o = box.Objects[0]
+		}
 		if txt, ok := o.(*kit.Text); ok && txt.Text == c.Keys {
 			found = true
 		}

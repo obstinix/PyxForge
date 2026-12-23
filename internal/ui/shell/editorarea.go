@@ -8,7 +8,6 @@ import (
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/layout"
-	"fyne.io/fyne/v2/widget"
 	"github.com/obstinix/PyxForge/internal/textfile"
 	"github.com/obstinix/PyxForge/internal/ui/icons"
 	"github.com/obstinix/PyxForge/internal/ui/kit"
@@ -36,6 +35,7 @@ func (s *Shell) syncEditor() {
 	s.graphs.syncLocal() // the Local Graph follows the active file
 	s.syncOutline()      // and so does the Outline
 	s.syncHeader()       // and the breadcrumb
+	s.freshen()
 	if len(s.allTabs()) == 0 {
 		s.editorPane.Hide()
 		s.editorEmpty.Show()
@@ -52,9 +52,8 @@ func (s *Shell) emptyState() fyne.CanvasObject {
 	title.TextSize = theme.TextHeading
 	s.emptyKeys = container.New(layout.NewFormLayout())
 	// The note wraps in a column, so the block fits the editor at its narrowest.
-	note := widget.NewLabel("Files open in PyxForge's editor. Language servers installed on this computer add completion, diagnostics and go to definition.")
+	note := kit.NewNote("Files open in PyxForge's editor. Language servers installed on this computer add completion, diagnostics and go to definition.")
 	note.Wrapping = fyne.TextWrapWord
-	note.Importance = widget.LowImportance
 	s.emptyNote = note
 	// A label draws its text inside the theme's inner padding (Space2); the title and keys are
 	// set in by as much so all three share a left edge (#51).
@@ -80,7 +79,8 @@ func (s *Shell) fillEmptyKeys() {
 		keys := kit.NewText(c.Keys, kit.Mono, kit.Tertiary)
 		keys.TextSize = theme.TextSmall
 		s.emptyKeys.Add(kit.NewText(c.Title, kit.Body, kit.Secondary))
-		s.emptyKeys.Add(keys)
+		// Clear of the longest command, so the two columns read as columns.
+		s.emptyKeys.Add(container.New(layout.NewCustomPaddedLayout(0, 0, theme.Space4, 0), keys))
 	}
 }
 

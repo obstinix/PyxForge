@@ -131,9 +131,8 @@ func historyRow(e notifications.Entry) fyne.CanvasObject {
 	when.TextSize = theme.TextSmall
 	text := container.NewVBox(container.NewBorder(nil, nil, nil, when, kit.NewText(title, kit.Strong, kit.Primary)))
 	if e.Body != "" {
-		b := widget.NewLabel(e.Body)
+		b := kit.NewNote(e.Body)
 		b.Wrapping = fyne.TextWrapWord
-		b.Importance = widget.LowImportance
 		text.Add(b)
 	}
 	return container.NewBorder(nil, nil, container.NewVBox(kit.NewIcon(name, role)), nil, text)

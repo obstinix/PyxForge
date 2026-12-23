@@ -69,7 +69,7 @@ type setupWizard struct {
 	d       dialog.Dialog
 	step    int
 	title   *kit.Text
-	count   *widget.Label
+	count   *kit.Note
 	body    *fyne.Container
 	back    *kit.Button
 	next    *kit.Button
@@ -93,9 +93,7 @@ func (s *Shell) openSetupWizard() {
 		profile: profileByID(s.app.Preferences().StringWithFallback(prefSetupProfile, "systems"))}
 	s.setup = w
 	w.title = kit.NewText("", kit.Heading, kit.Primary)
-	w.count = widget.NewLabel("")
-	w.count.Alignment = fyne.TextAlignTrailing
-	w.count.Importance = widget.LowImportance
+	w.count = kit.NewNote("").Align(fyne.TextAlignTrailing)
 	w.body = container.NewStack()
 	w.back = kit.NewButton("Back", func() { w.go_(w.step - 1) })
 	w.next = kit.NewButton("Next", func() { w.go_(w.step + 1) })
@@ -106,7 +104,8 @@ func (s *Shell) openSetupWizard() {
 	scroll := container.NewVScroll(container.New(&wizardWidth{w: wizardBodyWidth}, w.body))
 	scroll.SetMinSize(fyne.NewSize(wizardBodyWidth, 400))
 	w.scroll = scroll
-	head := container.NewVBox(container.NewBorder(nil, nil, w.title, nil, w.count), kit.NewRule(false))
+	head := container.NewVBox(container.NewBorder(nil, nil,
+		container.New(layout.NewCustomPaddedLayout(0, 0, theme.Space2, 0), container.NewCenter(w.title)), nil, w.count), kit.NewRule(false))
 	foot := container.NewVBox(kit.NewRule(false), container.NewHBox(skip, layout.NewSpacer(), w.back, w.next))
 	content := container.NewBorder(head, foot, nil, nil, scroll)
 	w.d = newPyxDialog("Set Up PyxForge", content, s.win)
@@ -202,13 +201,30 @@ func (w *setupWizard) render() {
 	w.body.Refresh()
 }
 
-// wizardPath is a folder in the welcome step, shortened with an ellipsis when it is long.
-func wizardPath(p string) fyne.CanvasObject {
+// wizardFact is a value in the welcome step, shortened with an ellipsis when it is long.
+func wizardFact(p string) fyne.CanvasObject {
 	l := widget.NewLabel(p)
 	l.TextStyle = fyne.TextStyle{Monospace: true}
 	l.Truncation = fyne.TextTruncateEllipsis
 	return l
 }
+
+// wizardChecking is a step that waits for the tool check: what it is doing, over a thin bar.
+func wizardChecking() fyne.CanvasObject {
+	return container.NewVBox(para("Checking which tools are on this computer…", kit.Secondary),
+		container.New(layout.NewCustomPaddedLayout(0, 0, theme.Space2, theme.Space2),
+			container.New(thinBar{}, widget.NewProgressBarInfinite())))
+}
+
+// thinBar draws a progress bar 4 points tall; Fyne's is as tall as a button.
+type thinBar struct{}
+
+func (thinBar) Layout(objs []fyne.CanvasObject, s fyne.Size) {
+	objs[0].Move(fyne.NewPos(0, 0))
+	objs[0].Resize(s)
+}
+
+func (thinBar) MinSize([]fyne.CanvasObject) fyne.Size { return fyne.NewSize(0, theme.Space1) }
 
 func para(text string, role kit.Role) fyne.CanvasObject {
 	return kit.NewParagraph(text, role)
@@ -221,10 +237,10 @@ func (w *setupWizard) welcome() fyne.CanvasObject {
 		toolsDir = m.Root
 	}
 	facts := container.New(layout.NewFormLayout(),
-		kit.NewText("PyxForge", kit.Label, kit.Tertiary), kit.NewText(buildinfo.Version, kit.Mono, kit.Secondary),
-		kit.NewText("System", kit.Label, kit.Tertiary), kit.NewText(runtime.GOOS+" "+runtime.GOARCH, kit.Mono, kit.Secondary),
-		kit.NewText("Settings", kit.Label, kit.Tertiary), wizardPath(filepath.Join(settings, "PyxForge")),
-		kit.NewText("Toolchains", kit.Label, kit.Tertiary), wizardPath(toolsDir),
+		kit.NewNote("PyxForge"), wizardFact(buildinfo.Version),
+		kit.NewNote("System"), wizardFact(runtime.GOOS+" "+runtime.GOARCH),
+		kit.NewNote("Settings"), wizardFact(filepath.Join(settings, "PyxForge")),
+		kit.NewNote("Toolchains"), wizardFact(toolsDir),
 	)
 	return container.NewVBox(
 		para("PyxForge edits, builds, runs and debugs your code in one window. Its editor and terminal need nothing else; compilers, debuggers, QEMU and language servers each add a feature when they are installed.", kit.Primary),
@@ -272,7 +288,7 @@ func (w *setupWizard) wanted() []toolchain.Status {
 
 func (w *setupWizard) tools() fyne.CanvasObject {
 	if len(w.s.tools) == 0 {
-		return container.NewVBox(para("Checking which tools are on this computer…", kit.Secondary), widget.NewProgressBarInfinite())
+		return wizardChecking()
 	}
 	box := container.NewVBox(para("What "+w.profile.name+" uses, as PyxForge finds it now. A missing tool can be installed from here; Tools: Doctor… shows every tool and lets you point at one by hand.", kit.Secondary))
 	offered := map[string]bool{} // toolchains whose Install is already on the page
@@ -308,7 +324,7 @@ func (w *setupWizard) candidates() []managed.Package {
 func (w *setupWizard) install() fyne.CanvasObject {
 	s := w.s
 	if len(s.tools) == 0 {
-		return container.NewVBox(para("Checking which tools are on this computer…", kit.Secondary), widget.NewProgressBarInfinite())
+		return wizardChecking()
 	}
 	box := container.NewVBox()
 	offered := map[string]bool{} // toolchains whose Install is already on the page
