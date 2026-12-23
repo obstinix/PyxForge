@@ -72,6 +72,9 @@ func PrepareOverlay(ctx context.Context, image, dir string) (overlay, made strin
 	want := overlayInfo{Image: abs, SHA256: sum}
 	made = "a new snapshot overlay"
 	if _, err := os.Stat(overlay); err == nil {
+		if openElsewhere(overlay) {
+			return "", "", errors.New("the snapshot overlay is in use by another QEMU")
+		}
 		damage, inUse, err := checkOverlay(ctx, img, overlay)
 		if err != nil { // not known to be damaged, so its states are kept
 			return "", "", fmt.Errorf("check the snapshot overlay: %w", err)
@@ -118,7 +121,7 @@ func PrepareOverlay(ctx context.Context, image, dir string) (overlay, made strin
 
 // checkOverlay runs qemu-img check and returns what is wrong, or "" for a usable overlay.
 // Leaked clusters (exit status 3) only waste space and are not damage. inUse reports that a
-// running QEMU holds the overlay's lock (Linux; Windows has no such locks). err says that the
+// running QEMU holds the overlay's lock (Linux; for Windows see openElsewhere). err says that the
 // check itself did not run to its end.
 func checkOverlay(ctx context.Context, img, overlay string) (damage string, inUse bool, err error) {
 	cmd := exec.CommandContext(ctx, img, "check", "-q", "-f", "qcow2", overlay)
