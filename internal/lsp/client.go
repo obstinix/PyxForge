@@ -303,13 +303,6 @@ func (c *Client) unqueue(id int) bool {
 	return true
 }
 
-// queued is how many messages wait to be written.
-func (c *Client) queued() int {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	return len(c.out)
-}
-
 // send writes queued messages, in order, until the client closes.
 func (c *Client) send() {
 	for {

@@ -128,13 +128,6 @@ func NewButtonWithIcon(text string, icon icons.Name, tapped func()) *Button {
 	return b
 }
 
-// NewCTA returns the primary-action button.
-func NewCTA(text string, tapped func()) *Button {
-	b := NewButton(text, tapped)
-	b.Variant = ButtonCTA
-	return b
-}
-
 // SetText changes the label.
 func (b *Button) SetText(s string) { b.Text = s; b.Refresh() }
 

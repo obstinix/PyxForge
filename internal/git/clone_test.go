@@ -23,7 +23,7 @@ func TestCloneLocalRepository(t *testing.T) {
 	}
 	dest := filepath.Join(t.TempDir(), "cloned repo")
 	var progress []string
-	cloned, err := CloneWithProgress(ctx, r.Root, dest, func(line string) { progress = append(progress, line) })
+	cloned, err := Clone(ctx, r.Root, dest, func(line string) { progress = append(progress, line) })
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -33,12 +33,12 @@ func TestCloneLocalRepository(t *testing.T) {
 	if b, err := os.ReadFile(filepath.Join(cloned.Root, "hello.txt")); err != nil || strings.ReplaceAll(string(b), "\r\n", "\n") != "hello\n" {
 		t.Fatalf("clone content: %q %v", b, err)
 	}
-	if _, err := Clone(ctx, r.Root, dest); err == nil {
+	if _, err := Clone(ctx, r.Root, dest, nil); err == nil {
 		t.Fatal("clone accepted existing destination")
 	}
 	for _, remote := range []string{"", "--upload-pack=bad", "ext::bad"} {
 		dest := filepath.Join(t.TempDir(), "repo")
-		if _, err := Clone(ctx, remote, dest); err == nil {
+		if _, err := Clone(ctx, remote, dest, nil); err == nil {
 			t.Errorf("accepted %q", remote)
 		}
 		if _, err := os.Lstat(dest); !os.IsNotExist(err) {
@@ -48,7 +48,7 @@ func TestCloneLocalRepository(t *testing.T) {
 	cancelled, cancel := context.WithCancel(ctx)
 	cancel()
 	partial := filepath.Join(t.TempDir(), "repo")
-	if _, err := Clone(cancelled, r.Root, partial); err == nil {
+	if _, err := Clone(cancelled, r.Root, partial, nil); err == nil {
 		t.Fatal("cancelled clone succeeded")
 	}
 	if _, err := os.Lstat(partial); !os.IsNotExist(err) {
