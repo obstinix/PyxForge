@@ -115,15 +115,14 @@ func (v *View) SetSize(n int64) {
 		return
 	}
 	v.size = n
-	v.pg.size = n
-	v.pg.forget()
+	v.pg.forget(n)
 	v.cursor, v.anchor = min(v.cursor, max(n-1, 0)), min(v.anchor, max(n-1, 0))
 	v.Refresh()
 }
 
 // Reload drops the pages read, so the next draw reads the source again.
 func (v *View) Reload() {
-	v.pg.forget()
+	v.pg.forget(v.size)
 	v.Refresh()
 }
 
@@ -531,7 +530,7 @@ func (r *renderer) Refresh() {
 			k, h, ch := classOf(c), fmt.Sprintf("%02x", c), byte('.')
 			switch {
 			case !ok:
-				k, h, ch = pending, "··", ' '
+				k, h, ch = pending, "..", ' '
 			case err != nil:
 				k, h, ch = failed, "??", ' '
 			case k == plain:

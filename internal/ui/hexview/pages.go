@@ -27,10 +27,11 @@ type page struct {
 // use from several goroutines; loaded is called (from a worker) when a page arrives.
 type pages struct {
 	src    io.ReaderAt
-	size   int64
 	loaded func()
 
 	mu      sync.Mutex
+	size    int64
+	gen     int // counts forgets: a read begun before one is dropped
 	byAt    map[int64]*page
 	lru     *list.List // front: most recently used
 	pending map[int64]bool
@@ -70,17 +71,18 @@ func (p *pages) request(start int64) {
 		return
 	}
 	p.pending[start] = true
+	gen, n := p.gen, min(int64(PageSize), p.size-start)
 	crash.Go("Reading bytes", func() {
-		n := int64(PageSize)
-		if start+n > p.size {
-			n = p.size - start
-		}
 		buf := make([]byte, n)
 		k, err := p.src.ReadAt(buf, start)
 		if err == io.EOF && int64(k) == n {
 			err = nil
 		}
 		p.mu.Lock()
+		if gen != p.gen {
+			p.mu.Unlock()
+			return
+		}
 		delete(p.pending, start)
 		pg := &page{at: start, data: buf[:k], err: err}
 		if k > 0 {
@@ -100,20 +102,26 @@ func (p *pages) request(start int64) {
 	})
 }
 
-// forget drops every page, for a source whose bytes changed (a machine that ran on).
-func (p *pages) forget() {
+// forget drops every page, those still being read too, for a source of size bytes that changed
+// (a machine that ran on).
+func (p *pages) forget(size int64) {
 	p.mu.Lock()
-	p.byAt, p.lru = map[int64]*page{}, list.New()
+	p.size = size
+	p.gen++
+	p.byAt, p.lru, p.pending = map[int64]*page{}, list.New(), map[int64]bool{}
 	p.mu.Unlock()
 }
 
 // read copies up to len(b) bytes at off from the source directly, for search and the
 // interpret strip on a worker.
 func (p *pages) read(b []byte, off int64) (int, error) {
-	if off >= p.size {
+	p.mu.Lock()
+	size := p.size
+	p.mu.Unlock()
+	if off >= size {
 		return 0, io.EOF
 	}
-	if rest := p.size - off; int64(len(b)) > rest {
+	if rest := size - off; int64(len(b)) > rest {
 		b = b[:rest]
 	}
 	n, err := p.src.ReadAt(b, off)
