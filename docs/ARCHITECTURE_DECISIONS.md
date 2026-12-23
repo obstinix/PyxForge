@@ -324,7 +324,12 @@ short entry naming what replaced it; its full text is in the repository's git hi
   profiles in `pyxforge.toml`. Clusters are label propagation in a fixed shuffled order (a
   sweep in index order let one label flood a component). Measured on Windows 11: a layout tick
   at 2,000 nodes and 6,000 links takes 1.2 ms; this repository's graph (about 630 files) builds
-  in 70 ms. Groups are numbered by size, so the largest take the scheme's first colours.
+  in 70 ms. Groups are numbered by size, so the largest take the scheme's first colours; a folder
+  that holds most of the project is split into its own folders, or one colour would cover the graph.
+- **Drawing.** The layout has a goroutine to itself and publishes copies of the positions: the
+  window never waits for a step. A frame is drawn on several cores into an `*image.RGBA`, the one
+  kind of picture Fyne hands to the graphics driver without converting it on the UI thread
+  (`BenchmarkUIThreadFrame`: 20.5 ms a frame at 2560×1440 before, 0.06 ms after).
 - **Trade-offs.** Import parsing is static and best effort (macros, build-generated includes and
   dynamic imports are missed); the graph says what it could not resolve rather than guess.
 - **Revisit when** projects of more than about 20,000 files need the graph.

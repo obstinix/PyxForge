@@ -109,7 +109,8 @@ Previous Change, Next Change, Refresh and Open File.
 In the editor, F9 sets or clears a breakpoint on the cursor's line, and so does a click in the
 gutter (the sign and line-number columns) on that line.
 
-In the explorer, Enter opens the highlighted file and Space previews it; F2 renames it and
+In the explorer, a click shows a file in a tab that the next file clicked takes over (its name is in
+italics); a double click, or editing the file, keeps the tab. Enter opens the highlighted file and Space previews it; F2 renames it and
 Delete moves it to the Recycle Bin (the Trash on Linux) after asking. With no highlighted row,
 F2 and Delete act on the active file. Right-click a row for the same actions and New File, New
 Folder, Copy Path, Copy Relative Path and Reveal in the file manager.
@@ -150,8 +151,8 @@ Open Graph View and Show Local Graph are in the palette, and the ribbon's Graph 
 Graph. With keyboard focus on the graph, the arrows pan, + and - zoom, 0 fits the graph to the
 view, Tab and Shift+Tab go through the nodes in PageRank order (the most linked first), Enter
 opens the node's file and Esc lets go of the node. With the mouse, the wheel zooms around the
-pointer, a drag on the background pans, a drag on a node moves and pins it, a double click
-unpins it, a click opens the file and Ctrl+click opens it in another editor group. The controls
+pointer, a drag on the background pans, a drag on a node moves and pins it, a double click on a
+pinned node lets it go, a click opens the file and Ctrl+click opens it in another editor group. The controls
 panel's switches, lists and sliders are kit controls: Tab reaches each.
 
 ## Forge Notes (D25)

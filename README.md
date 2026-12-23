@@ -142,7 +142,7 @@ and configuration. PyxForge puts the whole loop in one window, around one small 
 
 | The Welcome page | The terminal: command blocks, QEMU's serial port, the session rail |
 |---|---|
-| ![The Welcome page: the PyxForge mark with a Beta label, six actions as cards, next steps and recent projects](assets/screenshots/welcome.png) | ![The terminal with command blocks showing exit status and duration, QEMU's serial output and the session rail](assets/screenshots/terminal.png) |
+| ![The Welcome page: the PyxForge mark with a Beta label, what to start with and its keys, and recent projects](assets/screenshots/welcome.png) | ![The terminal with command blocks showing exit status and duration, QEMU's serial output and the session rail](assets/screenshots/terminal.png) |
 | **The project graph, with symbols** | **Settings › Machine** |
 | ![The project graph of PyxForge's own repository with symbol nodes](assets/screenshots/graph.png) | ![Settings, Machine: this project's machine, and QEMU's accelerator and window for every project](assets/screenshots/settings-machine.png) |
 
