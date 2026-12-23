@@ -14,6 +14,7 @@ import (
 	"image/color"
 	"image/png"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -21,6 +22,7 @@ import (
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/test"
+	"github.com/obstinix/PyxForge/examples"
 	"github.com/obstinix/PyxForge/internal/ui/graphview"
 	"github.com/obstinix/PyxForge/internal/ui/kit"
 	"github.com/obstinix/PyxForge/internal/ui/notifications"
@@ -205,8 +207,7 @@ func main() {
 			func(s *shell.Shell, root string) {
 				s.Commands().Run("inspector.map")
 			}},
-		// The side-by-side diff of boot.asm in a repository where it has changed (pass -root
-		// such a repository).
+		// The side-by-side diff of boot.asm in a repository where it has changed (gitDemo).
 		scenario{"git-diff-smoked-kraft-crimson-1440", sel(sk, theme.Crimson), wide,
 			func(s *shell.Shell, root string) {
 				s.OpenFile(filepath.Join(root, "boot.asm"))
@@ -235,6 +236,12 @@ func main() {
 				waitIdle(s)
 			}},
 	)
+
+	repo := gitDemo()
+	defer os.RemoveAll(filepath.Dir(repo))
+	for _, name := range []string{"git-diff-smoked-kraft-crimson-1440", "git-diff-ink-paper-amber-1440"} {
+		scenarioRoots[name] = repo
+	}
 
 	// A C program paused under GDB inside a function, a structure open in Variables. It is
 	// written to a folder of its own, and needs gcc and gdb.
@@ -628,6 +635,37 @@ func main() {
 	}
 }
 
+// gitDemo is a repository with the example's boot sector, changed since it was committed.
+func gitDemo() string {
+	tmp, err := os.MkdirTemp("", "pyxforge-snapshot-git-")
+	if err != nil {
+		fail(err)
+	}
+	dir := filepath.Join(tmp, "boot-sector")
+	file := filepath.Join(dir, "boot.asm")
+	src, err := examples.BootSector.ReadFile("boot-sector/boot.asm")
+	if err != nil {
+		fail(err)
+	}
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		fail(err)
+	}
+	if err := os.WriteFile(file, src, 0o644); err != nil {
+		fail(err)
+	}
+	for _, args := range [][]string{{"init", "-q"}, {"add", "boot.asm"},
+		{"-c", "user.name=PyxForge", "-c", "user.email=demo@localhost", "commit", "-q", "--allow-empty", "-m", "Boot sector"}} {
+		if out, err := exec.Command("git", append([]string{"-C", dir}, args...)...).CombinedOutput(); err != nil {
+			fail(fmt.Errorf("git %s: %v: %s", args[0], err, out))
+		}
+	}
+	changed := strings.Replace(string(src), "    mov ds, ax\n", "    mov ds, ax\n    mov fs, ax\n    mov gs, ax\n", 1)
+	if err := os.WriteFile(file, []byte(changed), 0o644); err != nil {
+		fail(err)
+	}
+	return dir
+}
+
 // debugDemo is a folder with a C program to debug.
 func debugDemo() string {
 	dir := filepath.Join(os.TempDir(), "pyxforge-snapshot-debug", "shapes")
@@ -695,6 +733,7 @@ func render(path, root string, sc scenario) error {
 	}
 	shell.WallpaperPath = func() string { return "" } // never this machine's own picture
 	a := test.NewApp()
+	a.Preferences().SetBool(shell.PrefReduceMotion, true) // surfaces open at once: a render shows them at rest
 	defer a.Quit()
 	// No toolchain probe, so renders stay deterministic. Background work (a build, QEMU, GDB)
 	// posts UI updates to uiQueue, which waitIdle drains on this goroutine: Fyne's test driver
