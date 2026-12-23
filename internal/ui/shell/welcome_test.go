@@ -10,6 +10,7 @@ import (
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/container"
+	"fyne.io/fyne/v2/storage"
 	"fyne.io/fyne/v2/test"
 	"fyne.io/fyne/v2/widget"
 	"github.com/obstinix/PyxForge/internal/config"
@@ -369,5 +370,27 @@ func TestNewProjectTemplates(t *testing.T) {
 	}
 	if c, err := config.Load(root); err != nil || c.Project.Name != "my os" || c.Qemu == nil {
 		t.Errorf("pyxforge.toml: %+v, %v", c, err)
+	}
+}
+
+// TestDialogsGoWithTheirWorkspace: a folder dropped on the window while a dialog is open opens
+// that folder and takes the dialog away. It stayed over the new workspace, acting on the old one
+// and keeping it in memory.
+func TestDialogsGoWithTheirWorkspace(t *testing.T) {
+	s, root, q := newNativeShell(t, nil)
+	next := t.TempDir()
+	s.OpenSettings()
+	s.openSetupWizard()
+	s.ShowCommands()
+	if n := len(s.win.Canvas().Overlays().List()); n < 2 {
+		t.Fatalf("%d dialogs are open", n)
+	}
+	s.dropped(fyne.Position{}, []fyne.URI{storage.NewFileURI(next)})
+	q.pumpUntil(t, "the dropped folder to open", func() bool {
+		c := s.group.currentShell()
+		return c != nil && c != s && c.root != root
+	})
+	if n := len(s.win.Canvas().Overlays().List()); n != 0 {
+		t.Errorf("%d of the old workspace's dialogs lie over the new one", n)
 	}
 }
