@@ -60,7 +60,8 @@ func newRepo(t *testing.T) *Repo {
 		{"config", "user.name", "PyxForge Test"},
 		{"config", "user.email", "test@example.invalid"},
 		{"config", "commit.gpgsign", "false"},
-		{"config", "core.autocrlf", "false"}, // byte-exact checkouts whatever the global config
+		{"config", "core.autocrlf", "false"},    // byte-exact checkouts whatever the global config
+		{"config", "maintenance.auto", "false"}, // it outlives a commit and keeps .git\objects from being deleted
 		{"symbolic-ref", "HEAD", "refs/heads/main"},
 	} {
 		if out, err := exec.Command("git", append([]string{"-C", dir}, args...)...).CombinedOutput(); err != nil {

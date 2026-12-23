@@ -221,7 +221,7 @@ func TestCommitAsksToTrustTheRepositoryHooks(t *testing.T) {
 	g.doCommit()
 	q.pumpUntil(t, "the trust question again", func() bool { return s.trustPrompt != nil })
 	s.trustPrompt.trust.OnTapped()
-	q.pumpWithin(t, "the commit", gitWait, func() bool { return commits() == 1 && !g.running })
+	q.pumpWithin(t, "the commit", gitWait, func() bool { return commits() == 1 && g.message.Text == "" && !g.running })
 	if _, err := os.Stat(filepath.Join(root, "hook-ran")); err != nil {
 		t.Error("the trusted repository's hook did not run")
 	}

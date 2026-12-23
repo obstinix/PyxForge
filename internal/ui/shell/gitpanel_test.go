@@ -22,7 +22,8 @@ func gitInit(t *testing.T, root string) {
 	}
 	for _, args := range [][]string{{"init", "--quiet"}, {"config", "user.name", "PyxForge Test"},
 		{"config", "user.email", "test@example.invalid"}, {"config", "commit.gpgsign", "false"}, {"config", "core.autocrlf", "false"},
-		{"symbolic-ref", "HEAD", "refs/heads/main"}} {
+		// A commit starts housekeeping that outlives it and keeps .git\objects from being deleted.
+		{"config", "maintenance.auto", "false"}, {"symbolic-ref", "HEAD", "refs/heads/main"}} {
 		if out, err := exec.Command("git", append([]string{"-C", root}, args...)...).CombinedOutput(); err != nil {
 			t.Fatalf("git %v: %v\n%s", args, err, out)
 		}
