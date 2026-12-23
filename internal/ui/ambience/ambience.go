@@ -96,6 +96,9 @@ func grey(g int) color.NRGBA { return color.NRGBA{R: uint8(g), G: uint8(g), B: u
 
 // greyLevel is the grey of c's luminance.
 func greyLevel(c color.NRGBA) int {
+	if c.R == c.G && c.G == c.B {
+		return int(c.R)
+	}
 	l := theme.Luminance(c)
 	return min(sort.Search(256, func(i int) bool { return theme.Luminance(grey(i)) >= l }), 255)
 }
@@ -285,37 +288,48 @@ func Blur(img *image.NRGBA, radius int) {
 	}
 }
 
+// inverse is n's reciprocal in 32-bit fixed point, rounded up: sum*inverse(n)>>32 is sum/n exactly
+// for a sum of n bytes, n being far below 65,536, and costs a fraction of a division.
+func inverse(n int) int { return (1<<32)/n + 1 }
+
+// boxH is a running mean of 2r+1 pixels along each row, the edges repeated; boxV down each column.
 func boxH(src, dst []uint8, w, h, stride, r int) {
-	n := 2*r + 1
+	inv := inverse(2*r + 1)
 	for y := 0; y < h; y++ {
-		row := y * stride
-		for ch := 0; ch < 4; ch++ {
-			at := func(x int) int { return int(src[row+min(max(x, 0), w-1)*4+ch]) }
-			sum := 0
-			for x := -r; x <= r; x++ {
-				sum += at(x)
-			}
-			for x := 0; x < w; x++ {
-				dst[row+x*4+ch] = uint8(sum / n)
-				sum += at(x+r+1) - at(x-r)
-			}
+		in, out := src[y*stride:y*stride+w*4], dst[y*stride:y*stride+w*4]
+		var s0, s1, s2, s3 int
+		for x := -r; x <= r; x++ {
+			p := in[min(max(x, 0), w-1)*4:]
+			s0, s1, s2, s3 = s0+int(p[0]), s1+int(p[1]), s2+int(p[2]), s3+int(p[3])
+		}
+		for x := 0; x < w; x++ {
+			q := out[x*4 : x*4+4 : x*4+4]
+			q[0], q[1], q[2], q[3] = uint8(s0*inv>>32), uint8(s1*inv>>32), uint8(s2*inv>>32), uint8(s3*inv>>32)
+			a, b := min(x+r+1, w-1)*4, max(x-r, 0)*4
+			add, sub := in[a:a+4:a+4], in[b:b+4:b+4]
+			s0 += int(add[0]) - int(sub[0])
+			s1 += int(add[1]) - int(sub[1])
+			s2 += int(add[2]) - int(sub[2])
+			s3 += int(add[3]) - int(sub[3])
 		}
 	}
 }
 
+// boxV goes row by row with a sum for each column, so memory is read in order.
 func boxV(src, dst []uint8, w, h, stride, r int) {
-	n := 2*r + 1
-	for x := 0; x < w; x++ {
-		for ch := 0; ch < 4; ch++ {
-			at := func(y int) int { return int(src[min(max(y, 0), h-1)*stride+x*4+ch]) }
-			sum := 0
-			for y := -r; y <= r; y++ {
-				sum += at(y)
-			}
-			for y := 0; y < h; y++ {
-				dst[y*stride+x*4+ch] = uint8(sum / n)
-				sum += at(y+r+1) - at(y-r)
-			}
+	inv := inverse(2*r + 1)
+	row := func(b []uint8, y int) []uint8 { return b[min(max(y, 0), h-1)*stride:][:w*4] }
+	sums := make([]int, w*4)
+	for y := -r; y <= r; y++ {
+		for i, v := range row(src, y) {
+			sums[i] += int(v)
+		}
+	}
+	for y := 0; y < h; y++ {
+		out, add, sub := row(dst, y), row(src, y+r+1), row(src, y-r)
+		for i := range sums {
+			out[i] = uint8(sums[i] * inv >> 32)
+			sums[i] += int(add[i]) - int(sub[i])
 		}
 	}
 }

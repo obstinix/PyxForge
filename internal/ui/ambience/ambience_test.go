@@ -101,3 +101,46 @@ func TestBackdropsAreNeutral(t *testing.T) {
 		}
 	}
 }
+
+// TestBlurIsAMean: each pass is the mean of the 2r+1 pixels around, the edges repeated, on every
+// channel, in pictures narrower than the radius too.
+func TestBlurIsAMean(t *testing.T) {
+	for _, size := range [][3]int{{37, 23, 4}, {5, 40, 9}, {1, 1, 3}, {40, 3, 8}} {
+		w, h, r := size[0], size[1], size[2]
+		stride := w*4 + 8 // a picture may be part of a larger one
+		src := make([]uint8, stride*h)
+		for i := range src {
+			src[i] = uint8(i * 7919 >> 3)
+		}
+		mean := func(x, y, dx, dy, ch int) uint8 {
+			sum := 0
+			for k := -r; k <= r; k++ {
+				sum += int(src[min(max(y+k*dy, 0), h-1)*stride+min(max(x+k*dx, 0), w-1)*4+ch])
+			}
+			return uint8(sum / (2*r + 1))
+		}
+		across, down := make([]uint8, len(src)), make([]uint8, len(src))
+		boxH(src, across, w, h, stride, r)
+		boxV(src, down, w, h, stride, r)
+		for y := range h {
+			for x := range w {
+				for ch := range 4 {
+					i := y*stride + x*4 + ch
+					if a, d := mean(x, y, 1, 0, ch), mean(x, y, 0, 1, ch); across[i] != a || down[i] != d {
+						t.Fatalf("%v at %d,%d channel %d: %d and %d, want %d and %d", size, x, y, ch, across[i], down[i], a, d)
+					}
+				}
+			}
+		}
+	}
+}
+
+func TestInverseDividesExactly(t *testing.T) {
+	for n := 1; n <= 801; n += 2 {
+		for sum := 0; sum <= 255*n; sum++ {
+			if got := sum * inverse(n) >> 32; got != sum/n {
+				t.Fatalf("%d/%d = %d", sum, n, got)
+			}
+		}
+	}
+}
