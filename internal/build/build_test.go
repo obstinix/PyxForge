@@ -217,6 +217,29 @@ env = { PYX_HELPER = "1" }
 	}
 }
 
+// TestToolLeavesAProcessBehind: a tool that starts a server and ends (cl's mspdbsrv, Gradle's
+// daemon) ends the step, though the server still holds the output open.
+func TestToolLeavesAProcessBehind(t *testing.T) {
+	c, root := project(t, `
+[profiles.server]
+tool = TOOL
+args = ["spawn:6", "print:built"]
+env = { PYX_HELPER = "1" }
+`)
+	started := time.Now()
+	res, err := Run(context.Background(), c, nil, Options{Root: root})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if st := res.Steps[0]; !st.OK() || strings.TrimSpace(st.Output) != "built" {
+		t.Errorf("step %+v", st)
+	}
+	if d := time.Since(started); d > 5*time.Second {
+		t.Errorf("the build waited %v for a process its tool left behind", d)
+	}
+	time.Sleep(time.Until(started.Add(7 * time.Second))) // it runs in the folder about to be removed
+}
+
 func TestCancelBeforeTheToolStarts(t *testing.T) {
 	c, root := project(t, `
 [profiles.a]

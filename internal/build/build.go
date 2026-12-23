@@ -234,7 +234,7 @@ func runStep(ctx context.Context, name string, p *config.Profile, o Options) Ste
 				}
 			}
 			if err != nil {
-				if !errors.Is(err, io.EOF) {
+				if !errors.Is(err, io.EOF) && !errors.Is(err, os.ErrClosed) { // closed below
 					all.WriteString(err.Error())
 				}
 				return
