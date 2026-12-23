@@ -575,3 +575,38 @@ func TestBreakpointInAnELFKernel(t *testing.T) {
 	q.pumpUntil(t, "the breakpoint deleted", func() bool { return len(m.bpNums) == 0 })
 	m.halt()
 }
+
+// TestOutputTextAndLines: text that ends within a line shows at once and is continued by what
+// follows, in the list and in the Terminal's session alike.
+func TestOutputTextAndLines(t *testing.T) {
+	s, _ := newTestShell(t)
+	o := newOutputView(s, 100)
+	var term strings.Builder
+	o.tee = func(lines ...string) { term.WriteString(strings.Join(lines, "\n") + "\n") }
+	o.teeText = func(text string) { term.WriteString(text) }
+	step := func(want ...string) {
+		t.Helper()
+		o.Flush()
+		if !slices.Equal(o.Lines(), want) {
+			t.Errorf("lines %q, want %q", o.Lines(), want)
+		}
+	}
+	o.AddText("boot\r\nlogin: ")
+	step("boot", "login: ")
+	o.AddText("ro")
+	o.AddText("ot\n")
+	step("boot", "login: root")
+	o.AddText("# ")
+	o.AddNow("==> The machine was reset")
+	step("boot", "login: root", "# ", "==> The machine was reset")
+	o.AddText("again")
+	step("boot", "login: root", "# ", "==> The machine was reset", "again")
+	if want := "boot\r\nlogin: root\n# \n==> The machine was reset\nagain"; term.String() != want {
+		t.Errorf("the session got %q, want %q", term.String(), want)
+	}
+	term.Reset()
+	o.retell()
+	if want := "boot\nlogin: root\n# \n==> The machine was reset\nagain"; term.String() != want {
+		t.Errorf("a new session is told %q, want %q", term.String(), want)
+	}
+}

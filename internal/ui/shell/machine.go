@@ -94,6 +94,7 @@ func (s *Shell) buildMachine() (*container.TabItem, *container.TabItem) {
 	m.gdbOut = newOutputView(s, 5000)
 	// The serial port and GDB's console are Terminal sessions too (identity prompt Phase 4a).
 	m.qemuOut.tee = func(lines ...string) { m.consoleLines(kindSerial, lines) }
+	m.qemuOut.teeText = func(text string) { m.consoleText(kindSerial, text) }
 	m.gdbOut.tee = func(lines ...string) { m.consoleLines(kindGDB, lines) }
 	m.state = kit.NewText("QEMU is not running", kit.Body, kit.Secondary)
 	m.state.TextSize = theme.TextSmall
@@ -275,15 +276,13 @@ func (m *machine) launch(debug bool) {
 			case <-m.life.Done():
 			}
 		}
-		ctx, cancel := context.WithTimeout(m.life, 20*time.Second)
-		defer cancel()
-		opts := qemu.Options{Root: root, Debug: debug, OnOutput: out.Add, Defaults: defaults}
+		opts := qemu.Options{Root: root, Debug: debug, OnOutput: out.AddText, Defaults: defaults}
 		if cfg.Qemu.Snapshots && cfg.Qemu.BootImage != "" {
 			// Boot through the overlay that holds machine snapshots; without it, boot the image.
 			dir, err := qemu.OverlayDir(root)
 			if err == nil {
 				var made string
-				opts.Overlay, made, err = qemu.PrepareOverlay(ctx, filepath.Join(root, filepath.FromSlash(cfg.Qemu.BootImage)), dir)
+				opts.Overlay, made, err = qemu.PrepareOverlay(m.life, filepath.Join(root, filepath.FromSlash(cfg.Qemu.BootImage)), dir)
 				if err == nil && made != "" {
 					out.Add("==> New snapshot overlay: " + made + "; earlier machine snapshots no longer apply")
 				}
@@ -292,6 +291,8 @@ func (m *machine) launch(debug bool) {
 				out.Add("==> Machine snapshots unavailable: " + err.Error())
 			}
 		}
+		ctx, cancel := context.WithTimeout(m.life, 20*time.Second)
+		defer cancel()
 		inst, err := qemu.Launch(ctx, cfg.Qemu, opts)
 		release := func() {}
 		if err == nil {
@@ -338,6 +339,7 @@ func (m *machine) launched(inst *qemu.Instance, err error, debug bool) {
 	g := m.cfg.GdbFor("")
 	m.arch, m.mode = g.Architecture, inspect.ModeOf(g.Architecture)
 	m.serialSession(inst)
+	m.qemuOut.retell() // what the machine wrote before it had a session
 	m.qemuOut.AddNow(commandLines(filepath.Base(inst.Path), inst.Args)...)
 	m.s.logf("QEMU started (pid %d)", inst.Pid())
 	go func() {
@@ -953,7 +955,9 @@ func (m *machine) serialSession(inst *qemu.Instance) {
 		return
 	}
 	m.s.term.console(kindSerial, "QEMU serial", func(b []byte) {
-		go func() { _ = inst.SendSerial(b) }()
+		if err := inst.SendSerial(b); err != nil {
+			m.s.logf("QEMU serial: %v", err)
+		}
 	})
 }
 
@@ -987,18 +991,31 @@ func (m *machine) gdbSession() {
 	})
 }
 
+// consoleText is consoleLines for text as it came, which may end within a line.
+func (m *machine) consoleText(kind sessionKind, text string) {
+	if ts := m.console(kind); ts != nil {
+		m.s.term.consoleText(ts, text)
+	}
+}
+
 // consoleLines shows output in the Terminal's serial or GDB session, when there is one.
 func (m *machine) consoleLines(kind sessionKind, lines []string) {
-	t := m.s.term
-	if t == nil {
-		return
+	if ts := m.console(kind); ts != nil {
+		m.s.term.consoleText(ts, strings.Join(lines, "\n")+"\n")
 	}
-	for _, ts := range t.sessions {
+}
+
+// console is the Terminal's running serial or GDB session, or nil.
+func (m *machine) console(kind sessionKind) *termSession {
+	if m.s.term == nil {
+		return nil
+	}
+	for _, ts := range m.s.term.sessions {
 		if ts.kind == kind && !ts.done {
-			t.consoleLine(ts, lines...)
-			return
+			return ts
 		}
 	}
+	return nil
 }
 
 // endConsole marks the Terminal's serial or GDB session as over.

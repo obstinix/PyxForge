@@ -139,7 +139,7 @@ func TestSerialSession(t *testing.T) {
 	tm := s.term
 	var sent []string
 	ts := tm.console(kindSerial, "QEMU serial", func(b []byte) { sent = append(sent, string(b)) })
-	tm.consoleLine(ts, "Hello from the boot sector")
+	tm.consoleText(ts, "Hello from the boot sector\n")
 	if !strings.Contains(ts.Screen().String(), "Hello from the boot sector") {
 		t.Fatalf("screen %q", ts.Screen().String())
 	}

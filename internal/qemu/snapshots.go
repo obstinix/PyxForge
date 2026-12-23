@@ -72,7 +72,10 @@ func PrepareOverlay(ctx context.Context, image, dir string) (overlay, made strin
 	want := overlayInfo{Image: abs, SHA256: sum}
 	made = "a new snapshot overlay"
 	if _, err := os.Stat(overlay); err == nil {
-		damage, inUse := checkOverlay(ctx, img, overlay)
+		damage, inUse, err := checkOverlay(ctx, img, overlay)
+		if err != nil { // not known to be damaged, so its states are kept
+			return "", "", fmt.Errorf("check the snapshot overlay: %w", err)
+		}
 		if inUse { // another QEMU, from another PyxForge window, has it: replacing it would lose its states
 			return "", "", errors.New("the snapshot overlay is in use by another QEMU (" + damage + ")")
 		}
@@ -115,19 +118,26 @@ func PrepareOverlay(ctx context.Context, image, dir string) (overlay, made strin
 
 // checkOverlay runs qemu-img check and returns what is wrong, or "" for a usable overlay.
 // Leaked clusters (exit status 3) only waste space and are not damage. inUse reports that a
-// running QEMU holds the overlay's lock (Linux; Windows has no such locks).
-func checkOverlay(ctx context.Context, img, overlay string) (damage string, inUse bool) {
+// running QEMU holds the overlay's lock (Linux; Windows has no such locks). err says that the
+// check itself did not run to its end.
+func checkOverlay(ctx context.Context, img, overlay string) (damage string, inUse bool, err error) {
 	cmd := exec.CommandContext(ctx, img, "check", "-q", "-f", "qcow2", overlay)
 	proc.Bind(cmd)
 	proc.NoWindow(cmd)
 	out, err := cmd.CombinedOutput()
 	ee := (*exec.ExitError)(nil)
-	if err == nil || errors.As(err, &ee) && ee.ExitCode() == 3 {
-		return "", false
+	if ctx.Err() != nil {
+		return "", false, ctx.Err()
+	}
+	if err != nil && (!errors.As(err, &ee) || ee.ExitCode() < 0) {
+		return "", false, err // it did not start, or was killed
+	}
+	if err == nil || ee.ExitCode() == 3 {
+		return "", false, nil
 	}
 	msg := strings.TrimSpace(string(out))
 	if strings.Contains(msg, "lock") {
-		return "qemu-img: " + strings.ReplaceAll(msg, "\n", " "), true
+		return "qemu-img: " + strings.ReplaceAll(msg, "\n", " "), true, nil
 	}
 	if i := strings.LastIndex(msg, "\n"); i >= 0 {
 		msg = msg[i+1:]
@@ -135,7 +145,7 @@ func checkOverlay(ctx context.Context, img, overlay string) (damage string, inUs
 	if msg == "" {
 		msg = err.Error()
 	}
-	return "qemu-img check: " + msg, false
+	return "qemu-img check: " + msg, false, nil
 }
 
 func fileSHA256(path string) (string, error) {

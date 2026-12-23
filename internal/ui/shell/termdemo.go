@@ -64,7 +64,7 @@ func (s *Shell) ShowTerminalDemo(split bool) {
 	a := t.demoSession("Shell 1", demoBuild)
 	t.demoSession("Run hello.c", []demoCmd{{"./hello", "Hello, PyxForge\r\n", 0, 50 * time.Millisecond}}).kind = kindRun
 	serial := t.console(kindSerial, "QEMU serial", nil)
-	t.consoleLine(serial, "SeaBIOS (version 1.16.3)", "Booting from Hard Disk...", "PyxForge boot sector: hello over COM1")
+	t.consoleText(serial, "SeaBIOS (version 1.16.3)\nBooting from Hard Disk...\nPyxForge boot sector: hello over COM1\n")
 	failedRun := &termSession{name: "Run count.c", kind: kindRun, screen: vt.New(80, 5), done: true, status: 1,
 		start: time.Now().Add(-1200 * time.Millisecond), end: time.Now()}
 	t.sessions = append(t.sessions, failedRun)
