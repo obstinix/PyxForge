@@ -586,11 +586,8 @@ func (s *Shell) buildDock() fyne.CanvasObject {
 // machine view its own panel, stacked in the right sidebar, with the Local Graph and Backlinks.
 func (s *Shell) buildInspector() {
 	views := s.buildMachineViews()
-	right := func(id, title string, icon icons.Name, group string, it *container.TabItem, onShow func(), parked, open bool) {
+	right := func(id, title string, icon icons.Name, group string, it *container.TabItem, onShow func(), parked bool) {
 		it.Text = title
-		// Sections start closed, as every panel area does; open says what a click on its ribbon
-		// entry or the palette opens first.
-		_ = open
 		s.registerPanel(&panel{id: id, icon: icon, group: group, home: areaRight, item: it, onShow: onShow,
 			parked: parked}, parked)
 	}
@@ -599,25 +596,25 @@ func (s *Shell) buildInspector() {
 			s.mviews.loadImage() // the image may have been rebuilt since
 		}
 	}
-	right("registers", "Registers", icons.CPU, "Debug", views[0], nil, true, true)
+	right("registers", "Registers", icons.CPU, "Debug", views[0], nil, true)
 	// The flags are decoded in Registers (owner review F8); views[1] keeps the bits for tests.
 	s.panels["registers"].actions = []fyne.CanvasObject{headerButton(icons.Hash, "Show or Hide Model-Specific Registers", s.mviews.toggleMSR)}
 	// Memory starts in the bottom dock: sixteen bytes a row and their text need about 620 px,
 	// twice the right sidebar's width (owner review F8: the Inspector was cramped).
 	views[5].Text = "Memory"
 	s.memoryTab = views[5] // registered with the dock's panels, after Snapshots
-	right("hex", "Image Bytes", icons.Binary, "Debug", views[2], image, true, false)
-	right("map", "Boot-sector Map", icons.Map, "Debug", views[3], image, true, false)
-	right("disasm", "Disassembly", icons.List, "Debug", views[4], image, true, false)
-	right("stack", "Call Stack", icons.Layers, "Debug", views[6], nil, true, false)
+	right("hex", "Image Bytes", icons.Binary, "Debug", views[2], image, true)
+	right("map", "Boot-sector Map", icons.Map, "Debug", views[3], image, true)
+	right("disasm", "Disassembly", icons.List, "Debug", views[4], image, true)
+	right("stack", "Call Stack", icons.Layers, "Debug", views[6], nil, true)
 	right("localGraph", "Local Graph", icons.GitFork, "Views", s.buildLocalGraph(), func() {
 		s.graphs.localFor = ""
 		s.graphs.syncLocal()
-	}, false, false)
+	}, false)
 	right("backlinks", "Backlinks", icons.Link, "Workspace", s.buildBacklinks(), func() {
 		s.forge.backFor = ""
 		s.forge.syncBacklinks()
-	}, false, false)
+	}, false)
 }
 
 func (s *Shell) buildStatus() fyne.CanvasObject {
