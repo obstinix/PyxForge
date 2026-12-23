@@ -122,3 +122,30 @@ func TestTextSizes(t *testing.T) {
 		t.Error("a size out of range is not replaced by the default")
 	}
 }
+
+// TestMachineProjectFollowsItsFile: a [qemu] table added, or a file gone, is noticed at once.
+func TestMachineProjectFollowsItsFile(t *testing.T) {
+	root := t.TempDir()
+	file := filepath.Join(root, "pyxforge.toml")
+	s := NewWithOptions(test.NewTempApp(t), root, Options{})
+	noToastExpiry(s)
+	if s.machineProject() {
+		t.Error("a folder with no project file is a machine project")
+	}
+	if err := os.WriteFile(file, []byte("[project]\nname = \"app\"\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if s.machineProject() {
+		t.Error("a project without [qemu] is a machine project")
+	}
+	machineToml(t, root)
+	if !s.machineProject() || !s.machineProject() {
+		t.Error("the [qemu] table was not noticed")
+	}
+	if err := os.Remove(file); err != nil {
+		t.Fatal(err)
+	}
+	if s.machineProject() {
+		t.Error("a machine project without its file")
+	}
+}

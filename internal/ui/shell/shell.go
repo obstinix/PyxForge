@@ -107,7 +107,9 @@ type Shell struct {
 	updates     *updater                                                            // Check for Updates, while it is open
 	// startInstaller starts a downloaded update's installer; nil means os/exec. Tests replace it.
 	startInstaller func(path string) error
-	machineShown   bool // the machine's panels are in their areas (machinetools.go)
+	machineShown   bool        // the machine's panels are in their areas (machinetools.go)
+	machineFile    projectRead // what machineProject last read
+	shellFound     shellFound  // what terminalShell last found
 
 	// settingsHooks refresh the open Settings view after an appearance change. They are
 	// rebuilt with the view, so reopening Settings never keeps the old view's widgets alive.

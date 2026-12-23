@@ -43,7 +43,7 @@ func TestWindowsShells(t *testing.T) {
 	fakeMachine(t, map[string]string{"pwsh": `C:\pwsh\pwsh.exe`, "powershell": `C:\WINDOWS\powershell.exe`,
 		"git": filepath.Join(git, "cmd", "git.exe"), "bash": `C:\WINDOWS\System32\bash.exe`},
 		map[string]string{"COMSPEC": `C:\WINDOWS\system32\cmd.exe`}, filepath.Join(git, "bin", "bash.exe"))
-	got := windowsShells()
+	got := windowsShells(true)
 	want := []string{"PowerShell 7 (pwsh)", "Windows PowerShell", "Command Prompt (cmd.exe)", "Git Bash"}
 	if len(got) != 4 || names(got)[0] != want[0] || names(got)[3] != want[3] || got[3].Argv[0] != filepath.Join(git, "bin", "bash.exe") {
 		t.Fatalf("shells %v (%v)", names(got), got)
@@ -59,12 +59,12 @@ func TestWindowsShells(t *testing.T) {
 	// Git found as mingw64\bin\git.exe, two folders below its root.
 	fakeMachine(t, map[string]string{"git": filepath.Join(git, "mingw64", "bin", "git.exe")},
 		map[string]string{"COMSPEC": `C:\WINDOWS\system32\cmd.exe`}, filepath.Join(git, "bin", "bash.exe"))
-	if got := windowsShells(); len(got) != 2 || got[1].Argv[0] != filepath.Join(git, "bin", "bash.exe") {
+	if got := windowsShells(true); len(got) != 2 || got[1].Argv[0] != filepath.Join(git, "bin", "bash.exe") {
 		t.Errorf("with Git's mingw64 git.exe on PATH: %v", got)
 	}
 
 	fakeMachine(t, nil, map[string]string{"COMSPEC": `C:\WINDOWS\system32\cmd.exe`})
-	if got := windowsShells(); len(got) != 1 || got[0].Kind() != "cmd" {
+	if got := windowsShells(true); len(got) != 1 || got[0].Kind() != "cmd" {
 		t.Errorf("with nothing but cmd.exe: %v", names(got))
 	}
 }
@@ -121,7 +121,7 @@ func TestWSLProfiles(t *testing.T) {
 	t.Cleanup(func() { listDistros, distros, distrosOnce = ol, od, sync.Once{} })
 	distrosOnce = sync.Once{}
 	listDistros = func(string) ([]byte, error) { return utf16le("Ubuntu\r\nDebian\r\n"), nil }
-	shells := windowsShells()
+	shells := windowsShells(true)
 	if got := names(shells); len(got) != 4 || got[2] != "Ubuntu (WSL)" || got[3] != "Debian (WSL)" {
 		t.Fatalf("profiles: %q", got)
 	}
@@ -131,6 +131,17 @@ func TestWSLProfiles(t *testing.T) {
 	}
 	if ShellFor(`C:\ps.exe`, shells).Name != "Windows PowerShell" {
 		t.Error("a saved program no longer finds its profile")
+	}
+	// Only a saved choice of WSL's is worth asking wsl.exe about: it can take seconds.
+	if runtime.GOOS == "windows" {
+		if got := Chosen("wsl:Debian").Name; got != "Debian (WSL)" {
+			t.Errorf("the saved wsl:Debian starts %q", got)
+		}
+		distrosOnce = sync.Once{}
+		listDistros = func(string) ([]byte, error) { t.Error("wsl.exe was asked for nothing"); return nil, nil }
+		if got := Chosen("").Name; got != "Windows PowerShell" {
+			t.Errorf("no choice starts %q", got)
+		}
 	}
 	has := func(env []string, kv string) bool {
 		for _, e := range env {
