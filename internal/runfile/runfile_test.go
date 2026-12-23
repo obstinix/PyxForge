@@ -181,7 +181,10 @@ func TestRunsForReal(t *testing.T) {
 			if tc.file == "hello.bat" && runtime.GOOS != "windows" {
 				t.Skip("batch files run on Windows")
 			}
-			dir, out := t.TempDir(), t.TempDir()
+			dir, out := filepath.Join(t.TempDir(), "R&D"), t.TempDir() // cmd ends a command at &
+			if err := os.Mkdir(dir, 0o755); err != nil {
+				t.Fatal(err)
+			}
 			file := write(t, filepath.Join(dir, tc.file), tc.body)
 			p, err := For(file, out, look)
 			var missing *MissingError
