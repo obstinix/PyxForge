@@ -419,3 +419,11 @@ func TestSymbols(t *testing.T) {
 		t.Error("a graph with symbols was updated in place")
 	}
 }
+
+// TestIncludeAfterAGlobInAComment: "/*" in a // comment does not begin a comment.
+func TestIncludeAfterAGlobInAComment(t *testing.T) {
+	got := parseC("// builds src/*.c\n#include \"a.h\"\n/* #include \"no.h\" */\n#include <b.h>\n")
+	if len(got) != 2 || got[0].ref != "a.h" || got[1].ref != "b.h" {
+		t.Errorf("includes %+v", got)
+	}
+}
