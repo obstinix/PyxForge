@@ -146,6 +146,10 @@ and configuration. PyxForge puts the whole loop in one window, around one small 
 | **The project graph, with symbols** | **Settings › Machine** |
 | ![The project graph of PyxForge's own repository with symbol nodes](assets/screenshots/graph.png) | ![Settings, Machine: this project's machine, and QEMU's accelerator and window for every project](assets/screenshots/settings-machine.png) |
 
+Debugging a C program: the call stack, and the arguments and locals of the call you choose.
+
+![A C program stopped at a breakpoint: the call stack, the debugger's controls and the variables of the current function, a structure opened and a changed value marked](assets/screenshots/debugger.png)
+
 These are the real application, drawn by its own code through Fyne's software renderer at
 1440×900 (`go run ./tools/snapshot`); the desktop picture behind the glass is a stand-in, never
 your own.
