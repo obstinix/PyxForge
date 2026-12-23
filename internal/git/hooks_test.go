@@ -3,6 +3,7 @@ package git
 import (
 	"context"
 	"errors"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -88,5 +89,55 @@ func TestRepositoryHooksPathNeedsTrust(t *testing.T) {
 	}
 	if _, err := os.Stat(marker); err != nil {
 		t.Fatal(".git/hooks' pre-commit did not run")
+	}
+}
+
+// TestProjectHooksRunFromNoCommand: hooks run on more than commits and checkouts. Writing the
+// index runs post-index-change, and moving a branch reference-transaction; from a hooks folder
+// the project chose, neither may run in a folder that is not trusted.
+func TestProjectHooksRunFromNoCommand(t *testing.T) {
+	r := newRepo(t)
+	ctx := context.Background()
+	t.Setenv("GIT_CONFIG_GLOBAL", filepath.Join(t.TempDir(), "gitconfig")) // never the user's own
+	marker := filepath.Join(r.Root, "hook-ran")
+	hooks := filepath.Join(r.Root, "hooks")
+	if err := os.MkdirAll(hooks, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for _, h := range []string{"post-index-change", "reference-transaction"} {
+		if err := os.WriteFile(filepath.Join(hooks, h), []byte("#!/bin/sh\necho ran > \"$(git rev-parse --show-toplevel)/hook-ran\"\n"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write(t, r, "a.txt", "a\n")
+	allowed := true
+	r.AllowHooksPath = func() bool { return allowed }
+	if err := r.Stage(ctx, "a.txt"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := r.Commit(ctx, "first"); err != nil {
+		t.Fatal(err)
+	}
+	if out, err := exec.Command("git", "-C", r.Root, "config", "core.hooksPath", "hooks").CombinedOutput(); err != nil {
+		t.Fatalf("%v: %s", err, out)
+	}
+	hookRan := func(may bool, step func(context.Context, ...string) error) bool {
+		t.Helper()
+		allowed = may
+		_ = os.Remove(marker)
+		if err := step(ctx, "a.txt"); err != nil {
+			t.Fatal(err)
+		}
+		_, err := os.Stat(marker)
+		return err == nil
+	}
+	for _, may := range []bool{true, false} {
+		write(t, r, "a.txt", fmt.Sprintln("changed", may))
+		if ran := hookRan(may, r.Stage); ran != may {
+			t.Errorf("stage with the project's hooks allowed %v: hook ran %v", may, ran)
+		}
+		if ran := hookRan(may, r.Unstage); ran != may {
+			t.Errorf("unstage with the project's hooks allowed %v: hook ran %v", may, ran)
+		}
 	}
 }

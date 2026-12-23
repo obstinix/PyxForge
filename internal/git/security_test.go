@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -206,5 +207,89 @@ func TestSubmoduleFiltersDoNotRun(t *testing.T) {
 	}
 	if _, err := os.Stat(mark); err == nil {
 		t.Error("PyxForge's Status ran the submodule's clean filter")
+	}
+}
+
+// TestReadingRunsNoSigningProgram: with log.showSignature set, listing commits checks their
+// signatures with gpg.program; a repository's own configuration can set both, so that merely
+// showing its log would run a program of its choice.
+func TestReadingRunsNoSigningProgram(t *testing.T) {
+	r := newRepo(t)
+	self, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	mark := filepath.Join(t.TempDir(), "gpg-ran")
+	t.Setenv("PYX_FSMONITOR_MARK", mark)
+	git := func(stdin string, args ...string) string {
+		t.Helper()
+		cmd := exec.Command("git", append([]string{"-C", r.Root}, args...)...)
+		cmd.Stdin = strings.NewReader(stdin)
+		out, err := cmd.Output()
+		if err != nil {
+			t.Fatalf("git %v: %v", args, err)
+		}
+		return strings.TrimSpace(string(out))
+	}
+	tree := git("", "write-tree")
+	commit := git("tree "+tree+"\nauthor A <a@b> 1700000000 +0000\ncommitter A <a@b> 1700000000 +0000\n"+
+		"gpgsig -----BEGIN PGP SIGNATURE-----\n \n iQ==\n -----END PGP SIGNATURE-----\n\nsigned\n",
+		"hash-object", "-t", "commit", "-w", "--stdin")
+	git("", "reset", "--soft", commit)
+	git("", "config", "log.showSignature", "true")
+	git("", "config", "gpg.program", filepath.ToSlash(self))
+
+	_ = exec.Command("git", "-C", r.Root, "log").Run()
+	if _, err := os.Stat(mark); err != nil {
+		t.Fatalf("plain git did not run the program (%v): the check below would mean nothing", err)
+	}
+	if err := os.Remove(mark); err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+	if log, err := r.Log(ctx, 5); err != nil || len(log) != 1 {
+		t.Fatalf("log: %v, %v", log, err)
+	}
+	if _, err := r.Stashes(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(mark); err == nil {
+		t.Error("reading the log ran the repository's signing program")
+	}
+}
+
+// TestPathsAreNotPatterns: a file whose name is also a pattern, such as [id].txt, is staged and
+// unstaged alone.
+func TestPathsAreNotPatterns(t *testing.T) {
+	r := newRepo(t)
+	ctx := context.Background()
+	write(t, r, "[id].txt", "asked for\n")
+	write(t, r, "i.txt", "not asked for\n")
+	staged := func() (out []string) {
+		st, err := r.Status(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, f := range st.Files {
+			if f.Staged() {
+				out = append(out, f.Path)
+			}
+		}
+		return out
+	}
+	if err := r.Stage(ctx, "[id].txt"); err != nil {
+		t.Fatal(err)
+	}
+	if got := staged(); len(got) != 1 || got[0] != "[id].txt" {
+		t.Errorf("staged %q", got)
+	}
+	if err := r.Stage(ctx, "i.txt"); err != nil {
+		t.Fatal(err)
+	}
+	if err := r.Unstage(ctx, "[id].txt"); err != nil {
+		t.Fatal(err)
+	}
+	if got := staged(); len(got) != 1 || got[0] != "i.txt" {
+		t.Errorf("staged after unstaging [id].txt: %q", got)
 	}
 }
