@@ -64,14 +64,20 @@ var (
 // Shells lists the shells found on this machine, the preferred one first: on Windows
 // PowerShell 7 (pwsh), Windows PowerShell, the Command Prompt (%COMSPEC%) and Git Bash; on other
 // systems $SHELL and then the other shells in /etc/shells that exist.
-func Shells() []Shell {
+func Shells() []Shell { return shells(true) }
+
+// Chosen is the shell to start for a saved choice, as ShellFor picks it from Shells. WSL is asked
+// for its distributions, which takes wsl.exe a while, only when the choice is one of them.
+func Chosen(choice string) Shell { return ShellFor(choice, shells(strings.HasPrefix(choice, "wsl:"))) }
+
+func shells(wsl bool) []Shell {
 	if runtime.GOOS == "windows" {
-		return windowsShells()
+		return windowsShells(wsl)
 	}
 	return unixShells()
 }
 
-func windowsShells() []Shell {
+func windowsShells(withWSL bool) []Shell {
 	var out []Shell
 	if p, err := lookPath("pwsh"); err == nil {
 		out = append(out, Shell{Name: "PowerShell 7 (pwsh)", Argv: []string{p, "-NoLogo"}})
@@ -97,7 +103,7 @@ func windowsShells() []Shell {
 	}
 	// Each WSL distribution: wsl.exe -d <name> starts its default shell in the folder wsl.exe
 	// was started in, mapped to /mnt/…; WSLENV passes the colour variables through.
-	if wsl, err := lookPath("wsl"); err == nil {
+	if wsl, err := lookPath("wsl"); withWSL && err == nil {
 		for _, d := range wslDistros(wsl) {
 			out = append(out, Shell{Name: d + " (WSL)", Argv: []string{wsl, "-d", d}, id: "wsl:" + d,
 				Env: []string{"WSLENV=TERM/u:COLORTERM/u"}})

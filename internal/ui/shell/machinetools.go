@@ -1,6 +1,10 @@
 package shell
 
 import (
+	"os"
+	"path/filepath"
+	"time"
+
 	"fyne.io/fyne/v2/container"
 
 	"github.com/obstinix/PyxForge/internal/config"
@@ -18,8 +22,24 @@ func (s *Shell) machineProject() bool {
 	if s.root == "" {
 		return false
 	}
-	c, err := config.Load(s.root)
-	return err == nil && c.Qemu != nil
+	// Asked at every header refresh, so the file is read again only once it has changed.
+	fi, err := os.Stat(filepath.Join(s.root, config.FileName))
+	if err != nil {
+		return false
+	}
+	if k := &s.machineFile; k.root != s.root || k.size != fi.Size() || !k.mod.Equal(fi.ModTime()) {
+		c, err := config.Load(s.root)
+		*k = projectRead{root: s.root, size: fi.Size(), mod: fi.ModTime(), has: err == nil && c.Qemu != nil}
+	}
+	return s.machineFile.has
+}
+
+// projectRead is what machineProject last read, and from which file.
+type projectRead struct {
+	root string
+	size int64
+	mod  time.Time
+	has  bool
 }
 
 // showMachineTools brings the machine's panels (Machine, Snapshots, and the debug views) into
