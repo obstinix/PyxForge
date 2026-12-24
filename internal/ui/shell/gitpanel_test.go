@@ -155,20 +155,20 @@ func TestGitDiffView(t *testing.T) {
 		t.Error("change navigation is disabled with a change to go to")
 	}
 
-	// Staged only: the index against HEAD, in the same tab.
+	// Staged only: the index against HEAD, in the same tab, which follows the stage by itself.
 	gitRun(t, root, "add", "boot.asm")
 	g.refresh()
 	q.pumpUntil(t, "the staged change", func() bool { return g.loaded && !g.running && len(g.rows) == 2 && g.rows[1].staged })
-	g.list.Select(1)
 	q.pumpUntil(t, "the staged diff", func() bool { return strings.Contains(v.title.Text, "HEAD ↔ Staged") })
+	g.list.Select(1)
 	if len(s.editors.Items) != 1 || diffOf(s, "boot.asm") != v {
 		t.Errorf("the diff tab was not reused: %v", tabTitles(s))
 	}
 
-	// Refresh after committing: nothing differs any more.
+	// After a commit nothing differs any more, and the tab says so without Refresh.
 	gitRun(t, root, "commit", "--quiet", "-m", "second")
-	v.reload()
-	q.pumpUntil(t, "the refreshed diff", func() bool { return !v.notice.Hidden })
+	g.refresh()
+	q.pumpUntil(t, "the refreshed diff", func() bool { return !v.notice.Hidden && strings.HasPrefix(v.notice.Text, "No change") })
 	if !v.prev.Disabled() || len(v.hunks) != 0 {
 		t.Errorf("after the commit: hunks %v, notice %q", v.hunks, v.notice.Text)
 	}

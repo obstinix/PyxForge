@@ -6,6 +6,7 @@ import (
 	"image/color"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -140,7 +141,7 @@ func (s *Shell) newDiffView(repo *git.Repo) *diffView {
 	v.stats = kit.NewNote("")
 	v.prev = kit.NewButton("Previous Change", func() { v.goTo(-1) })
 	v.next = kit.NewButton("Next Change", func() { v.goTo(1) })
-	refresh := kit.NewButton("Refresh", v.reload)
+	refresh := kit.NewButton("Refresh", func() { v.reload(true) })
 	open := kit.NewButton("Open File", v.openFile)
 	for _, b := range []*kit.Button{v.prev, v.next, refresh, open} {
 		b.Variant = kit.ButtonGhost
@@ -180,6 +181,9 @@ func (v *diffView) set(sides diffSides) {
 		v.notice.SetText("")
 		if len(v.hunks) == 0 {
 			v.notice.SetText("No line changed (only line endings or the final newline may differ).")
+			if sides.old == sides.new {
+				v.notice.SetText("No change: both sides are the same.")
+			}
 		}
 	}
 	v.notice.Hidden = v.notice.Text == ""
@@ -215,21 +219,45 @@ func (v *diffView) goTo(dir int) {
 	v.stats.SetText(fmt.Sprintf("%s · change %d of %d", strings.SplitN(v.stats.Text, " · ", 2)[0], v.hunk+1, n))
 }
 
-// reload reads both sides again (after an edit, a stage or a commit).
-func (v *diffView) reload() {
+// reload reads both sides again, and leaves the view where it is when they are the same. Asked for
+// by the user, it says how that went.
+func (v *diffView) reload(asked bool) {
 	repo, f := v.repo, v.file
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 		defer cancel()
 		sides, err := readDiffSides(ctx, repo, f)
 		v.s.dispatch(func() {
-			if err != nil {
+			switch {
+			case err != nil && asked:
 				v.s.Notify(notifications.Error, "Cannot show the diff", err.Error())
 				return
+			case err != nil:
+				return // a file that is gone from both sides: its last diff stays
+			case asked:
+				v.s.flashStatus(notifications.Info, "The diff is up to date")
 			}
-			v.set(sides)
+			if sides != v.sides {
+				v.set(sides)
+			}
 		})
 	}()
+}
+
+// syncDiffs reads the open diffs again after Git's status was read: a stage, a commit or a save
+// may have changed what they compare.
+func (g *gitPanel) syncDiffs() {
+	for _, v := range g.s.diffs {
+		if v.repo.Root != g.repo.Root || !g.s.hasTab(v.item) {
+			continue
+		}
+		f := git.File{Path: v.file.Path} // no longer changed, unless the status lists it
+		if i := slices.IndexFunc(g.status.Files, func(x git.File) bool { return x.Path == f.Path }); i >= 0 {
+			f = g.status.Files[i]
+		}
+		v.file = f
+		v.reload(false)
+	}
 }
 
 func (v *diffView) openFile() {

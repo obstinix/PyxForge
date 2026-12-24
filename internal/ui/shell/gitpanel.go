@@ -367,6 +367,7 @@ func (g *gitPanel) show(repo *git.Repo, st git.Status, log []string, err error) 
 		g.list.Refresh()
 	}
 	g.setBody(g.view)
+	g.syncDiffs()
 }
 
 func shortHash(h string) string {
