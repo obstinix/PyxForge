@@ -206,10 +206,8 @@ func homeShort(dir string) string {
 }
 
 // LogStartup records in the Log tab how long the start took, from the process starting to the
-// window showing, and how much of it was the start-up screen's minimum.
-func (s *Shell) LogStartup(took, minimum time.Duration) {
-	s.logf("Started in %d ms (the start-up screen shows for at least %d ms)", took.Milliseconds(), minimum.Milliseconds())
-}
+// window showing.
+func (s *Shell) LogStartup(took time.Duration) { s.logf("Started in %d ms", took.Milliseconds()) }
 
 // App is the app the shell runs in, for tools/snapshot.
 func (s *Shell) App() fyne.App { return s.app }

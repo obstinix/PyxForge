@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="24 24 208 208">
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 16 16">
   <!-- Written by tools/appicon (brand.go): PyxForge's mark, for a light background. Do not edit by hand. -->
-  <path fill="#1b1815" d="M 40 118 L 98 104 L 216 104 L 216 132 L 178 132 C 164 132 154 142 154 156 L 154 166 L 188 180 L 188 204 L 68 204 L 68 180 L 102 166 L 102 156 C 102 144 94 136 82 134 C 66 131 52 126 40 118 Z"/>
-  <path fill="#a8283b" d="M 134 40 L 160 66 L 134 92 L 108 66 Z"/>
-  <path fill="#a86a1f" d="M 186 46 L 196 56 L 186 66 L 176 56 Z"/>
+  <path fill="#eb9aa6" d="M-0 2.75L0 2.75L0 14.75L2 15.25L2 15.25L4 14.75L4 11.75L2 11.25L2 11.25L8 12.75L8 4.75L1.498 3.124L8 4.75L16 2.75L8 0.75ZM2 5.25L6 6.25L6 10.25L2 9.25L2 9.25L2 5.25ZM10 7.25L10 8.25L14 7.25L12 6.75ZM14 7.25L10 8.25L10 6.25L16 4.75L16 2.75L8 4.75L8 12.75L10 12.25L10 10.25L14 9.25Z"/>
+  <path fill="#d13a55" d="M10 12.25L10 10.25L14 9.25L14 7.25L10 8.25L10 6.25L16 4.75L16 2.75L8 4.75L8 12.75ZM4 14.75L4 11.75L2 11.25L2 15.25Z"/>
+  <path fill="#1b1815" d="M0 14.75L2 15.25L2 11.25L8 12.75L8 4.75L0 2.75ZM2 5.25L6 6.25L6 10.25L2 9.25Z"/>
 </svg>

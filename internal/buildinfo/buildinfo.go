@@ -11,7 +11,7 @@ import (
 
 // Version is the PyxForge release this build belongs to. Release builds set it with
 // -ldflags "-X github.com/obstinix/PyxForge/internal/buildinfo.Version=…" (tools/release).
-var Version = "3.1.0-dev"
+var Version = "3.2.0-dev"
 
 // Channel names the kind of pre-release a version is ("Beta", "RC"), or "" for a release and for a
 // build from source.
@@ -26,6 +26,32 @@ func Channel(version string) string {
 		return "RC"
 	}
 	return ""
+}
+
+// Friendly is this build's version as people read it: 3.2.0-beta.1 is "3.2 Beta", 3.2.0 is "3.2".
+func Friendly() string { return friendly(Version) }
+
+// Number is this build's version without the kind of release it is: "3.2".
+func Number() string {
+	n, _, _ := strings.Cut(Friendly(), " ")
+	return n
+}
+
+func friendly(version string) string {
+	version, _, _ = strings.Cut(version, "+")
+	number, pre, _ := strings.Cut(version, "-")
+	number = strings.TrimSuffix(number, ".0")
+	if pre == "" {
+		return number
+	}
+	name := Channel(version)
+	if name == "" { // a build from source
+		return number + " Dev"
+	}
+	if _, n, ok := strings.Cut(pre, "."); ok && n != "1" {
+		name += " " + n
+	}
+	return number + " " + name
 }
 
 // Info describes one build.

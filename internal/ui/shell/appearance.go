@@ -61,6 +61,9 @@ func ApplyAppearance(a fyne.App) theme.Tokens {
 // ReduceMotion reports whether the user turned animations off in Settings.
 func ReduceMotion(a fyne.App) bool { return a.Preferences().Bool(PrefReduceMotion) }
 
+// ASCIIArt reports whether pictures made of characters are shown (Settings > Appearance).
+func ASCIIArt(a fyne.App) bool { return a.Preferences().BoolWithFallback(prefASCIIArt, true) }
+
 func loadSelection(p fyne.Preferences) theme.Selection {
 	p.RemoveValue("appearance.glass") // the retired glass setting
 	if c, ok := parseHex(p.String(prefAccentCustom)); ok {

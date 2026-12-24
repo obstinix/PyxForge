@@ -1,8 +1,8 @@
 // Command appicon writes PyxForge's brand assets from the one definition in brand.go: the
-// vector files (the icon, the mark for dark and light backgrounds and in one colour, and the
-// logo with the name as outlines), the PNGs the app embeds, and the Windows .ico (16 to 256
-// pixels) that tools/winpkg puts into PyxForge.exe and the installer. TestIconsAreCurrent
-// checks that the files in the repository match what this writes.
+// vector files (the icon; the mark, the name and both together, for dark and light backgrounds
+// and in one colour), the PNG of the icon, and the Windows .ico (16 to 256 pixels, each size
+// drawn for its own pixels) that tools/winpkg puts into PyxForge.exe and the installer.
+// TestIconsAreCurrent checks that the files in the repository match what this writes.
 //
 //	go run ./tools/appicon
 package main
@@ -23,23 +23,15 @@ import (
 )
 
 const (
-	displayFace  = "internal/ui/theme/fonts/Geist-SemiBold.ttf" // the name in the logo
-	appPNG       = markFolder + "icon.png"                      // 256 pixels, the window and taskbar icon
-	markPNG      = markFolder + "mark.png"                      // the mark on dark surfaces: start-up, About
-	markLightPNG = markFolder + "mark-light.png"                // and on light ones
-	winICO       = "packaging/windows/pyxforge.ico"             // every size Windows asks for
-	appSize      = 256
-	smallBelow   = 32 // sizes under this use the simplified icon
+	appPNG = markFolder + "icon.png"          // 256 pixels, the window's icon and the Linux packages'
+	winICO = "packaging/windows/pyxforge.ico" // every size Windows asks for: shell, taskbar, Start menu, high-DPI displays
+	appICO = markFolder + "icon.ico"          // the same, for the running window
 )
 
-// icoSizes are the sizes Windows uses for shell, taskbar, Start menu and high-DPI displays.
-var icoSizes = []int{16, 20, 24, 32, 40, 48, 64, 128, 256}
-
 func main() {
-	face := flag.String("face", displayFace, "the TrueType face for the name in the logo")
-	out := flag.String("out", "", "write under this folder instead of the repository (to compare faces)")
+	out := flag.String("out", "", "write under this folder instead of the repository")
 	flag.Parse()
-	files, err := render(*face)
+	files, err := render()
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "appicon:", err)
 		os.Exit(1)
@@ -76,39 +68,28 @@ func rasterize(svg string, width int) ([]byte, error) {
 }
 
 // render returns the files appicon writes, by path.
-func render(face string) (map[string][]byte, error) {
-	svgs, err := brandSVGs(face)
-	if err != nil {
-		return nil, err
-	}
+func render() (map[string][]byte, error) {
 	files := map[string][]byte{}
-	for path, svg := range svgs {
+	for path, svg := range brandSVGs() {
 		files[path] = []byte(svg)
 	}
-	for path, from := range map[string]string{appPNG: "icon.svg", markPNG: "mark.svg", markLightPNG: "mark-light.svg"} {
-		if files[path], err = rasterize(svgs[markFolder+from], appSize); err != nil {
-			return nil, err
-		}
-	}
 	var images [][]byte
-	for _, s := range icoSizes {
-		from := "icon.svg"
-		if s < smallBelow {
-			from = "icon-small.svg"
-		}
-		b, err := rasterize(svgs[markFolder+from], s)
+	for _, f := range fits {
+		b, err := rasterize(iconSVG(f), int(f.size))
 		if err != nil {
 			return nil, err
 		}
 		images = append(images, b)
 	}
-	files[winICO] = ico(icoSizes, images)
+	files[appPNG] = images[len(images)-1]
+	files[winICO] = ico(images)
+	files[appICO] = files[winICO]
 	return files, nil
 }
 
 // ico packs PNG images into an .ico file: a header, one directory entry per image, then the
 // images. Windows Vista and later read PNG entries at every size.
-func ico(sizes []int, images [][]byte) []byte {
+func ico(images [][]byte) []byte {
 	var b bytes.Buffer
 	le := func(v any) { _ = binary.Write(&b, binary.LittleEndian, v) }
 	le(uint16(0))           // reserved
@@ -116,7 +97,7 @@ func ico(sizes []int, images [][]byte) []byte {
 	le(uint16(len(images))) // count
 	offset := 6 + 16*len(images)
 	for i, img := range images {
-		dim := uint8(sizes[i] % 256) // 0 means 256
+		dim := uint8(int(fits[i].size) % 256) // 0 means 256
 		le(dim)
 		le(dim)
 		le(uint8(0))  // no palette

@@ -1,8 +1,11 @@
 package splash
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
+	"image"
+	"image/color"
 	"image/png"
 	"os"
 	"path/filepath"
@@ -11,8 +14,10 @@ import (
 	"testing"
 	"time"
 
-	"fyne.io/fyne/v2/canvas"
+	"fyne.io/fyne/v2"
+	"fyne.io/fyne/v2/driver/desktop"
 	"fyne.io/fyne/v2/test"
+	"github.com/obstinix/PyxForge/internal/ui/brand"
 	"github.com/obstinix/PyxForge/internal/ui/theme"
 )
 
@@ -53,112 +58,8 @@ func TestRunsEveryStep(t *testing.T) {
 	}
 }
 
-// TestScreen draws the screen in a test window: the step's name shows, the bar follows the
-// steps done, and with reduced motion everything is drawn at once, where the entrance ends.
-func TestScreen(t *testing.T) {
-	test.NewTempApp(t)
-	tk := theme.Current()
-	sp := newScreen(test.NewWindow(nil), tk, 4, Options{ReduceMotion: true})
-	for name, img := range map[string]*canvas.Image{"anvil": sp.anvil, "piece": sp.pyx, "spark": sp.spark, "name": sp.name, "line": sp.tagline} {
-		if img.Translucency != 0 {
-			t.Errorf("with reduced motion the %s is not drawn at once (translucency %v)", name, img.Translucency)
-		}
-	}
-	if sp.anvil.Position() != markPos || sp.pyx.Position() != markPos || sp.spark.Position() != markPos {
-		t.Error("with reduced motion the mark's parts are not in place")
-	}
-	sp.enter()
-	if sp.intro != nil {
-		t.Error("with reduced motion an entrance was started")
-	}
-	sp.status("Preparing the editor", 1, 4)
-	if sp.step.Text != "Preparing the editor" {
-		t.Errorf("status %q", sp.step.Text)
-	}
-	want := sp.track.Size().Width / 4
-	if got := sp.bar.Size().Width; got != want {
-		t.Errorf("bar %v after one of four steps, want %v", got, want)
-	}
-	sp.status("Locating toolchains", 4, 4)
-	if got := sp.bar.Size().Width; got != sp.track.Size().Width {
-		t.Errorf("bar %v when all are done, want the full %v", got, sp.track.Size().Width)
-	}
-
-	moving := newScreen(test.NewWindow(nil), tk, 2, Options{})
-	if moving.anvil.Translucency != 1 || moving.name.Translucency != 1 {
-		t.Error("with motion the mark and the name should start hidden")
-	}
-	if got := moving.win.Content().Size(); got != size {
-		t.Errorf("content size %v, want %v: the drawing should fill the window", got, size)
-	}
-}
-
-// TestEntrance follows the entrance frame by frame: the anvil comes first, the piece is still
-// above its place and falling until the blow, the spark is not there before it, the lettering
-// comes last, and the last frame is the finished screen, the one reduced motion draws.
-func TestEntrance(t *testing.T) {
-	test.NewTempApp(t)
-	sp := newScreen(test.NewWindow(nil), theme.Current(), 2, Options{})
-	sp.frame(0.2)
-	if sp.anvil.Translucency >= 1 || sp.pyx.Translucency != 1 || sp.name.Translucency != 1 {
-		t.Errorf("early: anvil %v piece %v name %v", sp.anvil.Translucency, sp.pyx.Translucency, sp.name.Translucency)
-	}
-	sp.frame(0.45)
-	mid := sp.pyx.Position().Y
-	sp.frame(0.55)
-	if late := sp.pyx.Position().Y; !(mid < late && late < markPos.Y) {
-		t.Errorf("the piece is not coming down onto the anvil: %v then %v, to rest at %v", mid, late, markPos.Y)
-	}
-	if sp.spark.Translucency != 1 {
-		t.Error("the spark shows before the blow")
-	}
-	sp.frame(0.67)
-	if sp.pyx.Position().Y <= markPos.Y || sp.anvil.Position().Y <= markPos.Y {
-		t.Error("the anvil does not give under the blow")
-	}
-	if sp.spark.Translucency >= 1 {
-		t.Error("no spark at the blow")
-	}
-	sp.frame(1)
-	still := newScreen(test.NewWindow(nil), theme.Current(), 2, Options{ReduceMotion: true})
-	for name, pair := range map[string][2]*canvas.Image{"anvil": {sp.anvil, still.anvil}, "piece": {sp.pyx, still.pyx},
-		"spark": {sp.spark, still.spark}, "name": {sp.name, still.name}, "line": {sp.tagline, still.tagline}} {
-		if pair[0].Position() != pair[1].Position() || pair[0].Translucency != pair[1].Translucency {
-			t.Errorf("the %s ends at %v (translucency %v), not where the still screen has it", name, pair[0].Position(), pair[0].Translucency)
-		}
-	}
-	if MinDuration > time.Second {
-		t.Errorf("the screen stays up %v at least: start-up must not feel slower for it", MinDuration)
-	}
-}
-
-// TestFrames writes the entrance's frames as PNGs when PYXFORGE_SPLASH_FRAMES names a folder,
-// for looking at; it checks nothing.
-func TestFrames(t *testing.T) {
-	dir := os.Getenv("PYXFORGE_SPLASH_FRAMES")
-	if dir == "" {
-		t.Skip("set PYXFORGE_SPLASH_FRAMES to a folder to write the frames")
-	}
-	a := test.NewTempApp(t)
-	for _, sel := range []theme.Selection{{PaletteID: theme.SmokedKraft.ID, AccentID: theme.Crimson.ID}, {PaletteID: theme.InkPaper.ID, AccentID: theme.Amber.ID}} {
-		a.Settings().SetTheme(theme.NewFyne(sel))
-		w := test.NewWindow(nil)
-		sp := newScreen(w, theme.Current(), 4, Options{})
-		sp.status("Preparing the editor", 1, 4)
-		for _, f := range []float32{0.15, 0.45, 0.58, 0.67, 0.8, 1} {
-			sp.frame(f)
-			out, err := os.Create(filepath.Join(dir, fmt.Sprintf("%s-%03.0f.png", sel.PaletteID, f*100)))
-			if err != nil {
-				t.Fatal(err)
-			}
-			_ = png.Encode(out, w.Canvas().Capture())
-			out.Close()
-		}
-	}
-}
-
 // TestPrepareRunsBeforeDone: Prepare (the main window's building) runs once, after the steps and
-// before done, so the window is ready the moment the screen's minimum is up.
+// before done.
 func TestPrepareRunsBeforeDone(t *testing.T) {
 	a := test.NewTempApp(t)
 	var mu sync.Mutex
@@ -179,16 +80,204 @@ func TestPrepareRunsBeforeDone(t *testing.T) {
 	}
 }
 
-// TestEnteredWithReducedMotion: with motion reduced the entrance counts as played at once, so
-// Prepare is not held up waiting for an animation that never runs.
-func TestEnteredWithReducedMotion(t *testing.T) {
-	test.NewTempApp(t)
-	sp := newScreen(test.NewWindow(nil), theme.Current(), 1, Options{ReduceMotion: true})
-	sp.enter()
-	select {
-	case <-sp.entered:
-	default:
-		t.Error("the entrance is not marked as played with motion reduced")
+func drawn(p *picture, ms float64) *image.RGBA {
+	img := image.NewRGBA(image.Rect(0, 0, p.w, p.h))
+	p.frame(img, ms, state{label: "Locating toolchains", done: 0.5})
+	return img
+}
+
+// near counts the points of a picture whose colour is about c.
+func near(img *image.RGBA, r image.Rectangle, c color.NRGBA) (n int) {
+	off := func(a, b uint8) bool { return max(a, b)-min(a, b) > 10 }
+	for y := r.Min.Y; y < r.Max.Y; y++ {
+		for x := r.Min.X; x < r.Max.X; x++ {
+			if p := img.RGBAAt(x, y); !off(p.R, c.R) && !off(p.G, c.G) && !off(p.B, c.B) {
+				n++
+			}
+		}
 	}
-	sp.introPlayed() // twice is harmless
+	return n
+}
+
+// TestEntrance follows the entrance: it is no longer than it may be; at first there is no block;
+// when it has been built the P is read, then the F; the name comes after the first bricks; and it
+// ends as the logo stands, for good.
+func TestEntrance(t *testing.T) {
+	if introMillis > 1100 {
+		t.Errorf("the entrance takes %d ms", introMillis)
+	}
+	if last := brickFirst + brickSpread + brickGather + brickDrop; last > turnFrom {
+		t.Errorf("the last brick lands at %d ms, after the block starts to turn", last)
+	}
+	for _, p := range []theme.Palette{theme.SmokedKraft, theme.InkPaper} {
+		pic := newPicture(theme.Resolve(p, theme.ThemeAccent), 1, true, false)
+		block := image.Rect(180, 50, 380, 196)
+		inks := brand.MarkInks(pic.light)
+		if n := near(drawn(pic, 0), block, inks.F); n > 0 {
+			t.Errorf("%s: %d points of the F at the very start", p.Name, n)
+		}
+		at := drawn(pic, turnFrom)
+		if n, f := near(at, block, inks.P), near(at, block, inks.F); n < 3*f || n < 2000 {
+			t.Errorf("%s: before it turns %d points are the P's and %d the F's", p.Name, n, f)
+		}
+		at = drawn(pic, turnTo)
+		if n, f := near(at, block, inks.P), near(at, block, inks.F); f < 2*n || f < 2000 {
+			t.Errorf("%s: turned, %d points are the P's and %d the F's", p.Name, n, f)
+		}
+		end := drawn(pic, introMillis)
+		if !bytes.Equal(end.Pix, drawn(pic, introMillis+500).Pix) {
+			t.Errorf("%s: the picture goes on moving after the entrance", p.Name)
+		}
+		want := image.NewRGBA(end.Rect)
+		brand.Draw(want, brand.Faces(brand.LogoYaw, nil), blockSize, float64(size.Width)/2, blockY+3, func(f brand.Face) color.NRGBA {
+			if f.Inside {
+				return color.NRGBA{}
+			}
+			return inks.Ink(f.Side)
+		})
+		for _, side := range []brand.Side{brand.SideP, brand.SideF} { // its edges are smoothed over another ground
+			if n, w := near(end, block, inks.Ink(side)), near(want, block, inks.Ink(side)); n < w-w/20 || n > w+w/20 {
+				t.Errorf("%s: side %d has %d points at the end, in the logo %d", p.Name, side, n, w)
+			}
+		}
+		word := image.Rect(200, 205, 360, 235)
+		if n := near(drawn(pic, nameFrom), word, inks.P); n > 0 {
+			t.Errorf("%s: the name is there from the start", p.Name)
+		}
+		if n := near(end, word, inks.P); n < 200 {
+			t.Errorf("%s: the name is not there at the end (%d points)", p.Name, n)
+		}
+	}
+}
+
+// TestWordsAreReadable: in every theme, what the screen says keeps 4.5:1 over the compass.
+func TestWordsAreReadable(t *testing.T) {
+	for _, p := range theme.Palettes {
+		tk := theme.Resolve(p, theme.ThemeAccent)
+		pic := newPicture(tk, 1, true, false)
+		for name, c := range map[string]struct {
+			r  image.Rectangle
+			fg color.NRGBA
+		}{
+			"the step":    {image.Rect(margin, stepY-12, 300, stepY+4), tk.Text.Tertiary},
+			"the version": {image.Rect(240, versionY-12, 320, versionY+4), tk.Text.Secondary},
+		} {
+			worst := 99.0
+			for y := c.r.Min.Y; y < c.r.Max.Y; y++ {
+				for x := c.r.Min.X; x < c.r.Max.X; x++ {
+					q := pic.still.RGBAAt(x, y)
+					worst = min(worst, theme.Contrast(c.fg, color.NRGBA{R: q.R, G: q.G, B: q.B, A: 0xff}))
+				}
+			}
+			if worst < 4.5 {
+				t.Errorf("%s: %s is %.2f:1", p.Name, name, worst)
+			}
+		}
+	}
+}
+
+// TestPlain: without the characters there is the surface, the block and the words.
+func TestPlain(t *testing.T) {
+	tk := theme.Resolve(theme.SmokedKraft, theme.ThemeAccent)
+	pic := newPicture(tk, 1, false, false)
+	if !bytes.Equal(pic.still.Pix, pic.under.Pix) {
+		t.Error("the compass is there with ASCII artwork off")
+	}
+	if n := near(drawn(pic, introMillis), image.Rect(180, 50, 380, 196), brand.MarkInks(false).P); n < 1500 {
+		t.Errorf("the block is not there (%d points)", n)
+	}
+}
+
+// TestProgress: the bar goes to a step's end quickly and without a jump; with motion reduced it is
+// there at once.
+func TestProgress(t *testing.T) {
+	var p progress
+	p.set("one", 0)
+	p.set("two", 0.5)
+	if s, moving := p.now(); s.label != "two" || s.done >= 0.5 || !moving {
+		t.Errorf("just after a step: %+v, moving %v", s, moving)
+	}
+	p.at = p.at.Add(-barTime)
+	if s, moving := p.now(); s.done != 0.5 || moving {
+		t.Errorf("later: %+v, moving %v", s, moving)
+	}
+	still := progress{still: true}
+	still.set("one", 0.5)
+	if s, moving := still.now(); s.done != 0.5 || moving {
+		t.Errorf("with motion reduced: %+v, moving %v", s, moving)
+	}
+}
+
+func played(k *toolkit) bool {
+	select {
+	case <-k.entered:
+		return true
+	default:
+		return false
+	}
+}
+
+// TestToolkitWindow: in a window of the toolkit, a click and a key end the entrance, and with motion
+// reduced it counts as played at once and the finished picture is drawn, so the main window's
+// building never waits for an animation that does not run.
+func TestToolkitWindow(t *testing.T) {
+	test.NewTempApp(t)
+	tk := theme.Current()
+	still := toolkitWindow(test.NewWindow(nil), tk, Options{ReduceMotion: true})
+	if !played(still) || still.millis() != introMillis || still.anim != nil {
+		t.Error("with motion reduced the entrance plays")
+	}
+	still.close()
+	for name, end := range map[string]func(k *toolkit){
+		"a click": func(k *toolkit) {
+			k.win.Content().(*fyne.Container).Objects[1].(desktop.Mouseable).MouseDown(&desktop.MouseEvent{})
+		},
+		"a key": func(k *toolkit) { k.win.Canvas().OnTypedKey()(&fyne.KeyEvent{Name: fyne.KeySpace}) },
+	} {
+		k := toolkitWindow(test.NewWindow(nil), tk, Options{})
+		k.anim.Stop()
+		if played(k) || k.millis() >= introMillis {
+			t.Fatalf("%s: over before it began", name)
+		}
+		end(k)
+		if !played(k) || k.millis() != introMillis {
+			t.Errorf("%s does not end the entrance", name)
+		}
+		k.introPlayed() // twice is harmless
+		k.close()
+	}
+}
+
+// TestFrames writes the entrance's frames as PNGs when PYXFORGE_SPLASH_FRAMES names a folder,
+// for looking at; it checks nothing.
+func TestFrames(t *testing.T) {
+	dir := os.Getenv("PYXFORGE_SPLASH_FRAMES")
+	if dir == "" {
+		t.Skip("set PYXFORGE_SPLASH_FRAMES to a folder to write the frames")
+	}
+	for _, p := range []theme.Palette{theme.SmokedKraft, theme.InkPaper} {
+		pic := newPicture(theme.Resolve(p, theme.ThemeAccent), 2, true, false)
+		for _, ms := range []float64{0, 120, 240, 340, 440, turnFrom, 740, turnTo, 960, introMillis} {
+			out, err := os.Create(filepath.Join(dir, fmt.Sprintf("%s-%04.0f.png", p.ID, ms)))
+			if err != nil {
+				t.Fatal(err)
+			}
+			_ = png.Encode(out, drawn(pic, ms))
+			out.Close()
+		}
+	}
+}
+
+// BenchmarkFrame: at 150 %, a frame has to be drawn in well under the sixtieth of a second it
+// is on view.
+func BenchmarkFrame(b *testing.B) {
+	pic := newPicture(theme.Resolve(theme.SmokedKraft, theme.ThemeAccent), 1.5, true, false)
+	img := image.NewRGBA(image.Rect(0, 0, pic.w, pic.h))
+	ms := 0.0
+	for b.Loop() {
+		pic.frame(img, ms, state{label: "Locating toolchains", done: 0.5})
+		if ms += 16; ms > introMillis {
+			ms = 0
+		}
+	}
 }

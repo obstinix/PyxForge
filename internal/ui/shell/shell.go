@@ -42,7 +42,10 @@ const (
 
 	// PrefReduceMotion turns animations off: the start-up screen is drawn still.
 	PrefReduceMotion = "appearance.reduceMotion"
-	maxLog           = 500
+	// prefASCIIArt shows pictures made of characters: on the Welcome page, in the start-up
+	// screen, where there is nothing else to show, and in About. Absent means on.
+	prefASCIIArt = "appearance.asciiArt"
+	maxLog       = 500
 	// quickOpenLimit bounds the file walk so Go to File opens instantly in huge trees.
 	quickOpenLimit = 20000
 )
@@ -348,7 +351,7 @@ func NewWithOptions(a fyne.App, root string, opts Options) *Shell {
 	}
 	// The kit's controls defer their relayouts through the shell and honour Reduce Motion.
 	kit.Defer = s.dispatch
-	kit.ReduceMotion = func() bool { return ReduceMotion(a) }
+	kit.ReduceMotion = func() bool { return ReduceMotion(a) || kit.SystemReducesMotion() }
 	s.sel = loadSelection(a.Preferences())
 	loadMaterial(a.Preferences())
 	LoadFonts(a.Preferences())

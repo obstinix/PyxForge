@@ -21,6 +21,7 @@ import (
 	"github.com/obstinix/PyxForge/internal/pty"
 	"github.com/obstinix/PyxForge/internal/toolchain"
 	"github.com/obstinix/PyxForge/internal/ui/brand"
+	"github.com/obstinix/PyxForge/internal/ui/kit"
 	"github.com/obstinix/PyxForge/internal/ui/notifications"
 	"github.com/obstinix/PyxForge/internal/ui/shell"
 	"github.com/obstinix/PyxForge/internal/ui/splash"
@@ -60,14 +61,13 @@ func main() {
 			os.Exit(2)
 		}
 	}()
+	// Starting makes and drops a lot of memory in a second. Collecting it meanwhile costs time and
+	// stops the start-up screen for a moment, so until the window is up there may be more of it.
+	collect := debug.SetGCPercent(800)
 	a := app.NewWithID("io.github.obstinix.pyxforge")
 	a.SetIcon(brand.Icon)
 	tokens := shell.ApplyAppearance(a)
-	reduce := shell.ReduceMotion(a) || splash.SystemReducesMotion()
-	minimum := splash.MinDuration // the entrance and a moment to read it, no longer
-	if reduce {
-		minimum = splash.MinStillDuration // drawn still, but not a flash on a fast start
-	}
+	reduce := shell.ReduceMotion(a) || kit.SystemReducesMotion()
 	// Start-up work runs behind the start-up screen, off the UI thread; the main window opens
 	// when it is done, and anything that failed is said there.
 	var s *shell.Shell
@@ -89,13 +89,15 @@ func main() {
 			return nil
 		}},
 	}
-	// The main window is built while the start-up screen holds still after its entrance, so its
-	// building no longer follows the screen's minimum. It is shown in the same step it is built:
-	// Fyne reapplies the theme to every window whenever a file in its settings folder changes
-	// (PyxForge's own preferences, another Fyne app's), and a window made but not yet shown has
-	// no native handle there, which crashed the start (3.1.0-rc.1, first run of the MSIX).
+	// The main window is built while the start-up screen is up. It is shown in the same step it is
+	// built: Fyne reapplies the theme to every window whenever a file in its settings folder
+	// changes (PyxForge's own preferences, another Fyne app's), and a window made but not yet shown
+	// has no native handle there, which crashed the start (3.1.0-rc.1, first run of the MSIX).
 	build := func() {
-		defer func() { s.Window().Show() }()
+		defer func() {
+			s.Window().Show()
+			s.SharpenIcon()
+		}()
 		folder := res.Folder
 		if folder == "" && len(res.Files) == 0 {
 			folder = shell.ReopenFolder(a) // Settings > Files & Explorer > Reopen Last Workspace
@@ -112,15 +114,17 @@ func main() {
 			s.OpenFile(f)
 		}
 	}
-	splash.Run(a, tokens, steps, splash.Options{ReduceMotion: reduce, MinDuration: minimum, Prepare: build}, func(errs []error) {
+	splash.Run(a, tokens, steps, splash.Options{ReduceMotion: reduce, Plain: !shell.ASCIIArt(a),
+		Prepare: build, PrepareLabel: "Opening the window"}, func(errs []error) {
 		if s == nil {
 			build()
 		}
+		debug.SetGCPercent(collect)
 		for _, err := range errs {
 			s.Notify(notifications.Warning, "Start-up", err.Error())
 		}
 		// How long the start took, in the Log tab. The aim is under 1.5 s.
-		s.LogStartup(time.Since(began), minimum)
+		s.LogStartup(time.Since(began))
 		measure := os.Getenv("PYXFORGE_STARTUP_TIME") != "" // for measuring from outside
 		s.WatchStalls(func(d time.Duration) {
 			if measure {
