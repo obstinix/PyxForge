@@ -64,7 +64,7 @@ func NewControls(v *View) *Controls {
 	c := &Controls{v: v, sections: map[string]*section{}, Presets: map[string]Settings{}}
 	c.count = kit.NewText("", kit.Label, kit.Secondary)
 	c.collapse = kit.NewIconButton(icons.ChevronDown, "Show Graph Controls", c.toggle)
-	c.collapse.Side = 26
+	c.collapse.Side = theme.IconButtonSmall
 	title := kit.NewText("Graph", kit.Strong, kit.Primary)
 	c.head = container.New(layout.NewCustomPaddedLayout(0, 0, theme.Space2, 0),
 		container.NewBorder(nil, nil, title, c.collapse, container.NewCenter(c.count)))
@@ -205,7 +205,7 @@ func (c *Controls) Rebuild() {
 				c.set(func(s *Settings) { s.Groups = slices.Delete(slices.Clone(s.Groups), gi, gi+1) })
 				c.Rebuild()
 			})
-			del.Side = 26
+			del.Side = theme.IconButtonSmall
 			groupRows = append(groupRows, container.NewBorder(nil, nil, nil, del, q))
 		}
 		addGroup := kit.NewButton("New group", func() {

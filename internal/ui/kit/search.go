@@ -22,7 +22,7 @@ func NewSearchField(placeholder string, changed func(string)) *SearchField {
 	f.ExtendBaseWidget(f)
 	f.PlaceHolder = placeholder
 	f.clear = NewIconButton(icons.X, "Clear search", func() { f.SetText("") })
-	f.clear.Side = 24
+	f.clear.Side = theme.IconButtonSmall
 	f.clear.Hide()
 	f.ActionItem = f.clear
 	f.OnChanged = func(s string) {

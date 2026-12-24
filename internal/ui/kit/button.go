@@ -30,7 +30,7 @@ type IconButton struct {
 	Label    string
 	Selected bool
 	Marker   Marker
-	Side     float32 // edge length; 0 means 32
+	Side     float32 // edge length; 0 means theme.IconButton
 	IconSize float32 // 0 means theme.IconSize
 	OnTapped func()
 
@@ -130,7 +130,7 @@ func (r *iconButtonRenderer) side() float32 {
 	if r.b.Side > 0 {
 		return r.b.Side
 	}
-	return 32
+	return theme.IconButton
 }
 
 func (r *iconButtonRenderer) Refresh() {

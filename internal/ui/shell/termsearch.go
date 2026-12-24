@@ -61,7 +61,7 @@ func newTermSearch(t *terminalHost) *termSearch {
 	next := kit.NewIconButton(icons.ChevronDown, "Next Match (Enter)", func() { b.step(1) })
 	closeBtn := kit.NewIconButton(icons.X, "Close Find (Esc)", b.close)
 	for _, btn := range []*kit.IconButton{prev, next, closeBtn} {
-		btn.Side = 28
+		btn.Side = theme.IconButtonField
 	}
 	row := container.NewBorder(nil, nil, nil, container.NewHBox(b.count, prev, next, b.match, closeBtn), b.field)
 	b.box = container.NewVBox(container.New(layout.NewCustomPaddedLayout(theme.Space1, theme.Space1, theme.Space2, theme.Space2), row), kit.NewRule(false))

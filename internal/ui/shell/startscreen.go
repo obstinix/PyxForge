@@ -14,6 +14,7 @@ import (
 	"fyne.io/fyne/v2/widget"
 	"github.com/obstinix/PyxForge/internal/ui/icons"
 	"github.com/obstinix/PyxForge/internal/ui/kit"
+	"github.com/obstinix/PyxForge/internal/ui/theme"
 )
 
 // The start screen's state.
@@ -178,7 +179,7 @@ func (s *Shell) recentRow(dir string) fyne.CanvasObject {
 			s.togglePin(dir)
 		}
 	})
-	remove.Side = 28
+	remove.Side = theme.IconButtonField
 	if _, err := os.Stat(dir); err != nil {
 		return newWelcomeRow(&welcomeRow{icon: icons.TriangleAlert, title: name, about: "Not found: " + homeShort(dir), missing: true,
 			run: func() { s.locate(dir) }, actions: []fyne.CanvasObject{kit.NewButton("Locate…", func() { s.locate(dir) }), remove}})

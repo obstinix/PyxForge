@@ -97,7 +97,7 @@ func (r *sectorGridRenderer) Refresh() {
 		if i >= min(m.Size, 512) {
 			c.FillColor = color.Transparent
 		}
-		c.CornerRadius = 1
+		c.CornerRadius = theme.RadiusMark
 	}
 	for _, reg := range m.Regions {
 		col := regionColor(reg, m.SignatureOK)
@@ -176,12 +176,12 @@ func newMapView(onSeek func(int)) *mapView {
 		func() fyne.CanvasObject {
 			sw := canvas.NewRectangle(color.Transparent)
 			sw.SetMinSize(fyne.NewSquareSize(10))
-			sw.CornerRadius = 2
+			sw.CornerRadius = theme.RadiusMark
 			where := kit.NewText("", kit.Mono, kit.Tertiary)
 			where.TextSize = theme.TextSmall
 			label := kit.NewText("", kit.Body, kit.Primary)
 			label.TextSize, label.Fit = theme.TextSmall, true
-			return container.New(layout.NewCustomPaddedLayout(2, 2, panelInset, panelInset),
+			return container.New(layout.NewCustomPaddedLayout(theme.Space1/2, theme.Space1/2, panelInset, panelInset),
 				container.NewBorder(nil, nil, container.NewHBox(container.NewCenter(sw), where, container.New(&fixedWidth{w: theme.Space1}, layout.NewSpacer())), nil, label))
 		},
 		func(i widget.ListItemID, o fyne.CanvasObject) {

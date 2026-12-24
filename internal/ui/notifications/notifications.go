@@ -182,7 +182,7 @@ func (n *Center) Post(l Level, title, body string) {
 	}
 	t := &toast{count: 1, key: key}
 	closeBtn := kit.NewIconButton(icons.X, "Dismiss notification", func() { n.remove(t) })
-	closeBtn.Side = 24
+	closeBtn.Side = theme.IconButtonSmall
 	t.title = kit.NewText(title, kit.Strong, kit.Primary)
 	// The message's rich text is inset by the theme's inner padding: the title is too, so they
 	// share a left edge.

@@ -280,7 +280,7 @@ func (s *Shell) applyTermCard() {
 	} else {
 		if t.card == nil {
 			bg := canvas.NewRectangle(color.Transparent)
-			bg.CornerRadius = 12
+			bg.CornerRadius = theme.RadiusOverlay
 			sync := func() {
 				c := theme.Pane(theme.Current().Surface.Raised)
 				if c.A != 0xff { // on glass: a little thinner than the panels around it
@@ -293,7 +293,7 @@ func (s *Shell) applyTermCard() {
 			s.onWindowAppearance(sync)
 			// The inset keeps the square text plate inside the card's rounded corners.
 			t.card = container.New(layout.NewCustomPaddedLayout(theme.Space2, theme.Space2, theme.Space2, theme.Space2),
-				container.NewStack(bg, container.New(layout.NewCustomPaddedLayout(6, 6, 6, 6), t.frame)))
+				container.NewStack(bg, container.New(layout.NewCustomPaddedLayout(theme.Space2, theme.Space2, theme.Space2, theme.Space2), t.frame)))
 		}
 		t.tab.Content = t.card
 	}

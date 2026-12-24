@@ -75,7 +75,7 @@ func (s *Shell) buildHeaderExtras() fyne.CanvasObject {
 		_, id := s.whatToRun()
 		s.cmds.Run(id)
 	})
-	build.Side, s.headerRun.Side = 28, 28
+	build.Side, s.headerRun.Side = theme.IconButtonField, theme.IconButtonField
 	s.pill = kit.NewButtonWithIcon("Stopped", icons.Square, func() {
 		s.showMachineTools()
 		s.showPanel("machine")

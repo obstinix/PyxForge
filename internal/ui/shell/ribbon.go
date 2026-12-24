@@ -55,7 +55,7 @@ func (s *Shell) ribbonGroups() ([]string, map[string][]ribbonEntry, []ribbonEntr
 // buildRibbon builds the ribbon from the registered panels.
 func (s *Shell) buildRibbon() fyne.CanvasObject {
 	toggle := kit.NewIconButton(icons.PanelLeft, "Show Names in the Ribbon", func() { s.setRibbonLabels(s.ribbonTop.Compact) })
-	toggle.Side = 32
+	toggle.Side = theme.IconButton
 	s.ribbonToggle = toggle
 	s.ribbonTopBox, s.ribbonFootBox = container.NewStack(), container.NewStack()
 	pad := layout.NewCustomPaddedLayout(theme.Space1, theme.Space1, theme.Space1, theme.Space1)

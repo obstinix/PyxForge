@@ -25,6 +25,9 @@ const (
 	PaletteWidth     float32 = 640
 	IconSize         float32 = 16
 	IconSizeLarge    float32 = 20 // rail icons
+	IconButton       float32 = 32 // an icon's button: in the ribbon and in toolbars
+	IconButtonField  float32 = 28 // beside a field, and in the header row
+	IconButtonSmall  float32 = 24 // in a panel's header, a list's row and a dialog's title
 	FocusRingWidth   float32 = 2  // one width everywhere
 	SplitDragWidth   float32 = 6  // 6–8 px drag zone around a 1 px rule
 )
@@ -34,6 +37,7 @@ const (
 	RadiusControl float32 = 4
 	RadiusPanel   float32 = 6
 	RadiusOverlay float32 = 8
+	RadiusMark    float32 = 2 // what is a few pixels large: a colour sample, a cell of the sector map
 )
 
 // Type scale: 11 / 12 / 13 / 15 / 20 / 28, in weights 400,

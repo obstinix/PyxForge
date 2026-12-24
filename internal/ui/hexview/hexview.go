@@ -551,7 +551,7 @@ func (r *renderer) Refresh() {
 		th := max(size.Height*float32(v.rows)/float32(total), 24)
 		pos := float32(float64(v.top) / float64(max(v.maxTop(), 1)))
 		thumb := rect(t.Border.Strong, size.Width-barWidth+1, pos*(size.Height-th), barWidth-3, th)
-		thumb.CornerRadius = 3
+		thumb.CornerRadius = (barWidth - 3) / 2
 	}
 	r.objects = objs
 	r.bg.Refresh()

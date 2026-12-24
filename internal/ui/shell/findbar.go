@@ -57,7 +57,7 @@ func (s *Shell) buildFindBar() *findBar {
 	next := kit.NewIconButton(icons.ChevronDown, "Next Match (Enter)", func() { b.search(false, false) })
 	closeBtn := kit.NewIconButton(icons.X, "Close Find (Esc)", b.close)
 	for _, btn := range []*kit.IconButton{prev, next, closeBtn} {
-		btn.Side = 28
+		btn.Side = theme.IconButtonField
 	}
 	findRow := container.NewBorder(nil, nil, nil,
 		container.NewHBox(b.count, prev, next, b.case_, b.word, closeBtn), b.find)

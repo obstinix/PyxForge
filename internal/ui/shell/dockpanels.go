@@ -111,7 +111,7 @@ func panelTitle(s string) *kit.Text {
 
 func headerButton(n icons.Name, label string, run func()) *kit.IconButton {
 	b := kit.NewIconButton(n, label, run)
-	b.Side = 24
+	b.Side = theme.IconButtonSmall
 	return b
 }
 

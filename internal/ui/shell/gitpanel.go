@@ -140,7 +140,7 @@ func (g *gitPanel) createRow() fyne.CanvasObject {
 	where := kit.NewNote("").Small()
 	where.Truncation = fyne.TextTruncateEllipsis
 	action := kit.NewIconButton(icons.Plus, "", nil)
-	action.Side = 24
+	action.Side = theme.IconButtonSmall
 	row := container.NewBorder(nil, nil, container.NewHBox(container.New(&fixedWidth{w: theme.Space3}, letter), name), action, where)
 	return container.New(layout.NewCustomPaddedLayout(0, 0, dockInset, dockInset-theme.Space1), row)
 }

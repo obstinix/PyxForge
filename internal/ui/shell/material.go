@@ -188,7 +188,7 @@ func newMaterialPreview(s *Shell) fyne.CanvasObject {
 		{"times 510-($-$$) db 0", t.Syntax.Number},
 		{"dw 0xaa55", t.Syntax.Constant},
 	}
-	lines := container.New(layout.NewCustomPaddedVBoxLayout(2))
+	lines := container.New(layout.NewCustomPaddedVBoxLayout(theme.Space1 / 2))
 	for _, l := range code {
 		tx := canvas.NewText(l.text, l.c)
 		tx.TextStyle.Monospace = true

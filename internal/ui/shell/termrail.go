@@ -37,7 +37,7 @@ func newSessionRail(t *terminalHost) *sessionRail {
 	r.newBtn = t.s.newCommandButton(icons.Plus, "New Terminal", "terminal.new")
 	r.kinds = kit.NewIconButton(icons.ChevronDown, "New Session of a Kind…", r.kindMenu)
 	for _, b := range []*kit.IconButton{r.newBtn, r.kinds} {
-		b.Side = 24
+		b.Side = theme.IconButtonSmall
 	}
 	r.title = panelTitle("Sessions")
 	r.head = container.New(&railHead{r: r}, r.title, r.newBtn, r.kinds)
