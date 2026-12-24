@@ -543,19 +543,11 @@ func (m *settingsModal) trustPage() *settingsPage {
 
 func (m *settingsModal) aboutPage() *settingsPage {
 	p := &settingsPage{id: "about", title: "About", icon: icons.Info}
-	info := buildinfo.Read()
-	revision := info.ShortRevision()
-	if revision == "" {
-		revision = "not recorded"
-	} else if info.Modified {
-		revision += " (modified)"
+	var facts []*kit.SettingRow
+	for _, f := range m.s.buildFacts() {
+		facts = append(facts, m.row(p, "", f[0], "", kit.NewText(f[1], kit.Mono, kit.Primary), "about", "version", "licence", "credits"))
 	}
-	fact := func(title, value string) *kit.SettingRow {
-		return m.row(p, "", title, "", kit.NewText(value, kit.Mono, kit.Primary), "about", "version")
-	}
-	p.content = kit.NewSettingGroup("PyxForge",
-		fact("Version", info.Version), fact("Revision", revision), fact("Go", info.Go), fact("Fyne", info.Fyne),
-		fact("Platform", info.OS+"/"+info.Arch), fact("License", "Apache-2.0"), fact("Workspace", m.s.root))
+	p.content = m.s.aboutContent(kit.NewSettingGroup("", facts...))
 	return p
 }
 

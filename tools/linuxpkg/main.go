@@ -73,11 +73,13 @@ func run(version, binary, out string, appimage bool) error {
 		"Geist-OFL.txt":         filepath.Join("internal", "ui", "theme", "fonts", "Geist-OFL.txt"),
 		"JetBrainsMono-OFL.txt": filepath.Join("internal", "ui", "theme", "fonts", "JetBrainsMono-OFL.txt"),
 		"Inter-OFL.txt":         filepath.Join("internal", "ui", "theme", "fonts", "Inter-OFL.txt"),
-		"Lucide-LICENSE":        filepath.Join("internal", "ui", "icons", "LICENSE")}
+		"Lucide-LICENSE":        filepath.Join("internal", "ui", "icons", "LICENSE"),
+		"Go-and-Fyne-logos.md":  filepath.Join("internal", "ui", "marks", "README.md"),
+		"Fyne-LICENSE":          filepath.Join("third_party", "fyne", "LICENSE")}
 	themes, _ := os.ReadDir("third_party") // the community themes' palettes (docs/THIRD_PARTY.md)
 	for _, e := range themes {
 		switch n := e.Name(); {
-		case !e.IsDir(), n == "inter", n == "geist", n == "jetbrainsmono", n == "lucide":
+		case !e.IsDir(), n == "inter", n == "geist", n == "jetbrainsmono", n == "lucide", n == "fyne":
 		default:
 			docs["palette-"+n+"-LICENSE"] = filepath.Join("third_party", n, "LICENSE")
 		}
@@ -216,8 +218,9 @@ Copyright: obstinix and the PyxForge contributors
 License: Apache-2.0
  On Debian systems the full text is in /usr/share/common-licenses/Apache-2.0.
 Comment: The program includes the Inter, Geist and JetBrains Mono fonts (SIL Open
- Font License 1.1), Lucide icons (ISC) and the palettes of its community themes (MIT,
- Apache-2.0); their licenses are in this folder.
+ Font License 1.1), Lucide icons (ISC), the palettes of its community themes (MIT,
+ Apache-2.0) and the logos of Go (Copyright 2018 The Go Authors) and Fyne (BSD
+ 3-Clause); their licenses are in this folder.
 `
 }
 

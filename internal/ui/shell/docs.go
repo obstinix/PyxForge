@@ -45,10 +45,15 @@ func docPath(name string) string {
 			return p
 		}
 	}
-	// A source checkout: walk up from the program and the working folder to the repository.
 	if repo == "" {
 		return ""
 	}
+	return inCheckout(repo)
+}
+
+// inCheckout finds a file of the repository when PyxForge runs in a source checkout: it walks up from
+// the program and the working folder.
+func inCheckout(repo string) string {
 	var starts []string
 	if exe, err := os.Executable(); err == nil {
 		starts = append(starts, filepath.Dir(exe))

@@ -409,6 +409,8 @@ func writeNotices(stage string) error {
 		{"Geist font", "internal/ui/theme/fonts/Geist-OFL.txt"},
 		{"JetBrains Mono font", "internal/ui/theme/fonts/JetBrainsMono-OFL.txt"},
 		{"Lucide icons", "internal/ui/icons/LICENSE"},
+		{"The logos of Go and Fyne", "internal/ui/marks/README.md"},
+		{"Fyne logo", "third_party/fyne/LICENSE"},
 	}
 	for _, p := range themePalettes() {
 		files = append(files, struct{ title, path string }(p))
@@ -674,9 +676,9 @@ func fileSum(p string) (string, error) {
 type palette struct{ title, path string }
 
 // themePalettes lists the community theme palettes under third_party, whose licences ship in
-// the notices; the fonts' and icons' licences are listed from their own folders.
+// the notices; the fonts', icons' and logos' licences are listed from their own folders.
 func themePalettes() []palette {
-	skip := map[string]bool{"inter": true, "geist": true, "jetbrainsmono": true, "lucide": true}
+	skip := map[string]bool{"inter": true, "geist": true, "jetbrainsmono": true, "lucide": true, "fyne": true}
 	entries, _ := os.ReadDir("third_party")
 	var out []palette
 	for _, e := range entries {

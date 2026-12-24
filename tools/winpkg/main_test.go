@@ -108,7 +108,7 @@ func TestNoticesCoverEveryModule(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"Git for Windows " + bundledGit().Version, "Geist font", "JetBrains Mono font", "Inter font", "Lucide icons", "catppuccin theme palette", "tokyonight theme palette",
+	for _, want := range []string{"Git for Windows " + bundledGit().Version, "Geist font", "JetBrains Mono font", "Inter font", "Lucide icons", "catppuccin theme palette", "tokyonight theme palette", "dracula theme palette", "The logos of Go and Fyne", "Fyne logo",
 		"Go module fyne.io/fyne/v2", "Go module github.com/mattn/go-runewidth", "Go module golang.org/x/sys"} {
 		if !strings.Contains(string(data), want) {
 			t.Errorf("the notices do not mention %q", want)

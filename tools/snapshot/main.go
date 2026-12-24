@@ -181,6 +181,11 @@ func main() {
 				openReadme(s, root)
 				s.Commands().Run("help.about")
 			}},
+		scenario{"about-pyxis-1440", theme.Selection{PaletteID: theme.Pyxis.ID, AccentID: theme.ThemeAccent.ID}, wide,
+			func(s *shell.Shell, root string) {
+				openReadme(s, root)
+				s.Commands().Run("help.about")
+			}},
 	)
 
 	scenarios = append(scenarios,
