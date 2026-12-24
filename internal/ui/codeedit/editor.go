@@ -17,6 +17,7 @@ import (
 
 	"github.com/obstinix/PyxForge/internal/syntax"
 	"github.com/obstinix/PyxForge/internal/textbuf"
+	"github.com/obstinix/PyxForge/internal/ui/kit"
 	"github.com/obstinix/PyxForge/internal/ui/theme"
 )
 
@@ -102,8 +103,8 @@ type Editor struct {
 	hlPending    bool
 	hlTook       time.Duration // how long the document last took to colour
 	bracket      bracketPair
-	wheel        float32 // the part of a line scrolled so far
-	hovering     bool    // info is the problem under the pointer, not something asked for
+	wheel        kit.Wheel
+	hovering     bool // info is the problem under the pointer, not something asked for
 }
 
 // LargeFileBytes is the size above which a file opens in large-file mode.
@@ -705,9 +706,7 @@ func (e *Editor) Scrolled(ev *fyne.ScrollEvent) {
 		e.Refresh()
 		return
 	}
-	e.wheel += ev.Scrolled.DY / e.cellH * 1.5
-	lines := int(e.wheel) // whole lines; the rest is kept, so slow swipes add up
-	e.wheel -= float32(lines)
+	lines := e.wheel.Lines(ev)
 	if lines != 0 {
 		e.scrollBy(-lines)
 	}

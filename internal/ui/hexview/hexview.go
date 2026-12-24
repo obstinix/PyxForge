@@ -36,6 +36,8 @@ type View struct {
 	Base uint64
 	// Dispatch runs a redraw on the UI thread when a page arrives; nil means fyne.Do.
 	Dispatch func(func())
+
+	wheel kit.Wheel
 	// OnGoTo is called for Ctrl+G, to ask for an address (Panel shows its Go to field).
 	OnGoTo func()
 	// OnFind is called for Ctrl+F.
@@ -204,11 +206,8 @@ func (v *View) scroll(n int64) {
 
 // Scrolled implements fyne.Scrollable: three rows a wheel step.
 func (v *View) Scrolled(ev *fyne.ScrollEvent) {
-	switch {
-	case ev.Scrolled.DY > 0:
-		v.scroll(-3)
-	case ev.Scrolled.DY < 0:
-		v.scroll(3)
+	if n := v.wheel.Lines(ev); n != 0 {
+		v.scroll(int64(-n))
 	}
 }
 

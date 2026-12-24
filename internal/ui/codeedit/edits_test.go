@@ -101,9 +101,9 @@ func TestSlowScrollAddsUp(t *testing.T) {
 	test.NewTempApp(t)
 	e, _, _ := open(t, "a.txt", strings.Repeat("line\n", 200))
 	for range 20 {
-		e.Scrolled(&fyne.ScrollEvent{Scrolled: fyne.NewDelta(0, -e.cellH/4)})
+		e.Scrolled(&fyne.ScrollEvent{Scrolled: fyne.NewDelta(0, -3)})
 	}
-	if e.top < 7 || e.top > 8 { // 20 × 0.25 × 1.5 = 7.5 lines
+	if e.top != 7 { // 60 of the 25 to a notch, three lines each: 7.2
 		t.Errorf("scrolled to line %d", e.top)
 	}
 }
