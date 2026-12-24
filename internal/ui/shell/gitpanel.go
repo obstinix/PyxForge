@@ -211,7 +211,7 @@ func letterRole(code byte) kit.Role {
 // into one more read.
 func (g *gitPanel) refresh() {
 	if g.s.root == "" {
-		g.setBody(placeholder(icons.GitBranch, "No Folder Open", "Open a folder to use Git."))
+		g.setBody(placeholder(icons.GitBranch, "No folder open", "Open a folder to use Git."))
 		return
 	}
 	if g.running {

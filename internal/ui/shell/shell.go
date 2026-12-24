@@ -477,7 +477,7 @@ func (s *Shell) build() *fyne.Container {
 	s.applyFilePrefs() // the hidden folders, the folder limit and the large-file limits
 	explorerBody := s.explorer.Widget()
 	if s.root == "" {
-		explorerBody = container.NewCenter(container.NewVBox(kit.NewText("No folder is open", kit.Strong, kit.Secondary), kit.NewButton("Open Folder", s.openFolder)))
+		explorerBody = container.NewCenter(container.NewVBox(kit.NewText("No folder open", kit.Strong, kit.Secondary), kit.NewButton("Open Folder", s.openFolder)))
 	}
 	// Clear of the focus ring, which crossed the first row.
 	s.explorerFrame = kit.NewFocusFrame(container.New(layout.NewCustomPaddedLayout(theme.Space1, theme.Space1, 0, 0), explorerBody))

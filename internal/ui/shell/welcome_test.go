@@ -56,7 +56,7 @@ func TestEmptyStartupAndPreference(t *testing.T) {
 			if len(entries) != 0 {
 				t.Fatal("empty startup persisted an implicit workspace")
 			}
-			if !strings.Contains(strings.Join(texts(s.explorerFrame.Content), "\n"), "No Folder Open") {
+			if !strings.Contains(strings.Join(texts(s.explorerFrame.Content), "\n"), "No folder open") {
 				t.Fatal("missing explorer empty state")
 			}
 			s.Commands().Run("help.welcome")

@@ -32,7 +32,7 @@ func workspaceTitle(root string) string {
 
 func workspaceName(root string) string {
 	if root == "" {
-		return "No Folder Open"
+		return "No folder open"
 	}
 	return filepath.Base(root)
 }
@@ -196,7 +196,7 @@ func (s *Shell) requireWorkspace() bool {
 	if s.root != "" {
 		return true
 	}
-	s.Notify(notifications.Info, "No Folder Open", "Open a project folder first. A file opened on its own can be built after you open its discovered project.")
+	s.Notify(notifications.Info, "No folder open", "Open a project folder first. A file opened on its own can be built after you open its discovered project.")
 	return false
 }
 
