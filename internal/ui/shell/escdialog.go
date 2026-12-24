@@ -151,11 +151,11 @@ func escForm(title, confirm, dismiss string, items []*widget.FormItem, callback 
 	d := newEscDialog(parent, title, form, confirm, dismiss, callback)
 	d.form = form
 	valid := func(err error) {
+		why := ""
 		if err != nil {
-			d.confirm.Disable()
-		} else {
-			d.confirm.Enable()
+			why = err.Error()
 		}
+		d.confirm.Allow(err == nil, why)
 	}
 	valid(form.Validate())
 	form.SetOnValidationChanged(valid)

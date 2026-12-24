@@ -779,5 +779,11 @@ func (v *machineViews) toggleMSR() {
 	v.showMSR = !v.showMSR
 	if v.s.mach.paused && v.s.mach.dbg != nil {
 		v.refresh()
+		return
 	}
+	does := "Registers leaves the model-specific ones out"
+	if v.showMSR {
+		does = "Registers lists the model-specific ones at the next stop"
+	}
+	v.s.flashStatus(notifications.Info, does)
 }

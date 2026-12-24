@@ -6,12 +6,15 @@ import (
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/container"
+	"fyne.io/fyne/v2/layout"
 	"github.com/obstinix/PyxForge/internal/ui/theme"
 )
 
 // Tooltips. Fyne 2.8 has none, so a hovered IconButton shows its Label after a
 // moment, in a layer of the window's content: a canvas overlay would take the keyboard focus
-// manager, and typing in the editor while the pointer rests on a button would go nowhere.
+// manager, and typing in the editor while the pointer rests on a button would go nowhere. For a
+// control of a dialog, of Settings or of a menu it is a layer of that overlay, which would cover
+// the window's.
 
 // TooltipDelay is how long the pointer rests on a control before its tooltip shows.
 const TooltipDelay = 600 * time.Millisecond
@@ -19,6 +22,7 @@ const TooltipDelay = 600 * time.Millisecond
 // Tooltips is a window's tooltip layer.
 type Tooltips struct {
 	layer *fyne.Container
+	in    *fyne.Container // where the tooltip is now: the layer, or an overlay
 	tip   *Float
 	text  *Text
 	// Dispatch runs a delayed show on the UI thread; nil means fyne.Do. Delay 0 shows at once
@@ -37,10 +41,11 @@ var active *Tooltips
 // NewTooltips returns a tooltip layer and makes it the one controls use.
 func NewTooltips() *Tooltips {
 	t := &Tooltips{Delay: TooltipDelay, text: NewText("", Body, Primary)}
-	t.tip = NewGlassFloat(t.text)
+	t.tip = NewGlassFloat(container.New(layout.NewCustomPaddedLayout(0, 0, theme.Space1, theme.Space1), t.text))
 	t.tip.Padding = theme.Space1
 	t.tip.Hide()
 	t.layer = container.NewWithoutLayout(t.tip)
+	t.in = t.layer
 	active = t
 	return t
 }
@@ -78,6 +83,14 @@ func Unhover(o fyne.CanvasObject) {
 	if active != nil {
 		active.leave(o)
 	}
+}
+
+// say shows o's tooltip now, whether or not the pointer is on it (gate).
+func (t *Tooltips) say(o fyne.CanvasObject, label string) {
+	t.mu.Lock()
+	t.owner = o
+	t.mu.Unlock()
+	t.show(o, label)
 }
 
 // hover schedules o's tooltip.
@@ -120,12 +133,13 @@ func (t *Tooltips) show(o fyne.CanvasObject, label string) {
 		return
 	}
 	d := fyne.CurrentApp().Driver()
-	at := d.AbsolutePositionForObject(o).Subtract(d.AbsolutePositionForObject(t.layer))
+	t.moveTo(o)
+	at := d.AbsolutePositionForObject(o).Subtract(d.AbsolutePositionForObject(t.in))
 	t.text.SetText(label)
 	size := t.tip.MinSize()
-	x := min(at.X, t.layer.Size().Width-size.Width-theme.Space1)
+	x := min(at.X, t.in.Size().Width-size.Width-theme.Space1)
 	y := at.Y + o.Size().Height + theme.Space1
-	if y+size.Height > t.layer.Size().Height { // no room below: above
+	if y+size.Height > t.in.Size().Height { // no room below: above
 		y = at.Y - size.Height - theme.Space1
 	}
 	if t.beside {
@@ -136,5 +150,22 @@ func (t *Tooltips) show(o fyne.CanvasObject, label string) {
 	t.tip.Resize(size)
 	t.tip.Show()
 	t.tip.Opened()
-	t.layer.Refresh()
+	t.in.Refresh()
+}
+
+// moveTo puts the tooltip in the overlay that o is in, or in the window's layer. PyxForge's overlays
+// are containers whose layouts place their first two objects only.
+func (t *Tooltips) moveTo(o fyne.CanvasObject) {
+	to := t.layer
+	if c := fyne.CurrentApp().Driver().CanvasForObject(o); c != nil {
+		if over, ok := c.Overlays().Top().(*fyne.Container); ok {
+			to = over
+		}
+	}
+	if to == t.in {
+		return
+	}
+	t.in.Remove(t.tip)
+	to.Add(t.tip)
+	t.in = to
 }

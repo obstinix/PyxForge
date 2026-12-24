@@ -24,7 +24,8 @@ type Slider struct {
 	Format    func(float64) string
 	OnChanged func(float64)
 
-	hovered, focused, disabled bool
+	hovered, focused bool
+	gate
 }
 
 var (
@@ -62,13 +63,17 @@ func (s *Slider) SetValue(v float64) {
 }
 
 // Disable makes the slider ignore input until Enable.
-func (s *Slider) Disable() { s.disabled = true; s.Refresh() }
-
-// Disabled reports whether the slider ignores input.
-func (s *Slider) Disabled() bool { return s.disabled }
+func (s *Slider) Disable() { s.Allow(false, "") }
 
 // Enable makes it work again.
-func (s *Slider) Enable() { s.disabled = false; s.Refresh() }
+func (s *Slider) Enable() { s.Allow(true, "") }
+
+// Allow makes the slider work, or greys it out and says why (gate).
+func (s *Slider) Allow(on bool, why string) {
+	if s.allow(on, why) {
+		s.Refresh()
+	}
+}
 
 // Text is the value as shown.
 func (s *Slider) Text() string {
@@ -89,7 +94,7 @@ func (s *Slider) fraction() float64 {
 func (s *Slider) trackY() float32 { return sliderLabelH + sliderKnob/2 + theme.Space1 }
 
 func (s *Slider) setFromX(x float32) {
-	if s.disabled {
+	if s.closed(s, "") {
 		return
 	}
 	w := s.Size().Width - sliderKnob
@@ -107,11 +112,11 @@ func (s *Slider) Tapped(e *fyne.PointEvent) {
 }
 func (s *Slider) Dragged(e *fyne.DragEvent)      { s.setFromX(e.Position.X) }
 func (s *Slider) DragEnd()                       {}
-func (s *Slider) MouseIn(*desktop.MouseEvent)    { s.hovered = true; s.Refresh() }
+func (s *Slider) MouseIn(*desktop.MouseEvent)    { s.hovered = true; s.Refresh(); Hover(s, s.why) }
 func (s *Slider) MouseMoved(*desktop.MouseEvent) {}
-func (s *Slider) MouseOut()                      { s.hovered = false; s.Refresh() }
+func (s *Slider) MouseOut()                      { s.hovered = false; s.Refresh(); s.left(s) }
 func (s *Slider) FocusGained()                   { s.focused = true; s.Refresh() }
-func (s *Slider) FocusLost()                     { s.focused = false; s.Refresh() }
+func (s *Slider) FocusLost()                     { s.focused = false; s.Refresh(); s.left(s) }
 func (s *Slider) TypedRune(rune)                 {}
 
 // TypedKey steps with the arrows; Shift steps ten times as far (TypedShortcut carries it).
@@ -125,7 +130,7 @@ func (s *Slider) TypedShortcut(sc fyne.Shortcut) {
 }
 
 func (s *Slider) key(k fyne.KeyName, times float64) {
-	if s.disabled {
+	if s.closed(s, "") {
 		return
 	}
 	step := s.Step

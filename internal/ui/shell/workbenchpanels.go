@@ -170,6 +170,10 @@ func (sp *searchPanel) run() {
 		sp.hits = nil
 		sp.results.set(nil)
 		sp.status.SetText("")
+		if q != "" && sp.s.root == "" {
+			sp.status.SetText(noFolder.title)
+			sp.s.refuse(noFolder)
+		}
 		return
 	}
 	sp.status.SetText("Searching…")
@@ -264,7 +268,15 @@ func (s *Shell) buildOutlinePanel() {
 				s.FocusEditor()
 			}
 		}, nil)
-	refresh := headerButton(icons.Refresh, "Refresh Outline", func() { s.outlineFor = ""; s.syncOutline() })
+	refresh := headerButton(icons.Refresh, "Refresh Outline", func() {
+		if s.activeDoc() == nil {
+			s.refuse(noFile)
+			return
+		}
+		s.outlineFor = ""
+		s.syncOutline()
+		s.flashStatus(notifications.Info, "Outline refreshed")
+	})
 	s.registerPanel(&panel{id: "outline", icon: icons.ListTree, home: areaLeft,
 		item:    container.NewTabItem("Outline", s.outline.box),
 		actions: []fyne.CanvasObject{refresh}, onShow: func() { s.outlineFor = ""; s.syncOutline() }}, false)
@@ -444,11 +456,7 @@ func (s *Shell) syncBookmarks() {
 	for _, b := range s.bookmarks {
 		for _, l := range b.Lines {
 			s.bookmarkRows = append(s.bookmarkRows, bookmarkRow{b.File, l})
-			rel, err := filepath.Rel(s.root, b.File)
-			if err != nil || strings.HasPrefix(rel, "..") {
-				rel = b.File
-			}
-			rows = append(rows, listRow{title: fmt.Sprintf("%s:%d", filepath.Base(b.File), l), detail: filepath.ToSlash(rel), icon: icons.Pin})
+			rows = append(rows, listRow{title: fmt.Sprintf("%s:%d", filepath.Base(b.File), l), detail: s.inProject(b.File), icon: icons.Pin})
 		}
 	}
 	if s.bookmarkList != nil {
@@ -472,12 +480,14 @@ func (s *Shell) buildBreakpointsPanel() {
 				s.removeBreakpoint(s.breakpointRows[i].file, s.breakpointRows[i].line)
 			}
 		})
-	clear := headerButton(icons.X, "Remove All Breakpoints", func() {
+	s.breakpointClear = headerButton(icons.X, "Remove All Breakpoints", func() {
+		n := len(s.breakpointRows)
 		s.setBreakpoints(nil)
 		s.refreshBreakpointMarks()
+		s.flashStatus(notifications.Info, "Removed "+countOf(n, "breakpoint"))
 	})
 	s.registerPanel(&panel{id: "breakpoints", icon: icons.CircleDot, home: areaRight,
-		item: container.NewTabItem("Breakpoints", s.breakpointList.box), actions: []fyne.CanvasObject{clear},
+		item: container.NewTabItem("Breakpoints", s.breakpointList.box), actions: []fyne.CanvasObject{s.breakpointClear},
 		onShow: s.syncBreakpointList}, false)
 	s.syncBreakpointList()
 }
@@ -513,10 +523,20 @@ func (s *Shell) syncBreakpointList() {
 	for _, b := range s.breakpoints {
 		for _, l := range b.Lines {
 			s.breakpointRows = append(s.breakpointRows, bookmarkRow{b.File, l})
-			rows = append(rows, listRow{title: fmt.Sprintf("%s:%d", filepath.Base(b.File), l), detail: b.File, icon: icons.Circle})
+			rows = append(rows, listRow{title: fmt.Sprintf("%s:%d", filepath.Base(b.File), l), detail: s.inProject(b.File), icon: icons.Circle})
 		}
 	}
 	s.breakpointList.set(rows)
+	s.breakpointClear.Allow(len(rows) > 0, "there are none")
+}
+
+// inProject is a file's path within the open folder, or the whole path of one outside it.
+func (s *Shell) inProject(file string) string {
+	rel, err := filepath.Rel(s.root, file)
+	if err != nil || strings.HasPrefix(rel, "..") {
+		rel = file
+	}
+	return filepath.ToSlash(rel)
 }
 
 // --- Watch: expressions read from the paused program or machine (debugpanels.go)

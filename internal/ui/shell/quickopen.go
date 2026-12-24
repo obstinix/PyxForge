@@ -13,7 +13,11 @@ import (
 
 // ShowCommands opens the command palette over every registered command.
 func (s *Shell) ShowCommands() {
-	s.palette.Show("Run a command", commandpalette.FromCommands(s.cmds.All()))
+	items := commandpalette.FromCommands(s.cmds.All())
+	for i, c := range s.cmds.All() {
+		items[i].Why = s.whyNot(c.ID).title
+	}
+	s.palette.Show("Run a command", items)
 }
 
 // QuickOpen opens the palette over the workspace's files.

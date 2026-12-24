@@ -11,7 +11,6 @@ import (
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/layout"
-	"fyne.io/fyne/v2/widget"
 
 	"github.com/obstinix/PyxForge/internal/ui/icons"
 	"github.com/obstinix/PyxForge/internal/ui/kit"
@@ -84,7 +83,6 @@ func (s *Shell) syncBell() {
 func (s *Shell) showNotificationHistory() {
 	s.notes.MarkRead()
 	list := container.NewVBox()
-	var pop *widget.PopUp
 	fill := func() {
 		list.RemoveAll()
 		entries := s.notes.History()
@@ -106,11 +104,9 @@ func (s *Shell) showNotificationHistory() {
 		container.NewBorder(nil, nil, kit.NewText("Notifications", kit.Strong, kit.Primary), clear))
 	scroll := container.NewVScroll(container.New(layout.NewCustomPaddedLayout(theme.Space1, theme.Space2, theme.Space3, theme.Space3), list))
 	scroll.SetMinSize(fyne.NewSize(380, 320))
-	pop = widget.NewPopUp(container.NewBorder(container.NewVBox(head, kit.NewRule(false)), nil, nil, nil, scroll), s.win.Canvas())
-	size := pop.MinSize()
-	c := s.win.Canvas().Size()
-	at := fyne.NewPos(c.Width-size.Width-theme.Space4, c.Height-size.Height-theme.StatusBarHeight-theme.Space2)
-	pop.ShowAtPosition(at)
+	content := container.NewBorder(container.NewVBox(head, kit.NewRule(false)), nil, nil, nil, kit.NewPlate(scroll))
+	size, c := content.MinSize(), s.win.Canvas().Size()
+	s.pop(content, fyne.NewPos(c.Width-size.Width-theme.Space4, c.Height-size.Height-theme.StatusBarHeight-theme.Space2))
 }
 
 func historyRow(e notifications.Entry) fyne.CanvasObject {

@@ -664,6 +664,10 @@ func endOf(p Pos, text string) Pos {
 	return Pos{p.Line + n, utf8.RuneCountInString(text[strings.LastIndexByte(text, '\n')+1:])}
 }
 
+// CanUndo and CanRedo say whether there is something to take back or to bring back.
+func (b *Buffer) CanUndo() bool { return len(b.undo) > 0 && !b.ReadOnly }
+func (b *Buffer) CanRedo() bool { return len(b.redo) > 0 && !b.ReadOnly }
+
 // Undo takes back the last group of edits and returns where the cursor belongs, or false
 // when there is nothing to undo.
 func (b *Buffer) Undo() (Pos, bool) {

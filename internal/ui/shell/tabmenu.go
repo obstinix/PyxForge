@@ -9,7 +9,8 @@ import (
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/container"
-	"fyne.io/fyne/v2/widget"
+
+	"github.com/obstinix/PyxForge/internal/ui/kit"
 )
 
 // Editor tab management: the tab's right-click menu, pinning, moving and closing tabs in bulk.
@@ -26,16 +27,22 @@ func (s *Shell) tabMenu(it *container.TabItem) *fyne.Menu {
 	if g.Pinned(it) {
 		pin = "Unpin"
 	}
+	at := slices.Index(g.Items, it)
+	row := func(title string, run func(), why reason) *fyne.MenuItem {
+		mi := fyne.NewMenuItem(title, run)
+		s.grey(mi, why)
+		return mi
+	}
 	items := []*fyne.MenuItem{
 		fyne.NewMenuItem("Close", func() { g.CloseIntercept(it) }),
-		fyne.NewMenuItem("Close Others", func() { s.closeOthers(it) }),
-		fyne.NewMenuItem("Close to the Right", func() { s.closeToTheRight(it) }),
-		fyne.NewMenuItem("Close Saved", s.closeSaved),
-		fyne.NewMenuItem("Close All", s.closeAllTabs),
+		row("Close Others", func() { s.closeOthers(it) }, s.whyNotClose(slices.Concat(g.Items[:at], g.Items[at+1:]), "No other tab to close")),
+		row("Close to the Right", func() { s.closeToTheRight(it) }, s.whyNotClose(g.Items[at+1:], "No tab to the right")),
+		row("Close Saved", s.closeSaved, s.whyNot("view.closeSaved")),
+		row("Close All", s.closeAllTabs, s.whyNot("view.closeAll")),
 		fyne.NewMenuItemSeparator(),
 		fyne.NewMenuItem(pin, func() { g.SetPinned(it, !g.Pinned(it)) }),
 		fyne.NewMenuItemSeparator(),
-		fyne.NewMenuItem("Split Right", func() { s.moveToGroup(it, s.groupIndex(it)+1) }),
+		row("Split Right", func() { s.moveToGroup(it, s.groupIndex(it)+1) }, s.whyNotSplit(g)),
 	}
 	if i := s.groupIndex(it); i > 0 {
 		items = append(items, fyne.NewMenuItem("Move to Left Group", func() { s.moveToGroup(it, i-1) }))
@@ -51,9 +58,24 @@ func (s *Shell) tabMenu(it *container.TabItem) *fyne.Menu {
 	return fyne.NewMenu("", items...)
 }
 
+// whyNotClose is why closing tabs would close none: there are none, or all are pinned.
+func (s *Shell) whyNotClose(tabs []*container.TabItem, none string) reason {
+	return first(unless(len(tabs) > 0, reason{none, ""}),
+		unless(len(s.unpinned(tabs)) > 0, reason{"They are pinned", "Closing many at once leaves pinned tabs open."}))
+}
+
+// whyNotSplit is why no tab of group g can go to the group at its right, a new one if g is the last.
+func (s *Shell) whyNotSplit(g *kit.Tabs) reason {
+	if slices.Index(s.groups, g) < len(s.groups)-1 {
+		return reason{}
+	}
+	return first(unless(len(g.Items) > 1, reason{"Only one tab in this group", "A file is open in one group at a time: open another file here first, then split."}),
+		unless(len(s.groups) < maxGroups, reason{"There is no room for another group", "The editor has three at most."}))
+}
+
 // showTabMenu opens a tab's menu at the pointer.
 func (s *Shell) showTabMenu(it *container.TabItem, at fyne.Position) {
-	widget.ShowPopUpMenuAtPosition(s.tabMenu(it), s.win.Canvas(), at)
+	s.showMenuAt(s.tabMenu(it), at)
 }
 
 // unpinned lists the editor tabs that a bulk close may close, among items.

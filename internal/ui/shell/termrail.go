@@ -33,7 +33,7 @@ type sessionRail struct {
 
 func newSessionRail(t *terminalHost) *sessionRail {
 	r := &sessionRail{t: t}
-	r.newBtn = kit.NewIconButton(icons.Plus, "New Terminal (Ctrl+Shift+`)", t.newSession)
+	r.newBtn = t.s.newCommandButton(icons.Plus, "New Terminal", "terminal.new")
 	r.kinds = kit.NewIconButton(icons.ChevronDown, "New Session of a Kind…", r.kindMenu)
 	for _, b := range []*kit.IconButton{r.newBtn, r.kinds} {
 		b.Side = 28
@@ -63,9 +63,8 @@ func (r *sessionRail) kindMenu() {
 			items = append(items, fyne.NewMenuItem(ts.name, func() { t.selectSession(ts) }))
 		}
 	}
-	c := t.s.win.Canvas()
 	at := fyne.CurrentApp().Driver().AbsolutePositionForObject(r.kinds).AddXY(0, r.kinds.Size().Height)
-	widget.ShowPopUpMenuAtPosition(fyne.NewMenu("", items...), c, at)
+	t.s.showMenuAt(fyne.NewMenu("", items...), at)
 }
 
 // setNarrow switches between the full rail and its icons.
@@ -121,16 +120,18 @@ func (row *railRow) TappedSecondary(e *fyne.PointEvent) {
 	t := row.r.t
 	ts := row.ts
 	split := fyne.NewMenuItem("Split Right", func() { t.splitRight(ts) })
-	split.Disabled = len(t.panes) >= 2
+	t.s.grey(split, t.s.whyNot("terminal.split"))
+	exited := fyne.NewMenuItem("Close Exited", t.closeExited)
+	t.s.grey(exited, t.s.whyNot("terminal.closeExited"))
 	m := fyne.NewMenu("",
 		fyne.NewMenuItem("Rename…", func() { t.renameSession(ts) }),
 		fyne.NewMenuItem("Restart", func() { t.restartSession(ts) }),
 		split,
 		fyne.NewMenuItemSeparator(),
 		fyne.NewMenuItem("Close", func() { t.closeSession(ts) }),
-		fyne.NewMenuItem("Close Exited", t.closeExited),
+		exited,
 	)
-	widget.ShowPopUpMenuAtPosition(m, t.s.win.Canvas(), e.AbsolutePosition)
+	t.s.showMenuAt(m, e.AbsolutePosition)
 }
 
 func (row *railRow) MouseIn(*desktop.MouseEvent) {

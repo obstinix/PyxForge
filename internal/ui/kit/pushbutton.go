@@ -101,9 +101,12 @@ type Button struct {
 	Icon     icons.Name // a leading icon, or "" for none
 	Variant  Variant
 	Compact  bool // 28 px high instead of 32
+	Held     bool // drawn as pressed: what the button opens is open
 	OnTapped func()
 
-	hovered, pressed, focused, disabled bool
+	hovered, pressed, focused bool
+	gate
+	self fyne.Widget // the button, or the widget that embeds it: what is on the window
 }
 
 var (
@@ -121,6 +124,12 @@ func NewButton(text string, tapped func()) *Button {
 	return b
 }
 
+// ExtendBaseWidget implements fyne.Widget's part for a widget that embeds the button.
+func (b *Button) ExtendBaseWidget(self fyne.Widget) {
+	b.self = self
+	b.BaseWidget.ExtendBaseWidget(self)
+}
+
 // NewButtonWithIcon returns a Default button with a leading icon.
 func NewButtonWithIcon(text string, icon icons.Name, tapped func()) *Button {
 	b := NewButton(text, tapped)
@@ -131,23 +140,38 @@ func NewButtonWithIcon(text string, icon icons.Name, tapped func()) *Button {
 // SetText changes the label.
 func (b *Button) SetText(s string) { b.Text = s; b.Refresh() }
 
+// SetHeld draws the button as pressed, or no longer.
+func (b *Button) SetHeld(on bool) { b.Held = on; b.Refresh() }
+
 // SetVariant changes the kind.
 func (b *Button) SetVariant(v Variant) { b.Variant = v; b.Refresh() }
 
 // Disable greys the button out; taps and keys do nothing until Enable.
-func (b *Button) Disable() { b.disabled = true; b.Refresh() }
+func (b *Button) Disable() { b.Allow(false, "") }
 
 // Enable makes the button work again.
-func (b *Button) Enable() { b.disabled = false; b.Refresh() }
+func (b *Button) Enable() { b.Allow(true, "") }
 
-// Disabled reports whether the button is disabled.
-func (b *Button) Disabled() bool { return b.disabled }
+// Allow enables the button, or greys it out and says why (gate).
+func (b *Button) Allow(on bool, why string) {
+	if b.allow(on, why) {
+		b.Refresh()
+	}
+}
+
+// tipName is what the button's tooltip has to name: an icon alone, not a word that is there to read.
+func (b *Button) tipName() string {
+	if b.Variant == ButtonIcon {
+		return b.Text
+	}
+	return ""
+}
 
 func (b *Button) state() ButtonState {
 	switch {
 	case b.disabled:
 		return StateDisabled
-	case b.pressed:
+	case b.pressed || b.Held:
 		return StatePressed
 	case b.hovered:
 		return StateHover
@@ -156,10 +180,8 @@ func (b *Button) state() ButtonState {
 }
 
 func (b *Button) Tapped(*fyne.PointEvent) {
-	if active != nil {
-		active.leave(b)
-	}
-	if !b.disabled && b.OnTapped != nil {
+	b.left(b.self)
+	if !b.closed(b.self, b.tipName()) && b.OnTapped != nil {
 		b.OnTapped()
 	}
 }
@@ -170,23 +192,23 @@ func (b *Button) DragEnd() { b.Click(b, b.Tapped) }
 func (b *Button) MouseIn(*desktop.MouseEvent) {
 	b.hovered = true
 	b.Refresh()
-	if active != nil && b.Variant == ButtonIcon && b.Text != "" {
-		active.hover(b, b.Text)
-	}
+	Hover(b.self, b.tip(b.tipName()))
 }
 func (b *Button) MouseMoved(*desktop.MouseEvent) {}
 func (b *Button) MouseOut() {
 	b.hovered, b.pressed = false, false
 	b.Refresh()
-	if active != nil {
-		active.leave(b)
-	}
+	b.left(b.self)
 }
 func (b *Button) MouseDown(*desktop.MouseEvent) { b.pressed = true; b.Refresh() }
 func (b *Button) MouseUp(*desktop.MouseEvent)   { b.pressed = false; b.Refresh() }
 
 func (b *Button) FocusGained() { b.focused = true; b.Refresh() }
-func (b *Button) FocusLost()   { b.focused = false; b.Refresh() }
+func (b *Button) FocusLost() {
+	b.focused = false
+	b.Refresh()
+	b.left(b.self)
+}
 func (b *Button) TypedRune(r rune) {
 	if r == ' ' {
 		b.Tapped(nil)

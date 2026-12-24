@@ -409,11 +409,17 @@ func (h *nativeHost) format(d *nativeDoc) {
 		defer cancel()
 		edits, err := c.Format(ctx, uri, width, spaces)
 		h.s.dispatch(func() {
+			n := 0
 			if err == nil {
-				_, _, err = h.applyEdits(map[string][]lsp.TextEdit{uri: edits}, c, asked)
+				n, _, err = h.applyEdits(map[string][]lsp.TextEdit{uri: edits}, c, asked)
 			}
-			if err != nil {
+			switch {
+			case err != nil:
 				h.s.Notify(notifications.Error, "Not formatted", err.Error())
+			case n == 0:
+				h.s.flashStatus(notifications.Info, d.name()+" is formatted already")
+			default:
+				h.s.flashStatus(notifications.Success, "Formatted "+d.name())
 			}
 		})
 	}()

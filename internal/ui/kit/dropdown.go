@@ -22,7 +22,8 @@ type Dropdown struct {
 	Label     string // its accessible name (the setting row's title)
 	OnChanged func(string)
 
-	hovered, focused, disabled bool
+	hovered, focused bool
+	gate
 }
 
 var (
@@ -31,6 +32,11 @@ var (
 	_ desktop.Hoverable = (*Dropdown)(nil)
 	_ fyne.Accessible   = (*Dropdown)(nil)
 )
+
+// ShowMenu opens a menu with its top-left corner at a place on the window's canvas, at least width
+// wide. The shell sets it, so a dropdown's list is on the same material as every other menu; without
+// it, as in the gallery, Fyne's own pop-up shows.
+var ShowMenu func(menu *fyne.Menu, at fyne.Position, width float32)
 
 // NewDropdown returns a dropdown with options and a selection.
 func NewDropdown(options []string, selected string, changed func(string)) *Dropdown {
@@ -52,13 +58,17 @@ func (d *Dropdown) SetSelected(s string) {
 }
 
 // Disable makes the dropdown ignore taps and keys until Enable.
-func (d *Dropdown) Disable() { d.disabled = true; d.Refresh() }
+func (d *Dropdown) Disable() { d.Allow(false, "") }
 
 // Enable makes it work again.
-func (d *Dropdown) Enable() { d.disabled = false; d.Refresh() }
+func (d *Dropdown) Enable() { d.Allow(true, "") }
 
-// Disabled reports whether the dropdown ignores taps and keys.
-func (d *Dropdown) Disabled() bool { return d.disabled }
+// Allow makes the dropdown work, or greys it out and says why (gate).
+func (d *Dropdown) Allow(on bool, why string) {
+	if d.allow(on, why) {
+		d.Refresh()
+	}
+}
 
 // Menu is the list a click opens; for tests.
 func (d *Dropdown) Menu() *fyne.Menu {
@@ -77,7 +87,7 @@ func (d *Dropdown) Tapped(*fyne.PointEvent) { d.open() }
 func (d *Dropdown) DragEnd() { d.Click(d, d.Tapped) }
 
 func (d *Dropdown) open() {
-	if d.disabled {
+	if d.closed(d, "") {
 		return
 	}
 	c := fyne.CurrentApp().Driver().CanvasForObject(d)
@@ -85,6 +95,10 @@ func (d *Dropdown) open() {
 		return
 	}
 	at := fyne.CurrentApp().Driver().AbsolutePositionForObject(d).Add(fyne.NewPos(0, d.Size().Height))
+	if ShowMenu != nil {
+		ShowMenu(d.Menu(), at, d.Size().Width)
+		return
+	}
 	pop := widget.NewPopUpMenu(d.Menu(), c)
 	pop.ShowAtPosition(at)
 	pop.Resize(fyne.NewSize(max(d.Size().Width, pop.MinSize().Width), pop.MinSize().Height))
@@ -92,18 +106,18 @@ func (d *Dropdown) open() {
 
 // step moves the choice by delta options.
 func (d *Dropdown) step(delta int) {
-	if d.disabled || len(d.Options) == 0 {
+	if d.closed(d, "") || len(d.Options) == 0 {
 		return
 	}
 	i := slices.Index(d.Options, d.Selected) + delta
 	d.SetSelected(d.Options[max(0, min(i, len(d.Options)-1))])
 }
 
-func (d *Dropdown) MouseIn(*desktop.MouseEvent)    { d.hovered = true; d.Refresh() }
+func (d *Dropdown) MouseIn(*desktop.MouseEvent)    { d.hovered = true; d.Refresh(); Hover(d, d.why) }
 func (d *Dropdown) MouseMoved(*desktop.MouseEvent) {}
-func (d *Dropdown) MouseOut()                      { d.hovered = false; d.Refresh() }
+func (d *Dropdown) MouseOut()                      { d.hovered = false; d.Refresh(); d.left(d) }
 func (d *Dropdown) FocusGained()                   { d.focused = true; d.Refresh() }
-func (d *Dropdown) FocusLost()                     { d.focused = false; d.Refresh() }
+func (d *Dropdown) FocusLost()                     { d.focused = false; d.Refresh(); d.left(d) }
 func (d *Dropdown) TypedRune(r rune) {
 	if r == ' ' {
 		d.open()

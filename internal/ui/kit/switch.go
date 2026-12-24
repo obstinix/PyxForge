@@ -32,9 +32,10 @@ type Switch struct {
 	Label     string // its accessible name (the setting row's title)
 	OnChanged func(bool)
 
-	hovered, focused, disabled bool
-	knobAt                     float32 // 0 off … 1 on, while it moves
-	anim                       *fyne.Animation
+	hovered, focused bool
+	gate
+	knobAt float32 // 0 off … 1 on, while it moves
+	anim   *fyne.Animation
 }
 
 var (
@@ -64,17 +65,21 @@ func (s *Switch) SetOn(on bool) {
 }
 
 // Disable makes the switch ignore taps and keys until Enable.
-func (s *Switch) Disable() { s.disabled = true; s.Refresh() }
+func (s *Switch) Disable() { s.Allow(false, "") }
 
 // Enable makes a disabled switch work again.
-func (s *Switch) Enable() { s.disabled = false; s.Refresh() }
+func (s *Switch) Enable() { s.Allow(true, "") }
 
-// Disabled reports whether the switch is disabled.
-func (s *Switch) Disabled() bool { return s.disabled }
+// Allow makes the switch work, or greys it out and says why (gate).
+func (s *Switch) Allow(on bool, why string) {
+	if s.allow(on, why) {
+		s.Refresh()
+	}
+}
 
 // Toggle flips the switch and reports the change.
 func (s *Switch) Toggle() {
-	if s.disabled {
+	if s.closed(s, "") {
 		return
 	}
 	s.On = !s.On
@@ -115,11 +120,11 @@ func (s *Switch) Tapped(*fyne.PointEvent) { s.Toggle() }
 
 // DragEnd is a click whose pointer moved (kit.Clicks).
 func (s *Switch) DragEnd()                       { s.Click(s, s.Tapped) }
-func (s *Switch) MouseIn(*desktop.MouseEvent)    { s.hovered = true; s.Refresh() }
+func (s *Switch) MouseIn(*desktop.MouseEvent)    { s.hovered = true; s.Refresh(); Hover(s, s.why) }
 func (s *Switch) MouseMoved(*desktop.MouseEvent) {}
-func (s *Switch) MouseOut()                      { s.hovered = false; s.Refresh() }
+func (s *Switch) MouseOut()                      { s.hovered = false; s.Refresh(); s.left(s) }
 func (s *Switch) FocusGained()                   { s.focused = true; s.Refresh() }
-func (s *Switch) FocusLost()                     { s.focused = false; s.Refresh() }
+func (s *Switch) FocusLost()                     { s.focused = false; s.Refresh(); s.left(s) }
 func (s *Switch) TypedRune(r rune) {
 	if r == ' ' {
 		s.Toggle()

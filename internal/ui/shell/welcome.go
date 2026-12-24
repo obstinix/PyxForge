@@ -46,6 +46,7 @@ func (s *Shell) welcomeView() fyne.CanvasObject {
 	}
 	first := row(icons.FolderOpen, "Open Folder…", "file.openFolder", s.openFolder)
 	first.primary = true
+	s.welcomeFirst = first
 	start := welcomeSection("Start", container.New(layout.NewCustomPaddedVBoxLayout(theme.Space1/2),
 		first,
 		row(icons.Layers, "New Project…", "file.newProject", s.newProject),

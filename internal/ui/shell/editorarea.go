@@ -205,7 +205,9 @@ func (s *Shell) closeEditor() {
 // file changed on disk under unsaved changes is not written: the user is asked instead.
 func (s *Shell) saveCurrent() {
 	if d := s.activeDoc(); d != nil {
-		s.nat.save(d)
+		if s.nat.save(d) {
+			s.flashStatus(notifications.Success, "Saved "+d.name())
+		}
 		return
 	}
 	s.Notify(notifications.Info, "Nothing to save", "No file is open in the editor.")

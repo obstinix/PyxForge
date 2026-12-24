@@ -743,6 +743,18 @@ func (m *Model) ToggleFold(l int) bool {
 	return true
 }
 
+// ToggleBlock folds or unfolds the block that starts on line l, else the innermost one l is in. It
+// reports false when there is none.
+func (m *Model) ToggleBlock(l int) bool {
+	const above = 5000 // a block that long is folded from its first line
+	for start := l; start >= max(0, l-above); start-- {
+		if last, ok := m.FoldRange(start); ok && (start == l || last >= l) {
+			return m.ToggleFold(start)
+		}
+	}
+	return false
+}
+
 // Folded reports whether line l starts a folded region, and its last hidden line.
 func (m *Model) Folded(l int) (int, bool) {
 	e, ok := m.folds[l]

@@ -159,34 +159,30 @@ func (v *debugPanels) sync() {
 	if v.state.Text != h.title() {
 		v.state.SetText(h.title())
 	}
-	keyed := func(id, label string) string {
-		if k := v.h.s.keyLabel(id); k != "" {
-			return label + " (" + k + ")"
-		}
-		return label
-	}
+	keyed := h.s.withKey
 	if h.state == hostRunning {
-		v.run.Icon, v.run.Label = icons.Pause, keyed("debug.pause", "Pause")
+		v.run.Icon, v.run.Label = icons.Pause, keyed("Pause", "debug.pause")
 	} else {
-		v.run.Icon, v.run.Label = icons.Play, keyed("debug.continue", "Continue")
+		v.run.Icon, v.run.Label = icons.Play, keyed("Continue", "debug.continue")
 	}
-	v.over.Label = keyed("debug.nextInstruction", "Step Over")
-	v.into.Label = keyed("debug.stepInstruction", "Step Into")
-	v.out.Label = keyed("debug.stepOut", "Step Out")
-	enable := func(b *kit.IconButton, on bool) {
-		if on {
-			b.Enable()
-		} else {
-			b.Disable()
-		}
+	v.over.Label = keyed("Step Over", "debug.nextInstruction")
+	v.into.Label = keyed("Step Into", "debug.stepInstruction")
+	v.out.Label = keyed("Step Out", "debug.stepOut")
+	why := "nothing is being debugged"
+	switch h.state {
+	case hostStarting:
+		why = "the program is starting"
+	case hostRunning:
+		why = "the program is running; pause it first"
 	}
 	stopped := h.state == hostStopped
-	enable(v.run, stopped || h.state == hostRunning)
+	v.run.Allow(stopped || h.state == hostRunning, why)
 	for _, b := range []*kit.IconButton{v.over, v.into, v.out} {
-		enable(b, stopped)
+		b.Allow(stopped, why)
 	}
-	enable(v.end, h.active())
-	enable(v.again, h.again != nil)
+	v.end.Allow(h.active(), why)
+	v.again.Allow(h.again != nil, "nothing was debugged yet")
+	h.s.syncButtons()
 	switch {
 	case h.state == hostRunning:
 		v.stackHead.SetText("Call stack: shown when the program pauses")

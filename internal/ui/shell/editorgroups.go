@@ -153,7 +153,7 @@ func (s *Shell) removeTab(it *container.TabItem) {
 // the group's last tab and other groups remain.
 func (s *Shell) tabClosed(it *container.TabItem) {
 	if it == s.welcome {
-		s.welcome, s.welcomeRecent = nil, nil
+		s.welcome, s.welcomeRecent, s.welcomeFirst, s.welcomeArt = nil, nil, nil, nil
 	}
 	if s.graphs != nil && it == s.graphs.item {
 		s.graphs.view.StopLayout() // the layout stops with its tab; reopening starts it again

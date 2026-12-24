@@ -461,6 +461,7 @@ func (m *settingsModal) hotkeysPage() *settingsPage {
 	s := m.s
 	p := &settingsPage{id: "hotkeys", title: "Hotkeys", icon: icons.Command}
 	list := container.NewVBox()
+	resetAll := kit.NewButton("Reset All Keys", nil)
 	var fill func(filter string)
 	current := ""
 	editing := ""
@@ -503,10 +504,11 @@ func (m *settingsModal) hotkeysPage() *settingsPage {
 		}
 		list.Objects = []fyne.CanvasObject{kit.NewSettingGroup("", rows...)}
 		list.Refresh()
+		resetAll.Allow(len(s.keyOverrides()) > 0, "No key was changed")
 	}
 	filter := kit.NewSearchField("Filter commands or keys…", fill)
 	fill("")
-	resetAll := kit.NewButton("Reset All Keys", func() { s.resetAllKeys(); refill() })
+	resetAll.OnTapped = func() { s.resetAllKeys(); refill() }
 	note := m.row(p, "", "Changing keys", "Change gives a command the next Ctrl or Ctrl+Shift chord you press; a key another command has is taken from it after you say so. Alt is never used, nor the editor's own keys. The keymap document explains why.",
 		resetAll, "rebind", "shortcut", "keybinding", "reset")
 	p.content = container.New(layout.NewCustomPaddedVBoxLayout(theme.Space4), kit.NewSettingGroup("", note), filter, list)

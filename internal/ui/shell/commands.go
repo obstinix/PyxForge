@@ -65,7 +65,10 @@ func (s *Shell) registerCommands() {
 		d.ed.Refresh()
 	}))
 	add("editor.fold", "Editor", "Fold or Unfold Block", nil, onDoc(func(d *nativeDoc) {
-		d.ed.ToggleFold(d.ed.Cur.Line)
+		if !d.ed.ToggleBlock(d.ed.Cur.Line) {
+			s.refuse(reason{"Nothing to fold", "The cursor is not in a block that spans lines."})
+			return
+		}
 		d.ed.Refresh()
 	}))
 	add("file.new", "File", "New File", ctrl(fyne.KeyN), s.newUntitled)
@@ -115,7 +118,7 @@ func (s *Shell) registerCommands() {
 	add("problems.next", "Go", "Next Problem", chord(fyne.KeyF8), func() { s.stepProblem(1) })
 	add("problems.previous", "Go", "Previous Problem", chord(fyne.KeyF7), func() { s.stepProblem(-1) })
 	add("build.profile", "Build", "Choose Build Profile", nil, s.chooseBuildProfile)
-	add("git.refresh", "Git", "Refresh Status", nil, s.gitp.refresh)
+	add("git.refresh", "Git", "Refresh Status", nil, func() { s.gitp.tell = true; s.gitp.refresh() })
 	add("git.diffCurrent", "Git", "Show Changes in Current File", nil, s.gitp.diffCurrent)
 	add("git.fetch", "Git", "Fetch", nil, s.gitp.fetch)
 	add("git.pull", "Git", "Pull", nil, s.gitp.pull)
@@ -250,7 +253,7 @@ func (s *Shell) registerCommands() {
 	add("terminal.nextPrompt", "Terminal", "Next Command in Terminal", chord(fyne.KeyDown), showTerm(func() { s.term.view.JumpPrompt(1) }))
 	add("file.openFolder", "File", "Open Folder…", nil, s.openFolder)
 	add("file.recent", "File", "Open Recent…", nil, s.chooseRecent)
-	add("explorer.reload", "Explorer", "Reload", nil, s.explorer.Reload)
+	add("explorer.reload", "Explorer", "Reload", nil, s.reloadExplorer)
 	add("explorer.newFile", "Explorer", "New File…", nil, func() { s.newEntry(false) })
 	add("explorer.newFolder", "Explorer", "New Folder…", nil, func() { s.newEntry(true) })
 	add("explorer.reveal", "Explorer", "Reveal Active File", nil, s.revealActive)
@@ -263,7 +266,7 @@ func (s *Shell) registerCommands() {
 	add("view.nextTab", "View", "Next Tab", ctrlTab(false), func() { s.cycleTab(1) }, chord(fyne.KeyPageDown))
 	add("view.previousTab", "View", "Previous Tab", ctrlTab(true), func() { s.cycleTab(-1) }, chord(fyne.KeyPageUp))
 	add("view.focusExplorer", "View", "Focus Explorer", nil, s.FocusExplorer)
-	add("view.focusEditor", "View", "Focus Editor", nil, s.FocusEditor)
+	add("view.focusEditor", "View", "Focus Editor", nil, func() { s.FocusEditor(); s.focusWelcome() })
 	add("view.focusPanel", "View", "Focus Panel", nil, s.FocusPanel)
 	add("view.focusInspector", "View", "Focus Right Sidebar", nil, s.FocusInspector)
 	// Every panel has a Show command and a Move command per area (every panel,
@@ -322,7 +325,7 @@ func (s *Shell) registerCommands() {
 		add("prefs.accent."+id, "Accent", a.Name, nil, func() { s.setAccent(id) })
 	}
 	add("prefs.reset", "Preferences", "Reset Appearance", nil, s.confirmReset)
-	add("help.welcome", "Help", "Welcome", nil, s.showWelcome)
+	add("help.welcome", "Help", "Welcome", nil, func() { s.showWelcome(); s.focusWelcome() })
 	add("help.setup", "Help", "Setup Wizard…", nil, s.openSetupWizard)
 	add("file.closeWorkspace", "File", "Close Workspace", nil, s.closeWorkspace)
 	add("file.newProject", "File", "New Project", nil, s.newProject)
@@ -337,6 +340,7 @@ func (s *Shell) setPalette(id string) {
 	sel := s.sel
 	sel.PaletteID = id
 	s.SetSelection(sel)
+	s.flashStatus(notifications.Info, "Theme: "+s.themeLabel()) // the theme in force may be the one chosen
 }
 
 func (s *Shell) setAccent(id string) {
@@ -344,6 +348,7 @@ func (s *Shell) setAccent(id string) {
 	sel := s.sel
 	sel.AccentID = id
 	s.SetSelection(sel)
+	s.flashStatus(notifications.Info, "Theme: "+s.themeLabel())
 }
 
 // chooseTheme lists the themes in the palette.

@@ -22,6 +22,9 @@ type Item struct {
 	Keys   string // keybinding, shown in mono
 	Icon   icons.Name
 	Run    func()
+	// Why, when set, says why the item cannot do anything now: it is shown greyed out with that,
+	// after the ones that can.
+	Why string
 }
 
 // FromCommands turns registry commands into palette items.
@@ -34,6 +37,9 @@ func FromCommands(cs []command.Command) []Item {
 }
 
 const maxRows = 10
+
+// whyPenalty puts an item that cannot do anything now behind those that match about as well.
+const whyPenalty = 6
 
 // Palette is a glass overlay attached to one canvas.
 type Palette struct {
@@ -134,6 +140,9 @@ func (p *Palette) filter() {
 		var hits []hit
 		for _, it := range p.items {
 			if s, ok := command.Score(q, it.Title, it.Detail); ok {
+				if it.Why != "" {
+					s -= whyPenalty
+				}
 				hits = append(hits, hit{it, s})
 			}
 		}
@@ -202,7 +211,11 @@ func (p *Palette) updateRow(id widget.ListItemID, o fyne.CanvasObject) {
 		icon.Refresh()
 	}
 	setTitle(row[1].(*fyne.Container), it, p.entry.Text)
-	row[2].(*kit.Text).SetText(it.Detail)
+	detail := it.Detail
+	if it.Why != "" {
+		detail = it.Why
+	}
+	row[2].(*kit.Text).SetText(detail)
 	row[4].(*kit.Text).SetText(it.Keys)
 	o.(*fyne.Container).Refresh() // re-lay out: the texts just changed width
 }
@@ -225,6 +238,10 @@ func setTitle(c *fyne.Container, it Item, query string) {
 		matched[i] = true
 	}
 	c.Objects = c.Objects[:0]
+	role := kit.Primary
+	if it.Why != "" {
+		role = kit.Tertiary
+	}
 	rs := []rune(it.Title)
 	for start := 0; start < len(rs); {
 		end := start
@@ -235,7 +252,7 @@ func setTitle(c *fyne.Container, it Item, query string) {
 		if matched[start] {
 			face = kit.Strong
 		}
-		c.Objects = append(c.Objects, kit.NewText(string(rs[start:end]), face, kit.Primary))
+		c.Objects = append(c.Objects, kit.NewText(string(rs[start:end]), face, role))
 		start = end
 	}
 	c.Refresh()

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -42,6 +43,7 @@ type gitPanel struct {
 	stashBox  *fyne.Container
 	stashes   []git.Stash
 
+	unstageAll                 *kit.IconButton
 	fetchBtn, pullBtn, pushBtn *kit.Button
 	stopNet                    *kit.IconButton    // stops the fetch, pull or push running
 	netBusy                    string             // what runs ("Pulling…"), or ""
@@ -58,6 +60,7 @@ type gitPanel struct {
 	loaded  bool // a status has been read at least once
 	running bool // a refresh is in flight
 	again   bool // another refresh was asked for while one ran
+	tell    bool // the user asked for the refresh: say when it is done
 	done    chan struct{}
 }
 
@@ -74,12 +77,11 @@ func (s *Shell) buildGitPanel() *container.TabItem {
 	g.scheduleFetch()
 	g.branch = kit.NewNote("").Small()
 	g.branch.Truncation = fyne.TextTruncateEllipsis
-	refresh := kit.NewIconButton(icons.Refresh, "Refresh Git status", g.refresh)
-	stageAll := kit.NewIconButton(icons.Plus, "Stage all changes", func() { g.apply("stage", true, nil) })
-	unstageAll := kit.NewIconButton(icons.Minus, "Unstage all", func() { g.apply("unstage", true, nil) })
-	g.branchBtn = newStatusAction(icons.GitBranch, "branch", g.chooseBranch)
-	stash := kit.NewIconButton(icons.Square, "Stash changes", g.stashChanges)
-	stash.Icon = icons.List
+	refresh := s.newCommandButton(icons.Refresh, "Refresh Git Status", "git.refresh")
+	stageAll := s.newCommandButton(icons.Plus, "Stage All Changes", "git.stageAll")
+	g.unstageAll = kit.NewIconButton(icons.Minus, "Unstage All", func() { g.apply("unstage", true, nil) })
+	g.branchBtn = newStatusAction(icons.GitBranch, "branch", "Switch Branch…", g.chooseBranch)
+	stash := s.newCommandButton(icons.List, "Stash Changes", "git.stash")
 	g.fetchBtn = kit.NewButton("Fetch", g.fetch)
 	g.pullBtn = kit.NewButton("Pull", g.pull)
 	g.pushBtn = kit.NewButton("Push", g.push)
@@ -91,7 +93,7 @@ func (s *Shell) buildGitPanel() *container.TabItem {
 	// The upstream text gives way first; in a panel narrower than the rest, the bar scrolls
 	// sideways rather than cutting buttons off.
 	g.barRow = container.NewBorder(nil, nil, g.branchBtn,
-		container.NewHBox(g.fetchBtn, g.pullBtn, g.pushBtn, g.stopNet, stageAll, unstageAll, stash, refresh), g.branch)
+		container.NewHBox(g.fetchBtn, g.pullBtn, g.pushBtn, g.stopNet, stageAll, g.unstageAll, stash, refresh), g.branch)
 	bar := kit.Row(theme.TabBarHeight, container.NewHScroll(g.barRow))
 	g.bar = bar
 	top := container.NewVBox(container.New(layout.NewCustomPaddedLayout(0, 0, theme.Space2, theme.Space1), bar), kit.NewRule(false))
@@ -114,7 +116,7 @@ func (s *Shell) buildGitPanel() *container.TabItem {
 	g.message.SetMinRowsVisible(4)
 	g.commit = kit.NewButtonWithIcon("Commit", icons.GitCommit, g.doCommit)
 	g.commit.Variant = kit.ButtonCTA
-	g.setCommitEnabled(false)
+	g.commit.Allow(false, nothingStaged)
 	g.history = container.NewVBox()
 	recent := kit.Title("Recent commits")
 	g.stashBox = container.NewVBox()
@@ -260,6 +262,15 @@ func (g *gitPanel) show(repo *git.Repo, st git.Status, log []string, err error) 
 			g.refresh()
 		}
 	}()
+	if g.tell {
+		g.tell = false
+		switch {
+		case errors.Is(err, git.ErrNoRepo):
+			g.s.refuse(noRepo)
+		case err == nil:
+			g.s.flashStatus(notifications.Info, "Git status is up to date")
+		}
+	}
 	switch {
 	case errors.Is(err, git.ErrNoRepo):
 		g.repo, g.loaded = nil, false
@@ -328,13 +339,15 @@ func (g *gitPanel) show(repo *git.Repo, st git.Status, log []string, err error) 
 	g.commit.SetText("Commit")
 	if conflicts > 0 { // Git refuses to commit unmerged files
 		g.commit.SetText("Resolve " + countOf(conflicts, "conflict") + " first")
-		g.setCommitEnabled(false)
+		g.commit.Allow(false, "Git does not commit files with conflicts")
 	} else if staged > 0 {
 		g.commit.SetText(fmt.Sprintf("Commit %s", countOf(staged, "file")))
-		g.setCommitEnabled(true)
+		g.commit.Enable()
 	} else {
-		g.setCommitEnabled(false)
+		g.commit.Allow(false, nothingStaged)
 	}
+	g.unstageAll.Allow(slices.ContainsFunc(st.Files, git.File.Staged), "nothing is staged")
+	g.s.syncButtons()
 	g.history.RemoveAll()
 	for _, l := range log {
 		t := widget.NewLabel(l)
@@ -429,14 +442,14 @@ func (g *gitPanel) doCommit() {
 		g.s.win.Canvas().Focus(g.message)
 		return
 	}
-	g.setCommitEnabled(false)
+	g.commit.Allow(false, "Git is committing")
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 		defer cancel()
 		hash, err := repo.Commit(ctx, msg)
 		g.s.dispatch(func() {
 			if g.askHooks(err, "Commit", g.doCommit) {
-				g.setCommitEnabled(true)
+				g.commit.Enable()
 				return
 			}
 			if err != nil {
@@ -450,15 +463,8 @@ func (g *gitPanel) doCommit() {
 	}()
 }
 
-// setCommitEnabled enables or disables Commit; kit.Button draws its icon in its label's colour,
-// so the icon follows.
-func (g *gitPanel) setCommitEnabled(on bool) {
-	if on {
-		g.commit.Enable()
-		return
-	}
-	g.commit.Disable()
-}
+// nothingStaged is why Commit is greyed out most of the time.
+const nothingStaged = "Stage a file first: + on its row, or Stage All Changes"
 
 func firstLine(s string) string {
 	s = strings.TrimSpace(s)

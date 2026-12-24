@@ -39,6 +39,19 @@ func (q queue) pumpWithin(t *testing.T, what string, d time.Duration, cond func(
 	}
 }
 
+// rest runs the UI's queued work until none comes for a moment.
+func (q queue) rest() {
+	for idle := 0; idle < 3; {
+		select {
+		case f := <-q:
+			f()
+			idle = 0
+		case <-time.After(5 * time.Millisecond):
+			idle++
+		}
+	}
+}
+
 // newEditorShell is a shell that edits files (PyxForge's editor), with a queue for work
 // posted to the UI thread, in an empty workspace.
 func newEditorShell(t *testing.T) (*Shell, string, queue) {

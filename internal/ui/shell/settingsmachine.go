@@ -157,7 +157,7 @@ func (m *settingsModal) sourceControlPage() *settingsPage {
 	fields := map[string]*dialogEntry{git.KeyUserName: name, git.KeyUserEmail: email, git.KeyDefaultBranch: branch}
 	save := kit.NewButton("Save to Git", nil)
 	save.Variant = kit.ButtonCTA
-	save.Disable()
+	save.Allow(false, "Git's settings are being read")
 	read := func() {
 		go func() {
 			ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
@@ -173,6 +173,7 @@ func (m *settingsModal) sourceControlPage() *settingsPage {
 			}
 			s.dispatch(func() {
 				if ferr != nil {
+					save.Allow(false, "Git's settings could not be read")
 					s.Notify(notifications.Warning, "Git's settings could not be read", ferr.Error()+". Tools: Doctor… finds or installs Git.")
 					return
 				}
@@ -188,7 +189,7 @@ func (m *settingsModal) sourceControlPage() *settingsPage {
 		for k, e := range fields {
 			vals[k] = e.Text
 		}
-		save.Disable()
+		save.Allow(false, "Git is saving them")
 		go func() {
 			ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 			defer cancel()

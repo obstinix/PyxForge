@@ -64,17 +64,21 @@ func (s *Shell) setTextSize(pref string, size float32) float32 {
 func (s *Shell) textSizeControl(pref, sample string) fyne.CanvasObject {
 	value := kit.NewText("", kit.Mono, kit.Primary)
 	preview := kit.NewText(sample, kit.Mono, kit.Secondary)
+	var smaller, larger, reset *kit.Button
 	show := func(size float32) {
 		value.SetText(fmt.Sprintf("%g", size))
 		preview.TextSize = size
 		preview.Refresh()
+		smaller.Allow(size > minTextSize, "This is the smallest size")
+		larger.Allow(size < maxTextSize, "This is the largest size")
+		reset.Allow(size != defaultTextSize(pref), "This is the default size")
 	}
 	step := func(by float32) func() {
 		return func() { show(s.setTextSize(pref, s.textSize(pref)+by)) }
 	}
-	smaller := kit.NewButton("−", step(-1))
-	larger := kit.NewButton("+", step(1))
-	reset := kit.NewButton("Reset", func() { show(s.setTextSize(pref, defaultTextSize(pref))) })
+	smaller = kit.NewButton("−", step(-1))
+	larger = kit.NewButton("+", step(1))
+	reset = kit.NewButton("Reset", func() { show(s.setTextSize(pref, defaultTextSize(pref))) })
 	smaller.Variant, larger.Variant = kit.ButtonGhost, kit.ButtonGhost
 	show(s.textSize(pref))
 	return container.NewVBox(

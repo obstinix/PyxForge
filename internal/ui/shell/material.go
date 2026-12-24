@@ -72,24 +72,17 @@ func (m *settingsModal) materialRows(p *settingsPage) []*kit.SettingRow {
 	pr := s.app.Preferences()
 	glass := theme.GlassOn()
 	step := glassBlurStep(pr)
-	var blur *kit.Slider
+	var follow func()
 	material := kit.NewDropdown([]string{materialFlat, materialGlass}, map[bool]string{false: materialFlat, true: materialGlass}[glass],
 		func(v string) {
 			s.setMaterial(v == materialGlass, glassBlurStep(pr))
-			if v == materialGlass {
-				blur.Enable()
-			} else {
-				blur.Disable()
-			}
+			follow()
 		})
 	material.Label = "Material"
-	blur = kit.NewSlider("Blur strength", 0, 2, 1, float64(step), func(v float64) {
+	blur := kit.NewSlider("Blur strength", 0, 2, 1, float64(step), func(v float64) {
 		s.setMaterial(theme.GlassOn(), int(v))
 	})
 	blur.Format = func(v float64) string { return blurNames[int(v)] }
-	if !glass {
-		blur.Disable()
-	}
 	tint := kit.NewSlider("Glass intensity", float64(theme.GlassIntensityMin), float64(theme.GlassIntensityMax), 0.01,
 		float64(theme.GlassIntensity()), func(v float64) {
 			pr.SetFloat(prefGlassTint, v)
@@ -128,20 +121,9 @@ func (m *settingsModal) materialRows(p *settingsPage) []*kit.SettingRow {
 		s.backdrop.setDrift(on)
 	})
 	drift.Label = "Drift"
-	// Ambience and Drift are the low-poly background's own settings: usable while it is on.
-	follow := func(on bool) {
-		if on {
-			amb.Enable()
-			drift.Enable()
-		} else {
-			amb.Disable()
-			drift.Disable()
-		}
-	}
-	follow(pr.Bool(prefLowPoly))
 	lowPoly := kit.NewSwitch(pr.Bool(prefLowPoly), func(on bool) {
 		s.SetLowPoly(on)
-		follow(on)
+		follow()
 		s.logf("Appearance: low-poly background %s", map[bool]string{true: "on", false: "off"}[on])
 	})
 	lowPoly.Label = "Low-Poly Background"
@@ -150,6 +132,24 @@ func (m *settingsModal) materialRows(p *settingsPage) []*kit.SettingRow {
 		s.backdrop.redraw()
 	})
 	wall.Label = "Wallpaper behind glass"
+	// What the glass is made of shows only on glass, and Ambience and Drift are the low-poly
+	// background's own settings.
+	follow = func() {
+		glass, facets := theme.GlassOn(), pr.Bool(prefLowPoly)
+		const needsGlass = "Choose Liquid Glass as the Material first"
+		blur.Allow(glass, needsGlass)
+		tint.Allow(glass, needsGlass)
+		edge.Allow(glass, needsGlass)
+		wall.Allow(glass, needsGlass)
+		lowPoly.Allow(glass, needsGlass)
+		why := needsGlass
+		if glass {
+			why = "Turn on Low-Poly Background first"
+		}
+		amb.Allow(glass && facets, why)
+		drift.Allow(glass && facets, why)
+	}
+	follow()
 	return []*kit.SettingRow{
 		m.row(p, prefMaterial, "Material", "Liquid Glass, the default, makes the sidebars, dock, header, tab rows and editor glass, and blurs what is behind floating surfaces; code, the terminal, lists and descriptions keep a near-solid plate. Flat makes everything opaque.",
 			material, "glass", "liquid", "blur", "translucent", "flat"),

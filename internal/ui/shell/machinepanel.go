@@ -97,6 +97,7 @@ func (m *machine) reset() {
 				return
 			}
 			m.s.logf("Machine reset")
+			m.s.flashStatus(notifications.Success, "Machine reset")
 		})
 	}()
 }

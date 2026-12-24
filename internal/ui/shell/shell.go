@@ -67,6 +67,7 @@ type Shell struct {
 	welcome          *container.TabItem
 	welcomeHead      *fyne.Container    // its name, over the card
 	welcomeArt       *asciiart.Backdrop // the compass behind it
+	welcomeFirst     *welcomeRow
 	welcomeRecent    *fyne.Container
 	welcomeScroll    *container.Scroll
 	guide            *bootGuide      // the way to a first boot, while somebody is on it (firstboot.go)
@@ -80,12 +81,14 @@ type Shell struct {
 	// Hotkeys rebinds from them (keybind.go).
 	defaultKeys map[string]*desktop.CustomShortcut
 	cmdRuns     map[string]func()
-	menuBar     *fyne.Container // File, Edit, View, Go, Run, Help (menus.go)
-	tips        *kit.Tooltips   // icon buttons' tooltips
-	emptyNote   *kit.Note       // the editor's empty state's note, which wraps
-	emptyTitle  *kit.Text       // its "No file open"
-	openMenu    *menuPop        // the menu showing, if one is
-	ribbonLast  string          // the panel the ribbon last brought into view
+	menuBar     *fyne.Container           // File, Edit, View, Go, Run, Help (menus.go)
+	menuWhy     map[*fyne.MenuItem]reason // why the items of the last menu built are greyed out
+	tips        *kit.Tooltips             // icon buttons' tooltips
+	emptyNote   *kit.Note                 // the editor's empty state's note, which wraps
+	emptyTitle  *kit.Text                 // its "No file open"
+	openMenu    *menuPop                  // the menu showing, if one is
+	cmdButtons  []commandButton           // the toolbar buttons that run commands (available.go)
+	ribbonLast  string                    // the panel the ribbon last brought into view
 	// The project graph (graphhost.go), the Graph view's settings and its saved views.
 	graphs          *graphHost
 	forge           *notesHost // Forge Notes (noteshost.go)
@@ -177,25 +180,28 @@ type Shell struct {
 	crumb         *kit.Text // the header's breadcrumb (headerrow.go)
 	crumbParts    []string  // the workspace, the folders and the file it names
 	headerRow     *fyne.Container
+	headerRun     *kit.IconButton // runs the machine or the file (whatToRun)
+	headerPalette *kit.Button
 	pill          *kit.Button // the machine's state
 
 	// The panels of workbenchpanels.go.
-	search         *searchPanel
-	outline        *rowList
-	outlineItems   []outlineItem
-	outlineFor     string // the file and version the outline lists
-	outlineTimer   *time.Timer
-	bookmarks      []Breakpoint
-	bookmarkList   *rowList
-	bookmarkRows   []bookmarkRow
-	breakpointList *rowList
-	breakpointRows []bookmarkRow
-	watches        []string
-	watchGen       int // counts reads of the watches: only the last one's values are shown
-	watchList      *rowList
+	search          *searchPanel
+	outline         *rowList
+	outlineItems    []outlineItem
+	outlineFor      string // the file and version the outline lists
+	outlineTimer    *time.Timer
+	bookmarks       []Breakpoint
+	bookmarkList    *rowList
+	bookmarkRows    []bookmarkRow
+	breakpointList  *rowList
+	breakpointClear *kit.IconButton
+	breakpointRows  []bookmarkRow
+	watches         []string
+	watchGen        int // counts reads of the watches: only the last one's values are shown
+	watchList       *rowList
 
-	statusBranch, statusEditor *statusItem
-	statusMachine              *statusItem // QEMU's state while it runs
+	statusBranch, statusEditor *statusAction
+	statusMachine              *statusAction // QEMU's state while it runs
 	statusTheme                *statusAction
 
 	// The editor, started on the first open.
@@ -355,6 +361,11 @@ func NewWithOptions(a fyne.App, root string, opts Options) *Shell {
 	}
 	// The kit's controls defer their relayouts through the shell and honour Reduce Motion.
 	kit.Defer = s.dispatch
+	kit.ShowMenu = func(menu *fyne.Menu, at fyne.Position, width float32) {
+		s.showMenuAt(menu, at)
+		s.openMenu.width = width
+		s.openMenu.layer.Refresh()
+	}
 	kit.ReduceMotion = func() bool { return ReduceMotion(a) || kit.SystemReducesMotion() }
 	s.sel = loadSelection(a.Preferences())
 	loadMaterial(a.Preferences())
@@ -378,7 +389,7 @@ func NewWithOptions(a fyne.App, root string, opts Options) *Shell {
 	s.addRecent(prefRecentFolders, s.root)
 	s.registerCommands()
 	s.applyKeyOverrides() // Settings > Hotkeys' changes
-	s.fillEmptyKeys()
+	s.keysChanged()
 	if opts.window == nil {
 		s.fitWindow(fyne.NewSize(1440, 900))
 	}
@@ -493,7 +504,7 @@ func (s *Shell) build() *fyne.Container {
 	for a := areaID(0); a < areaCount; a++ {
 		s.areas[a] = newArea(s, a)
 	}
-	reload := headerButton(icons.Refresh, "Reload Explorer", s.explorer.Reload)
+	reload := headerButton(icons.Refresh, "Reload Explorer", s.reloadExplorer)
 	s.registerPanel(&panel{id: "explorer", group: "Workspace", icon: icons.FolderTree, home: areaLeft,
 		item: container.NewTabItem("Explorer", s.explorerFrame), actions: []fyne.CanvasObject{reload}}, false)
 	inspector := s.areas[areaRight].box.(*sidePanel)
@@ -638,16 +649,30 @@ func (s *Shell) buildStatus() fyne.CanvasObject {
 	if b, ok := workspace.GitBranch(s.root); ok {
 		branch = b
 	}
-	s.statusBranch = newStatusItem(icons.GitBranch, branch)
-	s.statusEditor = newStatusItem(icons.FileCode, noFileOpen)
-	s.statusMachine = newStatusItem(icons.Server, "")
+	// Each fact leads to where it is changed or shown in full.
+	s.statusBranch = newStatusAction(icons.GitBranch, branch, "Git: this folder's branch and its changes", func() { s.showPanel("git") })
+	folder := newStatusAction(icons.Folder, workspaceName(s.root), "Open another folder…", func() {
+		if s.whyNot("file.recent").none() {
+			s.chooseRecent()
+			return
+		}
+		s.openFolder()
+	})
+	s.statusEditor = newStatusAction(icons.FileCode, noFileOpen, "Go to a line, or open a file", func() {
+		id := "go.file"
+		if s.activeDoc() != nil {
+			id = "go.line"
+		}
+		s.cmds.Run(id)
+	})
+	s.statusMachine = newStatusAction(icons.Server, "", "Show the machine", func() { s.showPanel("machine") })
 	s.statusMachine.Hide()
-	s.statusTheme = newStatusAction(icons.Palette, s.themeLabel(), s.openAppearanceFocused)
+	s.statusTheme = newStatusAction(icons.Palette, s.themeLabel(), "Change the theme…", s.openAppearanceFocused)
 	s.statusNote = newStatusItem(icons.Info, "")
 	s.statusNote.Hide()
-	s.statusBell = newStatusAction(icons.Bell, "", s.showNotificationHistory)
+	s.statusBell = newStatusAction(icons.Bell, "", "Notifications", s.showNotificationHistory)
 	bar := container.NewHBox(
-		s.statusBranch, newStatusItem(icons.Folder, workspaceName(s.root)), s.statusEditor, s.statusMachine,
+		s.statusBranch, folder, s.statusEditor, s.statusMachine,
 		layout.NewSpacer(), s.statusNote, s.statusTheme, s.statusBell)
 	s.statusBranch.bar, s.statusEditor.bar, s.statusMachine.bar, s.statusTheme.bar = bar, bar, bar, bar
 	s.statusNote.bar, s.statusBell.bar = bar, bar

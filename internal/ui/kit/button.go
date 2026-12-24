@@ -34,7 +34,8 @@ type IconButton struct {
 	IconSize float32 // 0 means theme.IconSize
 	OnTapped func()
 
-	hovered, pressed, focused, disabled bool
+	hovered, pressed, focused bool
+	gate
 }
 
 // NewIconButton returns an icon button.
@@ -51,19 +52,21 @@ func (b *IconButton) SetSelected(on bool) {
 }
 
 // Disable greys the button out and ignores taps and keys until Enable.
-func (b *IconButton) Disable() { b.disabled = true; b.Refresh() }
+func (b *IconButton) Disable() { b.Allow(false, "") }
 
 // Enable makes a disabled button work again.
-func (b *IconButton) Enable() { b.disabled = false; b.Refresh() }
+func (b *IconButton) Enable() { b.Allow(true, "") }
 
-// Disabled reports whether the button is disabled.
-func (b *IconButton) Disabled() bool { return b.disabled }
+// Allow enables the button, or greys it out and says why (gate).
+func (b *IconButton) Allow(on bool, why string) {
+	if b.allow(on, why) {
+		b.Refresh()
+	}
+}
 
 func (b *IconButton) Tapped(*fyne.PointEvent) {
-	if active != nil {
-		active.leave(b) // a click answers the question the tooltip would
-	}
-	if !b.disabled && b.OnTapped != nil {
+	b.left(b) // a click answers the question the tooltip would
+	if !b.closed(b, b.Label) && b.OnTapped != nil {
 		b.OnTapped()
 	}
 }
@@ -75,23 +78,25 @@ func (b *IconButton) DragEnd() { b.Click(b, b.Tapped) }
 func (b *IconButton) MouseIn(*desktop.MouseEvent) {
 	b.hovered = true
 	b.Refresh()
-	if active != nil && b.Label != "" {
-		active.hover(b, b.Label)
+	if b.Label != "" {
+		Hover(b, b.tip(b.Label))
 	}
 }
 func (b *IconButton) MouseMoved(*desktop.MouseEvent) {}
 func (b *IconButton) MouseOut() {
 	b.hovered, b.pressed = false, false
 	b.Refresh()
-	if active != nil {
-		active.leave(b)
-	}
+	b.left(b)
 }
 func (b *IconButton) MouseDown(*desktop.MouseEvent) { b.pressed = true; b.Refresh() }
 func (b *IconButton) MouseUp(*desktop.MouseEvent)   { b.pressed = false; b.Refresh() }
 
 func (b *IconButton) FocusGained() { b.focused = true; b.Refresh() }
-func (b *IconButton) FocusLost()   { b.focused = false; b.Refresh() }
+func (b *IconButton) FocusLost() {
+	b.focused = false
+	b.Refresh()
+	b.left(b)
+}
 func (b *IconButton) TypedRune(r rune) {
 	if r == ' ' {
 		b.Tapped(nil)

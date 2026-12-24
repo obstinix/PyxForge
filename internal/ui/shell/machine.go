@@ -96,11 +96,11 @@ func (s *Shell) buildMachine() (*container.TabItem, *container.TabItem) {
 	m.gdbOut.tee = func(lines ...string) { m.consoleLines(kindGDB, lines) }
 	m.state = kit.NewText("QEMU is not running", kit.Body, kit.Secondary)
 	m.state.TextSize = theme.TextSmall
-	m.run = kit.NewIconButton(icons.Play, "Run in QEMU (Ctrl+Shift+R)", func() { m.start(false) })
-	m.debug = kit.NewIconButton(icons.Bug, "Debug in QEMU (Ctrl+Shift+D)", func() { m.start(true) })
+	m.run = s.newCommandButton(icons.Play, "Run in QEMU", "run.run")
+	m.debug = s.newCommandButton(icons.Bug, "Debug in QEMU", "run.debug")
 	m.pause = kit.NewIconButton(icons.Pause, "Pause", m.togglePause)
-	m.step = kit.NewIconButton(icons.StepForward, "Step instruction (Ctrl+Shift+F11)", m.stepInstruction)
-	m.stop = kit.NewIconButton(icons.Square, "Stop QEMU", m.halt)
+	m.step = kit.NewIconButton(icons.StepForward, "Step Into", m.stepInstruction)
+	m.stop = s.newCommandButton(icons.Square, "Stop QEMU", "run.stop")
 	m.resetBtn = kit.NewIconButton(icons.Refresh, "Reset the Machine", m.reset)
 	m.controls = container.NewHBox(m.state, layout.NewSpacer(), m.run, m.debug, m.pause, m.step, m.resetBtn, m.stop)
 	bar := kit.Row(theme.TabBarHeight, m.controls)
@@ -143,23 +143,23 @@ func (m *machine) sync() {
 	show(m.stop, running)
 	show(m.resetBtn, m.inst != nil)
 	if m.paused {
-		m.pause.Icon, m.pause.Label = icons.Play, "Continue (Ctrl+Shift+F5)"
+		m.pause.Icon, m.pause.Label = icons.Play, m.s.withKey("Continue", "debug.continue")
 	} else {
-		m.pause.Icon, m.pause.Label = icons.Pause, "Pause"
+		m.pause.Icon, m.pause.Label = icons.Pause, m.s.withKey("Pause", "debug.pause")
 	}
-	// While GDB attaches, QEMU must not be resumed behind its back.
-	if m.inst != nil && (m.dbg != nil || !m.debugOn) {
-		m.pause.Enable()
-	} else {
-		m.pause.Disable()
+	m.step.Label = m.s.withKey("Step Into", "debug.stepInstruction")
+	wait := "QEMU is starting"
+	if m.inst != nil { // while GDB attaches, QEMU must not be resumed behind its back
+		wait = "GDB is attaching"
 	}
-	if m.debugOn && m.paused && m.dbg != nil {
-		m.step.Enable()
-	} else {
-		m.step.Disable()
+	m.pause.Allow(m.inst != nil && (m.dbg != nil || !m.debugOn), wait)
+	if m.dbg != nil {
+		wait = "the machine is running; pause it first"
 	}
+	m.step.Allow(m.debugOn && m.paused && m.dbg != nil, wait)
 	m.pause.Refresh()
 	m.controls.Refresh()
+	m.s.syncButtons()
 }
 
 func (m *machine) setState(text string) {

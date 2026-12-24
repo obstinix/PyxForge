@@ -45,10 +45,13 @@ func (s *Shell) buildSnapshots() *container.TabItem {
 		}
 	}
 	p.out = newOutputView(s, 2000)
-	capture := kit.NewIconButton(icons.Camera, "Capture Snapshot (registers and memory)", p.capture)
-	compare := kit.NewIconButton(icons.Compare, "Compare Snapshots", p.chooseCompare)
-	save := kit.NewIconButton(icons.Save, "Save Machine State (QEMU)", p.saveMachine)
-	refresh := kit.NewIconButton(icons.Refresh, "Refresh", p.refresh)
+	capture := s.newCommandButton(icons.Camera, "Capture Snapshot", "snapshot.capture")
+	compare := s.newCommandButton(icons.Compare, "Compare Snapshots", "snapshot.compare")
+	save := s.newCommandButton(icons.Save, "Save Machine State", "machine.save")
+	refresh := kit.NewIconButton(icons.Refresh, "Refresh Snapshots", func() {
+		p.refresh()
+		s.flashStatus(notifications.Info, "Snapshots refreshed")
+	})
 	title := kit.NewText("Diagnostic snapshots record a paused machine; machine states restore one", kit.Body, kit.Secondary)
 	title.TextSize = theme.TextSmall
 	bar := kit.Row(theme.TabBarHeight, container.NewHBox(title, layout.NewSpacer(), capture, compare, save, refresh))
@@ -152,7 +155,7 @@ func lowButton(label string, run func()) *kit.Button {
 func (p *snapshotPanel) readNow(done func(*snapshot.Snapshot, error)) {
 	m := p.s.mach
 	if m.dbg == nil || !m.paused {
-		done(nil, fmt.Errorf("the machine is not paused under GDB: Debug in QEMU (Ctrl+Shift+D) stops it"))
+		done(nil, fmt.Errorf("the machine is not paused under GDB: Debug in QEMU stops it"))
 		return
 	}
 	d, mode, pc, root, cfg := m.dbg, m.mode, m.pc, p.s.root, m.cfg
@@ -190,7 +193,7 @@ func (p *snapshotPanel) readNow(done func(*snapshot.Snapshot, error)) {
 func (p *snapshotPanel) capture() {
 	m := p.s.mach
 	if m.dbg == nil || !m.paused {
-		p.s.Notify(notifications.Info, "Nothing to capture", "Capture records a machine paused under GDB: Debug in QEMU (Ctrl+Shift+D) stops one.")
+		p.s.Notify(notifications.Info, "Nothing to capture", "Capture records a machine paused under GDB: Debug in QEMU stops one.")
 		return
 	}
 	if p.store == nil {

@@ -18,7 +18,7 @@ import (
 // addBreakpoint asks for a location and sets a breakpoint there.
 func (m *machine) addBreakpoint() {
 	if m.dbg == nil {
-		m.s.Notify(notifications.Info, "No debug session", "Debug (Ctrl+Shift+D) starts QEMU with GDB attached.")
+		m.s.Notify(notifications.Info, "No machine is being debugged", "Debug in QEMU starts one with GDB attached.")
 		return
 	}
 	entry := m.s.newDialogEntry()

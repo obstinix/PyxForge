@@ -42,7 +42,7 @@ func (m *machine) runGDB(line string) {
 	}
 	m.gdbInput.SetText("")
 	if m.dbg == nil {
-		m.gdbOut.AddNow("No debug session: Debug (Ctrl+Shift+D) starts one.")
+		m.gdbOut.AddNow("No machine is being debugged: " + m.s.withKey("Debug in QEMU", "run.debug") + " starts one.")
 		return
 	}
 	d := m.dbg

@@ -55,9 +55,8 @@ func (s *Shell) buildBuildPanel() *container.TabItem {
 
 	b.pick = widget.NewSelect(nil, func(v string) { s.app.Preferences().SetString(prefBuildPick, v) })
 	b.pick.PlaceHolder = defaultTargets
-	b.run = kit.NewIconButton(icons.Play, "Build (Ctrl+Shift+B)", b.start)
-	b.stop = kit.NewIconButton(icons.Square, "Stop build", b.halt)
-	b.stop.Disable()
+	b.run = s.newCommandButton(icons.Play, "Build", "build.run")
+	b.stop = s.newCommandButton(icons.Square, "Stop Build", "build.stop")
 	b.state = kit.NewText("Not built yet", kit.Body, kit.Secondary)
 	b.state.TextSize = theme.TextSmall
 	bar := kit.Row(theme.TabBarHeight, container.NewHBox(b.state, layout.NewSpacer(), b.pick, b.run, b.stop))
@@ -168,8 +167,7 @@ func (b *buildPanel) runConfig(cfg *config.Config, names []string, root string, 
 	b.diags = nil
 	b.s.refreshProblems()
 	b.s.pushBuildDiagnostics()
-	b.run.Disable()
-	b.stop.Enable()
+	b.s.syncButtons()
 	b.setState("Building " + strings.Join(order, ", ") + "…")
 	b.s.logf("Build started: %s", strings.Join(order, ", "))
 
@@ -200,8 +198,7 @@ func (b *buildPanel) finished(res build.Result, err error, elapsed time.Duration
 		b.after = nil
 		defer func() { after(err == nil && res.OK()) }()
 	}
-	b.run.Enable()
-	b.stop.Disable()
+	b.s.syncButtons()
 	if err != nil {
 		b.setState("Build could not start")
 		b.s.Notify(notifications.Error, "Cannot build", err.Error())

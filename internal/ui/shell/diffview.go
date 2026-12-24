@@ -184,11 +184,8 @@ func (v *diffView) set(sides diffSides) {
 	}
 	v.notice.Hidden = v.notice.Text == ""
 	v.list.Hidden = !v.notice.Hidden
-	v.prev.Disable()
-	v.next.Disable()
-	if len(v.hunks) > 0 {
-		v.prev.Enable()
-		v.next.Enable()
+	for _, b := range []*kit.Button{v.prev, v.next} {
+		b.Allow(len(v.hunks) > 0, "There is no change to go to")
 	}
 	v.list.Refresh()
 	v.list.ScrollToTop()

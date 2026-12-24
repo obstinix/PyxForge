@@ -68,25 +68,31 @@ func (s *Shell) machineNow() (machineState, string) {
 // buildHeaderExtras is the right part of the header row.
 func (s *Shell) buildHeaderExtras() fyne.CanvasObject {
 	s.crumb = kit.NewText("", kit.Body, kit.Secondary)
-	palette := kit.NewButtonWithIcon("Commands  Ctrl+Shift+P", icons.Search, s.ShowCommands)
-	palette.Variant = kit.ButtonGhost
-	build := kit.NewIconButton(icons.Hammer, "Build (Ctrl+Shift+B)", func() { s.cmds.Run("build.run") })
-	run := kit.NewIconButton(icons.Play, "Run", func() {
-		if s.machineProject() {
-			s.cmds.Run("run.run")
-		} else {
-			s.cmds.Run("run.file")
-		}
+	s.headerPalette = kit.NewButtonWithIcon("Commands", icons.Search, s.ShowCommands)
+	s.headerPalette.Variant = kit.ButtonGhost
+	build := s.newCommandButton(icons.Hammer, "Build", "build.run")
+	s.headerRun = kit.NewIconButton(icons.Play, "Run", func() {
+		_, id := s.whatToRun()
+		s.cmds.Run(id)
 	})
-	build.Side, run.Side = 28, 28
+	build.Side, s.headerRun.Side = 28, 28
 	s.pill = kit.NewButtonWithIcon("Stopped", icons.Square, func() {
 		s.showMachineTools()
 		s.showPanel("machine")
 	})
 	s.pill.Variant = kit.ButtonGhost
 	s.syncHeader()
-	s.headerRow = container.New(&headerLayout{s: s}, s.crumb, container.NewHBox(palette, build, run, s.pill))
+	s.headerRow = container.New(&headerLayout{s: s}, s.crumb, container.NewHBox(s.headerPalette, build, s.headerRun, s.pill))
 	return s.headerRow
+}
+
+// whatToRun is what the header's Run button runs: the machine in a project that boots one, else the
+// file in the editor.
+func (s *Shell) whatToRun() (name, id string) {
+	if s.machineProject() {
+		return "Run in QEMU", "run.run"
+	}
+	return "Run Current File", "run.file"
 }
 
 // headerLayout puts the buttons at the right and the breadcrumb in the middle of what is left
@@ -170,4 +176,5 @@ func (s *Shell) syncHeader() {
 	if s.headerRow != nil {
 		s.headerRow.Refresh() // the pill's width or the breadcrumb's changed
 	}
+	s.syncButtons()
 }

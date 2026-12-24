@@ -13,6 +13,7 @@ import (
 	"github.com/obstinix/PyxForge/internal/ui/explorer"
 	"github.com/obstinix/PyxForge/internal/ui/icons"
 	"github.com/obstinix/PyxForge/internal/ui/kit"
+	"github.com/obstinix/PyxForge/internal/ui/notifications"
 	"github.com/obstinix/PyxForge/internal/ui/theme"
 )
 
@@ -61,13 +62,21 @@ func (m *settingsModal) filesPage() *settingsPage {
 
 	hidden := widget.NewEntry()
 	hidden.SetText(strings.Join(splitNamesOr(prefs.String(prefHiddenFolders), explorer.DefaultHidden), ", "))
-	applyHidden := func() {
-		prefs.SetString(prefHiddenFolders, strings.Join(splitNames(hidden.Text), ","))
+	apply := kit.NewButton("Apply", nil)
+	saved := hidden.Text
+	changed := func(text string) { apply.Allow(text != saved, "Change the list first") }
+	hidden.OnChanged = changed
+	changed(saved)
+	apply.OnTapped = func() {
+		saved = hidden.Text
+		prefs.SetString(prefHiddenFolders, strings.Join(splitNames(saved), ","))
 		s.applyFilePrefs()
 		s.explorer.Reload()
+		s.flashStatus(notifications.Success, "Hidden folders changed")
+		changed(saved)
 	}
-	hidden.OnSubmitted = func(string) { applyHidden() }
-	hiddenRow := container.NewBorder(nil, nil, nil, kit.NewButton("Apply", applyHidden), hidden)
+	hidden.OnSubmitted = func(string) { apply.OnTapped() }
+	hiddenRow := container.NewBorder(nil, nil, nil, apply, hidden)
 	hiddenRow.Resize(fyne.NewSize(320, hiddenRow.MinSize().Height))
 
 	size := func(pref string, def int, options []int, label string) *kit.Dropdown {

@@ -194,6 +194,7 @@ func (t *Tabs) SetPinned(item *container.TabItem, on bool) {
 	if on {
 		t.pinned[item] = true
 		t.MoveTab(item, n)
+		t.Refresh() // MoveTab leaves a tab that is in its place already as it was drawn, without its pin
 		return
 	}
 	t.MoveTab(item, n-1) // the last pinned place, which becomes the first unpinned one

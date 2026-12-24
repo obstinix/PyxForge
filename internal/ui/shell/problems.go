@@ -76,8 +76,8 @@ func (s *Shell) buildProblems() *container.TabItem {
 		"Diagnostics from language servers appear here as files are checked; build errors and warnings join them when builds run.")
 	s.problemSummary = kit.NewText("", kit.Body, kit.Secondary)
 	s.problemSummary.TextSize = theme.TextSmall
-	prev := kit.NewIconButton(icons.ChevronUp, "Previous Problem (Ctrl+Shift+F7)", func() { s.stepProblem(-1) })
-	next := kit.NewIconButton(icons.ChevronDown, "Next Problem (Ctrl+Shift+F8)", func() { s.stepProblem(1) })
+	prev := s.newCommandButton(icons.ChevronUp, "Previous Problem", "problems.previous")
+	next := s.newCommandButton(icons.ChevronDown, "Next Problem", "problems.next")
 	bar := kit.Row(theme.TabBarHeight, container.NewHBox(s.problemSummary, layout.NewSpacer(), prev, next))
 	top := container.NewVBox(container.New(layout.NewCustomPaddedLayout(0, 0, theme.Space2, theme.Space1), bar), kit.NewRule(false))
 	s.problemView = container.NewBorder(top, nil, nil, nil, s.problemList)
@@ -215,4 +215,5 @@ func (s *Shell) refreshProblems() {
 		s.problemAt = -1
 	}
 	s.problemList.Refresh()
+	s.syncButtons()
 }

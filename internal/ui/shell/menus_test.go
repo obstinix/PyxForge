@@ -97,10 +97,13 @@ func TestEditMenuInTheEditor(t *testing.T) {
 	}
 	s.OpenFile(f)
 	q.pumpUntil(t, "the editor focused", func() bool { return editorFocused(s) })
-	if !s.available("edit.copy") {
-		t.Fatal("Copy is greyed out in the editor")
+	if s.available("edit.copy") {
+		t.Error("Copy is available with nothing selected")
 	}
 	s.editAction("selectAll")
+	if !s.available("edit.copy") {
+		t.Fatal("Copy is greyed out with text selected")
+	}
 	s.editAction("copy")
 	q.pumpUntil(t, "the clipboard", func() bool { return strings.Contains(s.app.Clipboard().Content(), "hello menus") })
 

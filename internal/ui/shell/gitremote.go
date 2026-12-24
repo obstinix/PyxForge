@@ -314,12 +314,12 @@ func (g *gitPanel) showRemoteState() {
 	}
 	g.pullBtn.SetText(pull)
 	g.pushBtn.SetText(push)
+	why := "Git is busy: " + g.netBusy
+	if !busy {
+		why = noRepo.title
+	}
 	for _, b := range []*kit.Button{g.fetchBtn, g.pullBtn, g.pushBtn} {
-		if busy || g.repo == nil {
-			b.Disable()
-		} else {
-			b.Enable()
-		}
+		b.Allow(!busy && g.repo != nil, why)
 	}
 	if busy {
 		g.branch.SetText(g.netBusy)

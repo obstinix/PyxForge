@@ -383,7 +383,8 @@ func (m *machine) saveSetup(d machineDraft) {
 		m.s.Notify(notifications.Error, "Machine not set up", err.Error())
 		return
 	}
-	detail := fmt.Sprintf("%s boots %s. Run in QEMU: Ctrl+Shift+R; Debug in QEMU: Ctrl+Shift+D.", strings.TrimSpace(d.QEMU), relImage(m.s.root, d.Image))
+	detail := fmt.Sprintf("%s boots %s with %s or %s.", strings.TrimSpace(d.QEMU), relImage(m.s.root, d.Image),
+		m.s.withKey("Run in QEMU", "run.run"), m.s.withKey("Debug in QEMU", "run.debug"))
 	if _, err := os.Stat(filepath.Join(m.s.root, filepath.FromSlash(relImage(m.s.root, d.Image)))); err != nil {
 		detail += " " + relImage(m.s.root, d.Image) + " does not exist yet: a build profile has to make it."
 	}

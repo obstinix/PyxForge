@@ -210,3 +210,9 @@ func (s *Shell) copyActivePath(relative bool) {
 	s.app.Clipboard().SetContent(p)
 	s.Notify(notifications.Success, "Copied", p)
 }
+
+// reloadExplorer reads the folder again, and says so: a folder that has not changed looks the same.
+func (s *Shell) reloadExplorer() {
+	s.explorer.Reload()
+	s.flashStatus(notifications.Info, "Explorer reloaded")
+}

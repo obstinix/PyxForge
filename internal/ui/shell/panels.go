@@ -174,10 +174,10 @@ func (p *sidePanel) CreateRenderer() fyne.WidgetRenderer {
 // statusItem is a compact status-bar fact. It is not interactive; statusAction is.
 type statusItem struct {
 	widget.BaseWidget
-	icon             *kit.Icon
-	text             *kit.Text
-	hovered, focused bool            // set by statusAction
-	bar              *fyne.Container // the status bar, laid out again when the text changes
+	icon                      *kit.Icon
+	text                      *kit.Text
+	hovered, pressed, focused bool            // set by statusAction
+	bar                       *fyne.Container // the status bar, laid out again when the text changes
 }
 
 func newStatusItem(icon icons.Name, text string) *statusItem {
@@ -220,23 +220,30 @@ func (s *statusItem) CreateRenderer() fyne.WidgetRenderer {
 type statusAction struct {
 	statusItem
 	kit.Clicks
+	tip   string // what a click does
 	onTap func()
 }
 
-func newStatusAction(icon icons.Name, text string, onTap func()) *statusAction {
-	a := &statusAction{onTap: onTap}
+func newStatusAction(icon icons.Name, text, tip string, onTap func()) *statusAction {
+	a := &statusAction{tip: tip, onTap: onTap}
 	a.init(icon, text)
 	a.ExtendBaseWidget(a)
 	return a
 }
 
-func (a *statusAction) Tapped(*fyne.PointEvent) { a.onTap() }
+func (a *statusAction) Tapped(*fyne.PointEvent) { kit.Unhover(a); a.onTap() }
 
 // DragEnd is a click whose pointer moved (kit.Clicks).
-func (a *statusAction) DragEnd()                       { a.Click(a, a.Tapped) }
-func (a *statusAction) MouseIn(*desktop.MouseEvent)    { a.hovered = true; a.Refresh() }
+func (a *statusAction) DragEnd() { a.Click(a, a.Tapped) }
+func (a *statusAction) MouseIn(*desktop.MouseEvent) {
+	a.hovered = true
+	a.Refresh()
+	kit.Hover(a, a.tip)
+}
 func (a *statusAction) MouseMoved(*desktop.MouseEvent) {}
-func (a *statusAction) MouseOut()                      { a.hovered = false; a.Refresh() }
+func (a *statusAction) MouseOut()                      { a.hovered, a.pressed = false, false; a.Refresh(); kit.Unhover(a) }
+func (a *statusAction) MouseDown(*desktop.MouseEvent)  { a.pressed = true; a.Refresh() }
+func (a *statusAction) MouseUp(*desktop.MouseEvent)    { a.pressed = false; a.Refresh() }
 func (a *statusAction) FocusGained()                   { a.focused = true; a.Refresh() }
 func (a *statusAction) FocusLost()                     { a.focused = false; a.Refresh() }
 func (a *statusAction) TypedRune(r rune)               { activateKey(r, nil, a.Tapped) }
@@ -250,8 +257,11 @@ type statusItemRenderer struct {
 
 func (r *statusItemRenderer) Refresh() {
 	r.wash.FillColor = color.Transparent
-	if r.s.hovered {
-		r.wash.FillColor = theme.Current().State.Hover
+	switch st := theme.Current().State; {
+	case r.s.pressed:
+		r.wash.FillColor = st.Pressed
+	case r.s.hovered:
+		r.wash.FillColor = st.Hover
 	}
 	r.wash.Refresh()
 	kit.StyleFocusRing(r.ring, r.s.focused)

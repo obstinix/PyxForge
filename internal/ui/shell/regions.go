@@ -67,8 +67,7 @@ func (s *Shell) FocusExplorer() {
 	s.activate(regionExplorer)
 }
 
-// FocusEditor makes the editor the active region. In Settings, keyboard focus moves to the
-// first theme card.
+// FocusEditor makes the editor the active region and gives its document keyboard focus.
 func (s *Shell) FocusEditor() {
 	c := s.win.Canvas()
 	switch sel := s.editors.Selected(); {
@@ -78,6 +77,14 @@ func (s *Shell) FocusEditor() {
 		c.Unfocus()
 	}
 	s.activate(regionEditor)
+}
+
+// focusWelcome gives the Welcome page's first row keyboard focus, when that page is shown: the
+// arrows go on from there.
+func (s *Shell) focusWelcome() {
+	if s.welcome != nil && s.editors.Selected() == s.welcome {
+		s.win.Canvas().Focus(s.welcomeFirst)
+	}
 }
 
 // FocusPanel shows the bottom panel and makes it the active region. On the Log tab, the log

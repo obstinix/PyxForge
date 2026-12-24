@@ -159,7 +159,7 @@ func (s *Shell) cloneAt(remote, dest string) {
 	cancelButton.OnTapped = func() {
 		cancel()
 		progress.SetText("Cancelling clone…")
-		cancelButton.Disable()
+		cancelButton.Allow(false, "The clone is being cancelled")
 	}
 	d := newPyxDialog("Cloning repository", progress, s.win)
 	d.SetButtons([]fyne.CanvasObject{cancelButton})

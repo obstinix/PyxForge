@@ -196,12 +196,19 @@ func (s *Shell) applyKeyOverrides() {
 	}
 }
 
-// keysChanged updates what shows keys: the empty editor's list (menus and the palette read the
-// registry each time).
+// keysChanged updates what shows keys: the empty editor's list, the header and the toolbars'
+// tooltips (menus and the palette read the registry each time).
 func (s *Shell) keysChanged() {
 	if s.emptyKeys != nil {
 		s.fillEmptyKeys()
 	}
+	text := "Commands"
+	if k := s.keyLabel("view.commands"); k != "" {
+		text += "  " + k
+	}
+	s.headerPalette.SetText(text)
+	s.headerRow.Refresh()
+	s.syncButtons()
 }
 
 // keyCapture is the field that takes a command's new key: the next Ctrl or Ctrl+Shift chord

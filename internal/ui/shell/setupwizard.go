@@ -175,11 +175,7 @@ func (w *setupWizard) finish() {
 func (w *setupWizard) render() {
 	w.title.SetText(setupSteps[w.step])
 	w.count.SetText(fmt.Sprintf("Step %d of %d", w.step+1, len(setupSteps)))
-	if w.step == 0 {
-		w.back.Disable()
-	} else {
-		w.back.Enable()
-	}
+	w.back.Allow(w.step > 0, "This is the first step")
 	w.next.SetText("Next")
 	if w.step == len(setupSteps)-1 {
 		w.next.SetText("Finish")
@@ -378,9 +374,7 @@ func (w *setupWizard) install() fyne.CanvasObject {
 			w.render()
 		})
 		start.Variant = kit.ButtonCTA
-		if total == 0 {
-			start.Disable()
-		}
+		start.Allow(total > 0, "Tick what to install first")
 		box.Add(container.NewHBox(start, kit.NewText(fmt.Sprintf("%.0f MB to download", float64(total)/1e6), kit.Body, kit.Tertiary)))
 		box.Add(para("Installs go on in the background; you can carry on and finish setup meanwhile.", kit.Tertiary))
 	}

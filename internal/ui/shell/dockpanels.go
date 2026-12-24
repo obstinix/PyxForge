@@ -14,6 +14,7 @@ import (
 	"fyne.io/fyne/v2/widget"
 	"github.com/obstinix/PyxForge/internal/ui/icons"
 	"github.com/obstinix/PyxForge/internal/ui/kit"
+	"github.com/obstinix/PyxForge/internal/ui/notifications"
 	"github.com/obstinix/PyxForge/internal/ui/theme"
 	"github.com/obstinix/PyxForge/internal/workspace"
 )
@@ -665,10 +666,16 @@ func (s *Shell) panelShown(id string) bool {
 	return p.where.active == p
 }
 
-// movePanel puts a panel in another area, at its end, and shows it there.
+// movePanel puts a panel in another area, at its end, and shows it there. One that is there already
+// is shown.
 func (s *Shell) movePanel(id string, to areaID) {
 	p := s.panels[id]
-	if p == nil || (p.where != nil && p.where.id == to) {
+	if p == nil {
+		return
+	}
+	if p.where != nil && p.where.id == to {
+		s.showPanel(id)
+		s.flashStatus(notifications.Info, p.title()+" is in the "+to.label())
 		return
 	}
 	if p.where != nil {
@@ -693,7 +700,7 @@ func (s *Shell) panelMenu(p *panel) *fyne.Menu {
 	var items []*fyne.MenuItem
 	for a := areaID(0); a < areaCount; a++ {
 		it := fyne.NewMenuItem("Move to "+a.label(), func() { s.movePanel(p.id, a) })
-		it.Disabled = p.where != nil && p.where.id == a
+		s.grey(it, unless(p.where == nil || p.where.id != a, reason{"It is there already", ""}))
 		items = append(items, it)
 	}
 	items = append(items, fyne.NewMenuItemSeparator(), fyne.NewMenuItem("Hide "+p.title(), func() { s.hidePanel(p.id) }))
