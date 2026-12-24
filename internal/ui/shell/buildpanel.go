@@ -251,6 +251,7 @@ func (b *buildPanel) finished(res build.Result, err error, elapsed time.Duration
 		b.setState(fmt.Sprintf("Built in %v · %s", took, counts))
 		if !b.quiet {
 			b.s.Notify(notifications.Success, "Build succeeded", counts)
+			b.s.reached(guideRun)
 		}
 	case len(res.Steps) > 0 && res.Steps[len(res.Steps)-1].Err == "stopped":
 		b.setState("Build stopped")

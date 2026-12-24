@@ -354,8 +354,10 @@ func (m *machine) launched(inst *qemu.Instance, err error, debug bool) {
 	m.s.snaps.refresh()
 	if !m.debugOn {
 		m.setState("Running")
+		m.s.reached(guideDebug)
 		return
 	}
+	m.s.reached(guideDone)
 	m.paused = true
 	m.setState("Paused at reset; attaching GDB…")
 	m.attach(gen, g)

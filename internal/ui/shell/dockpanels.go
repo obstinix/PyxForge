@@ -142,7 +142,9 @@ func newArea(s *Shell, id areaID) *area {
 				s.dragPanel(p, at, done)
 			}
 		}
-		a.box = kit.NewPane(kit.Sunken, newRegionArea(s.regionTabs(regionPanel, a.tabs), func() { s.activate(regionPanel) }))
+		s.guideBox = container.New(layout.NewCustomPaddedVBoxLayout(0))
+		a.box = kit.NewPane(kit.Sunken, newRegionArea(container.New(footLayout{}, s.regionTabs(regionPanel, a.tabs), s.guideBox),
+			func() { s.activate(regionPanel) }))
 	case areaLeft:
 		a.heading = kit.NewButtonWithIcon("", icons.ChevronDown, func() { s.showMenuAt(a.switchMenu(), a.headingPos()) })
 		a.heading.Variant = kit.ButtonGhost
@@ -164,6 +166,21 @@ func newArea(s *Shell, id areaID) *area {
 			func() { s.activate(regionInspector) }))
 	}
 	return a
+}
+
+// footLayout gives its second object its height at the foot and the first the rest.
+type footLayout struct{}
+
+func (footLayout) Layout(o []fyne.CanvasObject, s fyne.Size) {
+	h := o[1].MinSize().Height
+	o[0].Resize(fyne.NewSize(s.Width, s.Height-h))
+	o[1].Move(fyne.NewPos(0, s.Height-h))
+	o[1].Resize(fyne.NewSize(s.Width, h))
+}
+
+func (footLayout) MinSize(o []fyne.CanvasObject) fyne.Size {
+	a, b := o[0].MinSize(), o[1].MinSize()
+	return fyne.NewSize(max(a.Width, b.Width), a.Height+b.Height)
 }
 
 func (a *area) headingPos() fyne.Position {

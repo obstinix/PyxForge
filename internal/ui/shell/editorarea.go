@@ -59,9 +59,7 @@ func (s *Shell) emptyState() fyne.CanvasObject {
 	// set in by as much so all three share a left edge.
 	s.emptyTitle = title
 	head := container.New(layout.NewCustomPaddedLayout(0, 0, theme.Space2, 0), container.NewVBox(title, s.emptyKeys))
-	hero := kit.NewFacet(icons.FileCode) // the Welcome's low-poly medallion; it gives way when short
-	hero.Side, hero.Leading = 96, theme.Space2
-	return container.New(&column{max: 560}, container.NewVBox(hero, head, note))
+	return s.newHero(190, 560, true, container.NewVBox(head, note))
 }
 
 // emptyStateCommands are the commands the empty state teaches, in order.

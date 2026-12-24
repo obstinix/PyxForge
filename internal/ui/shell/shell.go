@@ -16,7 +16,6 @@ import (
 	"github.com/obstinix/PyxForge/internal/ui/graphview"
 
 	"fyne.io/fyne/v2"
-	"fyne.io/fyne/v2/canvas"
 	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/dialog"
 	"fyne.io/fyne/v2/driver/desktop"
@@ -26,6 +25,7 @@ import (
 	"github.com/obstinix/PyxForge/internal/config"
 	"github.com/obstinix/PyxForge/internal/managed"
 	"github.com/obstinix/PyxForge/internal/toolchain"
+	"github.com/obstinix/PyxForge/internal/ui/asciiart"
 	"github.com/obstinix/PyxForge/internal/ui/commandpalette"
 	"github.com/obstinix/PyxForge/internal/ui/explorer"
 	"github.com/obstinix/PyxForge/internal/ui/icons"
@@ -65,8 +65,12 @@ type Shell struct {
 	switching        bool
 	projectOffers    map[string]bool
 	welcome          *container.TabItem
+	welcomeHead      *fyne.Container    // its name, over the card
+	welcomeArt       *asciiart.Backdrop // the compass behind it
 	welcomeRecent    *fyne.Container
 	welcomeScroll    *container.Scroll
+	guide            *bootGuide      // the way to a first boot, while somebody is on it (firstboot.go)
+	guideBox         *fyne.Container // its line, at the foot of the dock
 	cmds             command.Registry
 	sel              theme.Selection
 
@@ -119,7 +123,6 @@ type Shell struct {
 	statusNote    *statusItem   // a routine notification, for a moment (notifyui.go)
 	statusBell    *statusAction // the notification history, with the unread count
 	noteGen       int
-	welcomeMark   *canvas.Image // the Welcome page's mark, which follows the theme
 
 	bench         *workbench
 	inspectorAuto bool // the inspector was collapsed by the breakpoint, not by the user
@@ -236,6 +239,7 @@ type Shell struct {
 type workspaceGroup struct {
 	mu      sync.Mutex
 	current *Shell
+	opened  func(*Shell) // runs once, with the next workspace opened (UI thread only)
 }
 
 func (g *workspaceGroup) setCurrent(s *Shell) {

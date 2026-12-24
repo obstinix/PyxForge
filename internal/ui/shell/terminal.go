@@ -59,13 +59,24 @@ func (s *Shell) buildTerminal() *container.TabItem {
 	s.term = t
 	t.rail = newSessionRail(t)
 	t.find = newTermSearch(t)
-	t.body = container.NewStack(placeholderAction(icons.Terminal, "No terminal session",
-		"A shell starts in your home folder when no project is open, otherwise in the project folder.", "Open Terminal", t.newSession))
+	t.body = container.NewStack(t.noSession())
 	t.addPane()
 	t.frame = container.New(&terminalLayout{t: t}, container.NewBorder(t.find.box, nil, nil, nil, t.body), kit.NewRule(true), t.rail.object())
 	t.tab = container.NewTabItem("Terminal", t.frame)
 	s.applyTermCard()
 	return t.tab
+}
+
+// noSession is what the panel shows while there is no session.
+func (t *terminalHost) noSession() fyne.CanvasObject {
+	where := "your home folder"
+	if t.s.root != "" {
+		where = workspaceName(t.s.root)
+	}
+	b := kit.NewButton("New Terminal", t.newSession)
+	b.Variant = kit.ButtonCTA
+	words := append(emptyWords("No terminal session", "New Terminal starts a shell in "+where+"."), container.NewCenter(b))
+	return t.s.newHero(150, 300, false, container.NewVBox(words...))
 }
 
 // placeholderAction is a placeholder with one button under its text.
@@ -491,8 +502,7 @@ func (t *terminalHost) chooseSession() {
 func (t *terminalHost) sync() {
 	t.rail.refresh()
 	if t.current == nil && len(t.sessions) == 0 {
-		t.show(placeholderAction(icons.Terminal, "No terminal session", "New Terminal starts a shell in "+t.s.root+".",
-			"New Terminal", t.newSession))
+		t.show(t.noSession())
 		return
 	}
 	var shown []fyne.CanvasObject

@@ -2,6 +2,7 @@ package shell
 
 import (
 	"fmt"
+	"slices"
 	"time"
 
 	"fyne.io/fyne/v2"
@@ -91,4 +92,15 @@ func (s *Shell) ShowTerminalDemo(split bool) {
 			v.HoverAt(fyne.NewPos(200, 12+float32(max(row, 0))*cell.Height+cell.Height/2))
 		}
 	}
+}
+
+// ShowTerminalEmpty opens the Terminal without a session. For renders: in the app a shell starts.
+func (s *Shell) ShowTerminalEmpty() {
+	s.bench.dockOn = true
+	s.areas[areaBottom].tabs.Select(s.term.tab)
+	for _, ts := range slices.Clone(s.term.sessions) {
+		s.term.closeSession(ts)
+	}
+	s.term.sync()
+	s.relayout()
 }

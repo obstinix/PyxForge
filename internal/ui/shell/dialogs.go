@@ -1,10 +1,13 @@
 package shell
 
 import (
+	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/layout"
 	"fyne.io/fyne/v2/widget"
+	"github.com/obstinix/PyxForge/examples"
 	"github.com/obstinix/PyxForge/internal/buildinfo"
+	"github.com/obstinix/PyxForge/internal/ui/asciiart"
 	"github.com/obstinix/PyxForge/internal/ui/kit"
 	"github.com/obstinix/PyxForge/internal/ui/notifications"
 	"github.com/obstinix/PyxForge/internal/ui/theme"
@@ -19,7 +22,8 @@ func (s *Shell) about() {
 	} else if info.Modified {
 		revision += " (modified)"
 	}
-	name := s.brandRow(44, theme.TextHeading+4, false)
+	name := container.New(layout.NewCustomPaddedVBoxLayout(theme.Space3), s.aboutBlock(),
+		container.NewCenter(container.New(layout.NewCustomPaddedHBoxLayout(theme.Space3), brandWord(36), container.NewCenter(kit.NewBadge(buildinfo.Friendly())))))
 	facts := container.New(layout.NewFormLayout())
 	for _, row := range [][2]string{
 		{"Version", info.Version},
@@ -39,6 +43,19 @@ func (s *Shell) about() {
 		widget.NewSeparator(), facts)
 	d := escCustom("About", "Close", content, s.win)
 	s.present(d, d.Hide)
+}
+
+// aboutBlock is the logo's block in characters, printed with the example's own source: it turns once
+// when it is shown, and again at a click. With ASCII artwork off it is the mark.
+func (s *Shell) aboutBlock() fyne.CanvasObject {
+	if !ASCIIArt(s.app) {
+		return container.NewCenter(brandMark(120))
+	}
+	src, _ := examples.BootSector.ReadFile(exampleID + "/" + exampleFile)
+	b := asciiart.NewBlock(230, 196, string(src))
+	b.Dispatch, b.OnShown = s.dispatch, true
+	b.Moves = func() bool { return s.timersAllowed() && !kit.ReduceMotion() }
+	return container.NewCenter(b)
 }
 
 // confirmReset returns appearance to the defaults after asking.

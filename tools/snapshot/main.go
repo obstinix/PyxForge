@@ -463,6 +463,45 @@ func main() {
 		}
 	}
 
+	// The Welcome page on a first visit, in the smallest and in a very large window, on glass
+	// and on Flat.
+	for _, v := range []struct {
+		name  string
+		p     theme.Palette
+		size  fyne.Size
+		first bool
+		flat  bool
+	}{{"welcome-first-smoked-kraft-1440", sk, wide, true, false}, {"welcome-first-ink-paper-1440", ip, wide, true, false},
+		{"welcome-flat-smoked-kraft-1440", sk, wide, false, true}, {"welcome-flat-ink-paper-1440", ip, wide, false, true},
+		{"welcome-small-smoked-kraft-800", sk, fyne.NewSize(800, 640), false, false}, {"welcome-small-first-ink-paper-800", ip, fyne.NewSize(800, 640), true, false},
+		{"welcome-large-smoked-kraft-2560", sk, fyne.NewSize(2560, 1440), false, false}} {
+		scenarioRoots[v.name] = ""
+		scenarios = append(scenarios, scenario{v.name, sel(v.p, theme.ThemeAccent), v.size, func(s *shell.Shell, _ string) {
+			s.SetMaterial(!v.flat, 1)
+			if !v.first {
+				s.App().Preferences().SetStringList("recent.folders", []string{root, filepath.Join(root, "examples", "boot-sector"), filepath.Join(root, "internal", "templates", "c-program")})
+			}
+			s.Commands().Run("help.welcome")
+		}})
+	}
+
+	// The terminal panel with no session, in the dock and maximized.
+	for _, p := range []theme.Palette{sk, ip} {
+		for _, large := range []bool{false, true} {
+			name := "terminal-empty-" + p.ID + "-1440"
+			if large {
+				name = "terminal-empty-large-" + p.ID + "-1440"
+			}
+			scenarios = append(scenarios, scenario{name, sel(p, theme.ThemeAccent), wide, func(s *shell.Shell, root string) {
+				openBoot(s, root)
+				s.ShowTerminalEmpty()
+				if large {
+					s.ToggleDockMax()
+				}
+			}})
+		}
+	}
+
 	// The ribbon with its names, the Outline of the open file, and
 	// Breakpoints and the Local Graph in the right sidebar.
 	for _, p := range theme.Palettes {
@@ -756,6 +795,7 @@ func render(path, root string, sc scenario, scale float32) error {
 	drain() // what the app would run on the next pass of its loop: a relayout, a refresh
 	// The glass's backdrop is drawn 150 ms after the window settles, on a worker.
 	until(s.BackdropDrawn)
+	until(s.ArtDrawn)
 	drain()
 	img := s.Window().Canvas().Capture()
 	f, err := os.Create(path)

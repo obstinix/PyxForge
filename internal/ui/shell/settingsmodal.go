@@ -399,6 +399,8 @@ func (m *settingsModal) appearancePage() *settingsPage {
 		container.New(&fixedWidth{w: 140}, custom))
 	motion := kit.NewSwitch(ReduceMotion(s.app), func(on bool) { s.app.Preferences().SetBool(PrefReduceMotion, on) })
 	motion.Label = "Reduce motion"
+	art := kit.NewSwitch(ASCIIArt(s.app), func(on bool) { s.app.Preferences().SetBool(prefASCIIArt, on); s.syncArt() })
+	art.Label = "ASCII artwork"
 	p.content = container.New(layout.NewCustomPaddedVBoxLayout(theme.Space4),
 		kit.NewSettingGroup("",
 			m.row(p, prefPalette, "Theme", "System follows the operating system: light uses Ink & Paper, dark uses Smoked Kraft.", nil, "dark", "light", "colours", "palette")),
@@ -409,7 +411,9 @@ func (m *settingsModal) appearancePage() *settingsPage {
 				nil, "colour", "crimson", "amber", "accent", "custom")),
 		container.NewVBox(accentGrid, customRow, accentNote),
 		kit.NewSettingGroup("",
-			m.row(p, PrefReduceMotion, "Reduce motion", "Switches, glass surfaces and the start-up screen change at once instead of moving. Windows' own Animation effects setting does the same for the start-up screen.",
+			m.row(p, prefASCIIArt, "ASCII artwork", "Pictures made of characters, in the theme's colours: the compass behind the Welcome page and the start-up screen, a small piece of it where there is nothing else to show, and the logo in About. Never behind code, a terminal or a list.",
+				art, "ascii", "art", "characters", "compass", "decorative", "background", "welcome"),
+			m.row(p, PrefReduceMotion, "Reduce motion", "Switches, glass surfaces, pictures and the start-up screen change at once instead of moving. Windows' own Animation effects setting does the same.",
 				motion, "animation"),
 		),
 		kit.NewSettingGroup("Fonts", m.fontRows(p)...),

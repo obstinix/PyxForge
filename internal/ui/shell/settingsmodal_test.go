@@ -89,12 +89,12 @@ func TestSettingsKeyboard(t *testing.T) {
 	var motion *kit.Switch
 	for range 40 {
 		c.FocusNext()
-		if sw, ok := c.Focused().(*kit.Switch); ok {
+		if sw, ok := c.Focused().(*kit.Switch); ok && sw.Label == "Reduce motion" {
 			motion = sw
 			break
 		}
 	}
-	if motion == nil || motion.Label != "Reduce motion" {
+	if motion == nil {
 		t.Fatal("Tab never reached the Reduce motion switch")
 	}
 	was := ReduceMotion(s.app)

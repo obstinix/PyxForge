@@ -7,7 +7,6 @@ import (
 	"fyne.io/fyne/v2/canvas"
 	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/driver/desktop"
-	"fyne.io/fyne/v2/layout"
 	"fyne.io/fyne/v2/widget"
 
 	"github.com/obstinix/PyxForge/internal/ui/icons"
@@ -17,7 +16,7 @@ import (
 
 // welcomeRow is a line of the Welcome page: an icon and a name, with its keys at the right, or, for a
 // project, its path under the name and actions at the right. The whole line is what is clicked;
-// Tab reaches it, with the focus ring, and Enter or Space runs it.
+// Tab and the arrow keys reach it, with the focus ring, and Enter or Space runs it.
 type welcomeRow struct {
 	widget.BaseWidget
 	kit.Clicks
@@ -28,6 +27,7 @@ type welcomeRow struct {
 	run     func()
 	actions []fyne.CanvasObject
 	primary bool // the page's one accented action
+	offer   bool // stands out from an empty list, without the accent
 	missing bool // the project's folder is gone
 
 	hovered, focused bool
@@ -55,10 +55,19 @@ func (w *welcomeRow) MouseMoved(*desktop.MouseEvent) {}
 func (w *welcomeRow) MouseOut()                      { w.hovered = false; w.Refresh() }
 func (w *welcomeRow) Cursor() desktop.Cursor         { return desktop.PointerCursor }
 
-func (w *welcomeRow) FocusGained()               { w.focused = true; w.Refresh() }
-func (w *welcomeRow) FocusLost()                 { w.focused = false; w.Refresh() }
-func (w *welcomeRow) TypedRune(r rune)           { activateKey(r, nil, w.Tapped) }
-func (w *welcomeRow) TypedKey(e *fyne.KeyEvent)  { activateKey(0, e, w.Tapped) }
+func (w *welcomeRow) FocusGained()     { w.focused = true; w.Refresh() }
+func (w *welcomeRow) FocusLost()       { w.focused = false; w.Refresh() }
+func (w *welcomeRow) TypedRune(r rune) { activateKey(r, nil, w.Tapped) }
+func (w *welcomeRow) TypedKey(e *fyne.KeyEvent) {
+	switch c := fyne.CurrentApp().Driver().CanvasForObject(w); {
+	case c != nil && e.Name == fyne.KeyDown:
+		c.FocusNext()
+	case c != nil && e.Name == fyne.KeyUp:
+		c.FocusPrevious()
+	default:
+		activateKey(0, e, w.Tapped)
+	}
+}
 func (w *welcomeRow) AccessibilityLabel() string { return w.title }
 
 func (w *welcomeRow) CreateRenderer() fyne.WidgetRenderer {
@@ -96,6 +105,10 @@ func (r *welcomeRowRenderer) Refresh() {
 		if w.hovered {
 			fill = t.Accent.Hover
 		}
+	case w.offer && w.hovered:
+		fill = t.State.Pressed
+	case w.offer:
+		fill = t.State.Selected
 	case w.hovered:
 		fill = t.State.Hover
 	}
@@ -179,17 +192,3 @@ func (r *welcomeRowRenderer) Objects() []fyne.CanvasObject {
 }
 
 func (r *welcomeRowRenderer) Destroy() {}
-
-// welcomeChip is a small label on a tinted pill.
-func welcomeChip(text string, role kit.Role) fyne.CanvasObject {
-	label := kit.NewText(text, kit.Label, role)
-	bg := canvas.NewRectangle(color.Transparent)
-	bg.CornerRadius = 9
-	c := theme.Current().Accent.Primary
-	if role == kit.Warning {
-		c = theme.Current().Status.Warning
-	}
-	c.A = 0x2e
-	bg.FillColor = c
-	return container.NewCenter(container.NewStack(bg, container.New(layout.NewCustomPaddedLayout(2, 2, 8, 8), label)))
-}

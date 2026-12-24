@@ -9,12 +9,12 @@ import (
 	"testing"
 
 	"fyne.io/fyne/v2"
-	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/storage"
 	"fyne.io/fyne/v2/test"
 	"fyne.io/fyne/v2/widget"
 	"github.com/obstinix/PyxForge/internal/config"
 	"github.com/obstinix/PyxForge/internal/templates"
+	"github.com/obstinix/PyxForge/internal/ui/kit"
 	"github.com/obstinix/PyxForge/internal/ui/theme"
 	"github.com/obstinix/PyxForge/internal/workspace"
 )
@@ -64,7 +64,7 @@ func TestEmptyStartupAndPreference(t *testing.T) {
 				t.Fatal("Help > Welcome did not open")
 			}
 			page := strings.Join(texts(s.welcomeRecent), "\n")
-			if !strings.Contains(page, "No recent projects") {
+			if !strings.Contains(page, "Folders you open are listed here") {
 				t.Fatalf("empty recent list: %s", page)
 			}
 			s.editors.CloseIntercept(s.welcome)
@@ -145,8 +145,8 @@ func TestWelcomeHistoryAndPreferenceSurviveNewShell(t *testing.T) {
 		t.Fatalf("history order/cap: %v", list)
 	}
 	// Exercise the actual checkbox rather than directly writing its preference.
-	check := findCheck(s.welcome.Content.(*container.Scroll).Content, "Show this page on start-up")
-	if check == nil {
+	check, ok := find(s.welcome.Content, func(c *widget.Check) bool { return c.Text == "Show this page on start-up" })
+	if !ok {
 		t.Fatal("no start-up checkbox on the Welcome page")
 	}
 	test.Tap(check)
@@ -254,10 +254,10 @@ func TestFolderPickerIsSingleAndOwnedModal(t *testing.T) {
 
 func TestWelcomeColumnsMinimumDoesNotDependOnLayoutHistory(t *testing.T) {
 	columns := &welcomeColumns{}
-	objects := []fyne.CanvasObject{widget.NewLabel("Start"), widget.NewLabel("Guide")}
+	objects := []fyne.CanvasObject{widget.NewLabel("Start"), kit.NewRule(true), widget.NewLabel("Guide")}
 	minimum := columns.MinSize(objects)
 	columns.Layout(objects, fyne.NewSize(300, 240))
-	want := objects[0].MinSize().Height + objects[1].MinSize().Height + 3*theme.Space4
+	want := objects[0].MinSize().Height + objects[2].MinSize().Height + theme.Space6
 	if minimum.Height < want {
 		t.Fatalf("minimum height %.1f is less than stacked height %.1f", minimum.Height, want)
 	}

@@ -137,6 +137,10 @@ func (s *Shell) replaceWorkspace(root string) {
 			} else {
 				next.showWelcome()
 			}
+			if then := s.group.opened; then != nil {
+				s.group.opened = nil
+				then(next)
+			}
 		})
 	}()
 }

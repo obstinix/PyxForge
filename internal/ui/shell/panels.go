@@ -9,6 +9,7 @@ import (
 	"fyne.io/fyne/v2/driver/desktop"
 	fynetheme "fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
+	"github.com/obstinix/PyxForge/internal/ui/asciiart"
 	"github.com/obstinix/PyxForge/internal/ui/icons"
 	"github.com/obstinix/PyxForge/internal/ui/kit"
 	"github.com/obstinix/PyxForge/internal/ui/theme"
@@ -17,13 +18,22 @@ import (
 // placeholder is an empty state: a low-poly medallion with the panel's icon, what is
 // missing, and what would fill it.
 func placeholder(icon icons.Name, title, detail string) fyne.CanvasObject {
-	i := kit.NewFacet(icon)
+	return placeholderWith(kit.NewFacet(icon), title, detail)
+}
+
+// placeholderWith is a placeholder with a picture of its own.
+func placeholderWith(i fyne.CanvasObject, title, detail string) fyne.CanvasObject {
+	return container.New(&column{max: 360}, container.NewVBox(append([]fyne.CanvasObject{i}, emptyWords(title, detail)...)...))
+}
+
+// emptyWords are an empty state's title and what is under it.
+func emptyWords(title, detail string) []fyne.CanvasObject {
 	t := kit.NewText(title, kit.Strong, kit.Secondary)
 	t.Align = fyne.TextAlignCenter
 	d := widget.NewRichText(&widget.TextSegment{Text: detail, Style: widget.RichTextStyle{
 		Alignment: fyne.TextAlignCenter, ColorName: fynetheme.ColorNamePlaceHolder}})
 	d.Wrapping = fyne.TextWrapWord
-	return container.New(&column{max: 360}, container.NewVBox(i, t, d))
+	return []fyne.CanvasObject{t, d}
 }
 
 // column centres one object in a column at most max wide, so wrapped text keeps a readable
@@ -65,14 +75,17 @@ func (l *column) MinSize(objs []fyne.CanvasObject) fyne.Size {
 	return fyne.NewSize(120, h+2*theme.Space3)
 }
 
-// isEmptyState says o is an empty state made by placeholder.
+// isEmptyState says o is an empty state made by placeholder or newHero.
 func isEmptyState(o fyne.CanvasObject) bool {
 	c, ok := o.(*fyne.Container)
 	if !ok {
 		return false
 	}
-	_, ok = c.Layout.(*column)
-	return ok
+	switch c.Layout.(type) {
+	case *column, *heroLayout:
+		return true
+	}
+	return false
 }
 
 // medallion is an empty state's low-poly medallion, if o is an empty state.
@@ -82,6 +95,60 @@ func medallion(o fyne.CanvasObject) *kit.Facet {
 		return f
 	}
 	return nil
+}
+
+// newHero is what a whole area shows when it has nothing else, the editor and the terminal: words,
+// and a small still piece of the compass in characters, very quiet, over them or, where the area is
+// too low for that, beside them. With ASCII artwork off the words stand alone. wide is how wide the
+// words may be; leading puts both at one left edge instead of in the middle.
+func (s *Shell) newHero(side, wide float32, leading bool, words fyne.CanvasObject) fyne.CanvasObject {
+	return container.New(&heroLayout{wide: wide, leading: leading, art: func() bool { return ASCIIArt(s.app) }},
+		asciiart.NewPiece(side), words)
+}
+
+// heroLayout places the piece, its first object, and the words, its second.
+type heroLayout struct {
+	wide    float32
+	leading bool
+	art     func() bool
+}
+
+const heroGap = theme.Space3
+
+func (l *heroLayout) Layout(o []fyne.CanvasObject, s fyne.Size) {
+	piece, words := o[0], o[1]
+	p := piece.MinSize()
+	w := max(min(l.wide, s.Width-2*theme.Space4), 0)
+	words.Resize(fyne.NewSize(w, words.MinSize().Height)) // let wrapped text settle at this width
+	h := words.MinSize().Height
+	x, y := (s.Width-w)/2, (s.Height-h)/2
+	over := s.Height >= p.Height+heroGap+h+2*theme.Space3
+	beside := !l.leading && s.Height >= p.Height+2*theme.Space2 && s.Width >= p.Width+theme.Space6+w+2*theme.Space6
+	if !l.art() || s.Width < compactWidth || !over && !beside {
+		piece.Hide()
+	} else {
+		piece.Show()
+		at := fyne.NewPos((s.Width-p.Width)/2, (s.Height-p.Height-heroGap-h)/2)
+		switch {
+		case !over:
+			at = fyne.NewPos((s.Width-p.Width-theme.Space6-w)/2, (s.Height-p.Height)/2)
+			x = at.X + p.Width + theme.Space6
+		case l.leading:
+			at.X = x + theme.Space2
+			fallthrough
+		default:
+			y = at.Y + p.Height + heroGap
+		}
+		piece.Move(at)
+		piece.Resize(p)
+	}
+	words.Move(fyne.NewPos(x, max(y, theme.Space3))) // never above the top: a header is there
+	words.Resize(fyne.NewSize(w, h))
+}
+
+// MinSize is the words': the piece gives way rather than asking for room.
+func (l *heroLayout) MinSize(o []fyne.CanvasObject) fyne.Size {
+	return fyne.NewSize(120, o[1].MinSize().Height+2*theme.Space3)
 }
 
 // sidePanel is the inspector's frame. Its surface is the card inside it (sideCard), docked at the
