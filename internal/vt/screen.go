@@ -132,6 +132,7 @@ type Screen struct {
 	p                               parser
 	gen                             uint64
 
+	follow  []*Pos // Follow
 	marks   []Mark // shell-integration marks (marks.go), oldest first
 	markSeq uint64
 	cwd     string // the folder from the last OSC 7
@@ -337,6 +338,12 @@ func (s *Screen) lineFeed() {
 	}
 }
 
+// nextLine is a line feed the program sent: the line it leaves ends there.
+func (s *Screen) nextLine() {
+	s.lines[s.cur.y].Wrapped = false
+	s.lineFeed()
+}
+
 // scrollUp moves the scroll region's lines up n, blank lines entering at its bottom. Lines that
 // leave the top of the main screen go to the history.
 func (s *Screen) scrollUp(n int) {
@@ -413,60 +420,7 @@ func (s *Screen) trimHistory() {
 	}
 }
 
-// Resize gives the screen a new size. Lines are cut or padded, not re-wrapped. When rows go,
-// the lines below the cursor go first, then the top lines move to the history, so the cursor's
-// line stays.
-func (s *Screen) Resize(cols, rows int) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	cols, rows = max(cols, 2), max(rows, 1)
-	if cols == s.cols && rows == s.rows {
-		return
-	}
-	fit := func(ls []Line, keepTop bool, cy int) ([]Line, int) {
-		for i := range ls {
-			ls[i] = fitLine(ls[i], cols)
-		}
-		for len(ls) > rows && len(ls)-1 > cy { // below the cursor
-			ls = ls[:len(ls)-1]
-		}
-		for len(ls) > rows {
-			if keepTop {
-				s.history = append(s.history, compact(ls[0]))
-			}
-			ls = ls[1:]
-			cy--
-		}
-		for len(ls) < rows {
-			ls = append(ls, blankLine(cols, Cell{Width: 1}))
-		}
-		return ls, cy
-	}
-	mainY, altY := s.cur.y, s.cur.y
-	if s.altOn {
-		mainY = s.altSaved.y
-	}
-	s.main, mainY = fit(s.main, true, mainY)
-	s.alt, altY = fit(s.alt, false, altY)
-	s.trimHistory()
-	s.cols, s.rows = cols, rows
-	if s.altOn {
-		s.lines = s.alt
-		s.cur.y = altY
-		s.altSaved.y = clamp(mainY, 0, rows-1)
-	} else {
-		s.lines = s.main
-		s.cur.y = mainY
-	}
-	s.cur.x = clamp(s.cur.x, 0, cols-1)
-	s.cur.y = clamp(s.cur.y, 0, rows-1)
-	s.cur.wrapNext = false
-	s.saved.x, s.saved.y = clamp(s.saved.x, 0, cols-1), clamp(s.saved.y, 0, rows-1)
-	s.top, s.bot = 0, rows-1
-	s.resetTabs()
-	s.gen++
-}
-
+// fitLine is a line cut or padded to a width.
 func fitLine(l Line, cols int) Line {
 	switch {
 	case len(l.Cells) > cols:
@@ -558,6 +512,8 @@ func (s *Screen) Text(a, b Pos) string {
 		}
 		if ln == b.Line {
 			to = clamp(b.Col, from, to)
+		} else if next, ok := s.line(ln + 1); ok && l.Wrapped {
+			to = max(from, len(l.before(next)))
 		}
 		// A wrapped line is full to its last column, so blanks at its end are spaces in the text
 		// ("exit" + " " | "3"): only a line's own end is trimmed.
@@ -576,6 +532,9 @@ func (s *Screen) line(ln int) (Line, bool) {
 	case i < 0:
 		return Line{}, false
 	case i < len(s.history):
+		if l := s.history[i]; l.Wrapped {
+			return l, true
+		}
 		return fitLine(s.history[i], max(s.cols, len(s.history[i].Cells))), true
 	case i-len(s.history) < s.rows:
 		return s.lines[i-len(s.history)], true
@@ -609,8 +568,12 @@ func (s *Screen) Lines() []string {
 	all := append(append([]Line(nil), s.history...), s.lines...)
 	var out []string
 	var cur strings.Builder
-	for _, l := range all {
-		cur.WriteString(cellText(l.Cells, !l.Wrapped))
+	for i, l := range all {
+		cs := l.Cells
+		if l.Wrapped && i+1 < len(all) {
+			cs = l.before(all[i+1])
+		}
+		cur.WriteString(cellText(cs, !l.Wrapped))
 		if !l.Wrapped {
 			out = append(out, cur.String())
 			cur.Reset()

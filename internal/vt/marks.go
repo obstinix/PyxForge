@@ -104,7 +104,9 @@ func (s *Screen) osc133(arg string) {
 		if _, rest, ok := strings.Cut(arg, ";"); ok {
 			code, _, _ := strings.Cut(rest, ";")
 			if n, err := strconv.Atoi(code); err == nil {
-				m.Exit = n
+				if m.Exit = n; n < 0 { // Windows' statuses are unsigned; PowerShell shows them signed
+					m.Exit = int(uint32(n))
+				}
 			}
 		}
 	}

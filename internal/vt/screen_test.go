@@ -255,20 +255,26 @@ func TestTabs(t *testing.T) {
 func TestResize(t *testing.T) {
 	s := New(6, 4)
 	feed(s, "one\r\ntwo\r\nthree\r\n$ ")
-	s.Resize(4, 2) // the lines go from the top; the prompt stays
-	wantRows(t, s, "thre", "$")
-	if v := s.View(0); v.CursorY != 1 || v.History != 2 {
-		t.Errorf("after shrinking: cursor row %d, history %d", v.CursorY, v.History)
+	s.Resize(4, 2) // three wraps, and the lines go from the top; the prompt stays
+	wantRows(t, s, "e", "$")
+	if v := s.View(0); v.CursorY != 1 || v.CursorX != 2 || v.History != 3 {
+		t.Errorf("after shrinking: cursor %d,%d, history %d", v.CursorX, v.CursorY, v.History)
+	}
+	if got := s.String(); got != "one\ntwo\nthree\n$" {
+		t.Errorf("the text is now %q", got)
 	}
 	s.Resize(8, 3)
-	wantRows(t, s, "thre", "$", "")
+	wantRows(t, s, "e", "$", "")
 	feed(s, "ok")
-	wantRows(t, s, "thre", "$ ok", "")
-	// Lines below the cursor go before lines above it.
+	wantRows(t, s, "e", "$ ok", "")
+	// Lines above the cursor go, to the history, before lines below it, which would be lost.
 	s = New(4, 4)
 	feed(s, "a\r\nb\x1b[4;1Hd\x1b[2;2H")
 	s.Resize(4, 2)
-	wantRows(t, s, "a", "b")
+	wantRows(t, s, "b", "")
+	if got := s.String(); got != "a\nb" {
+		t.Errorf("the text is now %q", got)
+	}
 }
 
 // TestNoPanicOnNoise feeds arbitrary bytes: the emulator must never panic or leave its cursor

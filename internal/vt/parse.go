@@ -2,6 +2,7 @@ package vt
 
 import (
 	"fmt"
+	"slices"
 	"strconv"
 )
 
@@ -208,7 +209,7 @@ func (s *Screen) control(c byte) {
 	case 0x09: // HT
 		s.tab(1)
 	case 0x0a, 0x0b, 0x0c: // LF, VT, FF
-		s.lineFeed()
+		s.nextLine()
 		if s.lnm {
 			s.cur.x = 0
 		}
@@ -246,11 +247,11 @@ func (s *Screen) esc(c byte) {
 	case '8':
 		s.restore(s.saved)
 	case 'D': // IND
-		s.lineFeed()
+		s.nextLine()
 		s.cur.wrapNext = false
 	case 'E': // NEL
 		s.cur.x = 0
-		s.lineFeed()
+		s.nextLine()
 		s.cur.wrapNext = false
 	case 'H': // HTS
 		s.tabs[s.cur.x] = true
@@ -507,6 +508,9 @@ func (s *Screen) eraseDisplay(mode int) {
 			s.dropMarksFrom(s.screenTop()) // the commands erased go with their marks
 		}
 	case 3:
+		if !s.altOn && !slices.ContainsFunc(s.lines, func(l Line) bool { return textLen(l) > 0 }) {
+			s.dropMarksFrom(s.screenTop()) // the Windows console clears the screen line by line, then this
+		}
 		s.dropped += len(s.history)
 		s.history = nil
 		s.dropMarksBefore(s.dropped)
