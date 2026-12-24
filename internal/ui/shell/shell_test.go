@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"testing"
 
@@ -308,12 +309,14 @@ func TestKeyboardReachesEveryControl(t *testing.T) {
 	s, _ := newTestShell(t)
 	c := s.win.Canvas()
 	s.openAppearanceFocused() // the status bar's theme item
-	if len(s.themeCards) != len(theme.Palettes)+1 || c.Focused() != s.themeCards[0] || !s.themeCards[0].focused {
-		t.Fatal("Settings > Appearance did not put keyboard focus on the first theme card")
+	at := slices.IndexFunc(s.themeCards, func(c *themeCard) bool { return c.id == s.Selection().PaletteID })
+	if len(s.themeCards) != len(theme.Palettes)+1 || at < 0 || c.Focused() != s.themeCards[at] || !s.themeCards[at].focused {
+		t.Fatal("Settings > Appearance did not put keyboard focus on the current theme's card")
 	}
 
-	c.Focus(s.themeCards[3])
-	test.Type(s.themeCards[3], " ")
+	card := s.themeCards[slices.IndexFunc(s.themeCards, func(c *themeCard) bool { return c.id == theme.VerdigrisForge.ID })]
+	c.Focus(card)
+	test.Type(card, " ")
 	if s.Selection().PaletteID != theme.VerdigrisForge.ID {
 		t.Errorf("Space on the Verdigris Forge card selected %q", s.Selection().PaletteID)
 	}

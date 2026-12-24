@@ -71,17 +71,12 @@ func (s *Shell) neighbourCard(c *themeCard, k fyne.KeyName) *themeCard {
 	return best
 }
 
-// themeFamilies lists the theme picker's groups in order, with their themes.
+// themeFamilies lists the families in the picker's order, with their themes.
 func themeFamilies() ([]string, map[string][]theme.Palette) {
 	var order []string
 	groups := map[string][]theme.Palette{}
 	for _, p := range theme.Palettes {
 		f := p.Family
-		if f == "" || f == "PyxForge" {
-			f = "PyxForge"
-		} else if f != "Contrast" {
-			f = "Community"
-		}
 		if _, ok := groups[f]; !ok {
 			order = append(order, f)
 		}

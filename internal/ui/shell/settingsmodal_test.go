@@ -13,6 +13,7 @@ import (
 
 	"github.com/obstinix/PyxForge/internal/pty"
 	"github.com/obstinix/PyxForge/internal/ui/kit"
+	"github.com/obstinix/PyxForge/internal/ui/theme"
 )
 
 // TestSettingsOpensAndCloses: Settings opens as a modal over the workspace from the
@@ -87,7 +88,7 @@ func TestSettingsKeyboard(t *testing.T) {
 		t.Fatalf("Down, Down, Enter chose %q", m.current)
 	}
 	var motion *kit.Switch
-	for range 40 {
+	for range len(theme.Palettes) + len(theme.Accents) + 10 {
 		c.FocusNext()
 		if sw, ok := c.Focused().(*kit.Switch); ok && sw.Label == "Reduce motion" {
 			motion = sw

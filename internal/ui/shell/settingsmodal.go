@@ -342,30 +342,6 @@ func (m *settingsModal) editorPage() *settingsPage {
 func (m *settingsModal) appearancePage() *settingsPage {
 	s := m.s
 	p := &settingsPage{id: "appearance", title: "Appearance", icon: icons.Palette}
-	// The cards, grouped: PyxForge's own (System first), the contrast themes, the community
-	// themes. A card previews its theme while it has focus.
-	s.themeCards = []*themeCard{newThemeCard(s, theme.SystemID, "System", "follows the OS")}
-	order, groups := themeFamilies()
-	familyCards := map[string][]fyne.CanvasObject{"PyxForge": {s.themeCards[0]}}
-	for _, f := range order {
-		for _, pl := range groups[f] {
-			note := "dark"
-			if pl.Polarity == theme.Light {
-				note = "light"
-			}
-			if pl.Fixed != nil {
-				note += ", own accent"
-			}
-			c := newThemeCard(s, pl.ID, pl.Name, note)
-			s.themeCards = append(s.themeCards, c)
-			familyCards[f] = append(familyCards[f], c)
-		}
-	}
-	var accents []fyne.CanvasObject
-	for _, a := range theme.Accents {
-		accents = append(accents, newAccentCard(s, a))
-	}
-	accents = append(accents, newAccentCard(s, theme.Accent{ID: theme.CustomAccentID, Name: "Custom"}))
 	relayout := func() {
 		s.dispatch(func() {
 			if s.settingsUI != nil {
@@ -373,13 +349,39 @@ func (m *settingsModal) appearancePage() *settingsPage {
 			}
 		})
 	}
-	cardGroups := container.NewVBox()
-	for _, f := range order {
-		grid := kit.NewWrapGrid(fyne.NewSize(240, 168), relayout)
-		cardGroups.Add(kit.Title(f))
-		cardGroups.Add(container.New(grid, familyCards[f]...))
+	// The cards by family, PyxForge's own first and System before them. A card previews its theme
+	// while it has focus.
+	s.themeCards = nil
+	flow := &familyFlow{least: themeCardLeast, height: themeCardH, relayout: relayout}
+	var cards []fyne.CanvasObject
+	add := func(id, name, note string) {
+		c := newThemeCard(s, id, name, note)
+		s.themeCards = append(s.themeCards, c)
+		cards = append(cards, c)
+		flow.groups[len(flow.groups)-1].cards++
 	}
-	accentGrid := container.New(kit.NewWrapGrid(fyne.NewSize(168, 44), relayout), accents...)
+	order, groups := themeFamilies()
+	for i, f := range order {
+		flow.groups = append(flow.groups, flowGroup{heading: true})
+		cards = append(cards, kit.Title(f))
+		if i == 0 {
+			add(theme.SystemID, "System", "Dark or light")
+		}
+		for _, pl := range groups[f] {
+			note := "Dark"
+			if pl.Polarity == theme.Light {
+				note = "Light"
+			}
+			add(pl.ID, pl.Name, note)
+		}
+	}
+	cardGroups := container.New(flow, cards...)
+	var accents []fyne.CanvasObject
+	for _, a := range theme.Accents {
+		accents = append(accents, newAccentCard(s, a))
+	}
+	accents = append(accents, newAccentCard(s, theme.Accent{ID: theme.CustomAccentID, Name: "Custom"}))
+	accentGrid := container.New(&familyFlow{groups: []flowGroup{{cards: len(accents)}}, least: 150, height: 44, relayout: relayout}, accents...)
 	custom := s.newDialogEntry()
 	custom.SetPlaceHolder("#4a8fe0")
 	custom.SetText(hexOf(theme.CustomAccent()))

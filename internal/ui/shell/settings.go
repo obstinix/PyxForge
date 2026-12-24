@@ -34,6 +34,7 @@ func newThemeCard(s *Shell, id, name, note string) *themeCard {
 		ring: kit.NewFocusRing(), preview: container.NewWithoutLayout(),
 		title: kit.NewText(name, kit.Strong, kit.Primary), desc: kit.NewText(note, kit.Label, kit.Tertiary),
 		badge: newSelectedBadge()}
+	c.title.Fit = true
 	c.ExtendBaseWidget(c)
 	s.onAppearance(c.Refresh)
 	return c
@@ -102,9 +103,18 @@ func (c *themeCard) CreateRenderer() fyne.WidgetRenderer {
 	return r
 }
 
-type themeCardRenderer struct{ c *themeCard }
+type themeCardRenderer struct {
+	c     *themeCard
+	drawn float32 // the width the preview was drawn for
+}
 
-const previewH = 112
+const (
+	previewH                   = 92
+	themeCardLeast             = 150 // five to a row of the Settings window
+	themeCardH                 = theme.Space2 + previewH + theme.Space1 + 34 + theme.Space1
+	themeCardPad       float32 = 6
+	miniatureW, chipAt         = 224, 120 // the grid a preview is drawn on, and the least width with a floating surface
+)
 
 func (r *themeCardRenderer) Refresh() {
 	c := r.c
@@ -116,12 +126,14 @@ func (r *themeCardRenderer) Refresh() {
 	sel := c.s.Selection()
 	accent, _ := theme.AccentByID(sel.AccentID)
 	resolve := func(p theme.Palette) theme.Tokens { return theme.Resolve(p, accent) }
+	w := max(c.Size().Width, themeCardLeast) - 2*themeCardPad
+	r.drawn = w
 	if c.id == theme.SystemID {
-		c.preview.Objects = append(miniature(resolve(theme.SmokedKraft), 0, 112),
-			miniature(resolve(theme.InkPaper), 112, 112)...)
+		c.preview.Objects = append(miniature(resolve(theme.SmokedKraft), 0, w/2),
+			miniature(resolve(theme.InkPaper), w/2, w/2)...)
 	} else {
 		p, _ := theme.PaletteByID(c.id)
-		c.preview.Objects = miniature(resolve(p), 0, 224)
+		c.preview.Objects = miniature(resolve(p), 0, w)
 	}
 	c.preview.Refresh()
 	c.title.Refresh()
@@ -130,18 +142,22 @@ func (r *themeCardRenderer) Refresh() {
 
 func (r *themeCardRenderer) Layout(s fyne.Size) {
 	c := r.c
+	w := s.Width - 2*themeCardPad
+	if w != r.drawn {
+		r.Refresh()
+	}
 	c.frame.Resize(s)
-	c.preview.Move(fyne.NewPos(theme.Space2, theme.Space2))
-	c.preview.Resize(fyne.NewSize(224, previewH))
-	c.title.Move(fyne.NewPos(theme.Space2, theme.Space2+previewH+theme.Space2))
-	c.title.Resize(c.title.MinSize())
+	c.preview.Move(fyne.NewPos(themeCardPad, themeCardPad))
+	c.preview.Resize(fyne.NewSize(w, previewH))
+	c.title.Move(fyne.NewPos(theme.Space2, theme.Space2+previewH+theme.Space1))
+	c.title.Resize(fyne.NewSize(max(s.Width-2*theme.Space2, 0), c.title.MinSize().Height))
 	c.desc.Move(fyne.NewPos(theme.Space2, c.title.Position().Y+c.title.MinSize().Height))
-	c.desc.Resize(c.desc.MinSize())
-	c.badge.place(s.Width-theme.Space2-badgeSize, c.title.Position().Y+theme.Space1)
+	c.desc.Resize(fyne.NewSize(max(s.Width-2*theme.Space2-badgeSize, 0), c.desc.MinSize().Height))
+	c.badge.place(s.Width-theme.Space2-badgeSize, c.desc.Position().Y-1)
 	c.ring.Resize(s)
 }
 
-func (r *themeCardRenderer) MinSize() fyne.Size { return fyne.NewSize(240, 168) }
+func (r *themeCardRenderer) MinSize() fyne.Size { return fyne.NewSize(themeCardLeast, themeCardH) }
 func (r *themeCardRenderer) Objects() []fyne.CanvasObject {
 	return []fyne.CanvasObject{r.c.frame, r.c.preview, r.c.title, r.c.desc, r.c.badge.disc, r.c.badge.check, r.c.ring}
 }
@@ -196,14 +212,14 @@ func (r *themeCardRenderer) Destroy() {}
 // syntax-coloured lines and a selection band, a terminal strip and a floating overlay chip. It is
 // laid out on a 224 px wide grid and scaled horizontally to w.
 func miniature(t theme.Tokens, x, w float32) []fyne.CanvasObject {
-	k := w / 224
+	k, room := w/miniatureW, w >= chipAt
 	rect := func(c color.Color, px, py, pw, ph float32) fyne.CanvasObject {
 		r := canvas.NewRectangle(c)
 		r.Move(fyne.NewPos(x+px*k, py))
 		r.Resize(fyne.NewSize(max(pw*k, 1), ph))
 		return r
 	}
-	w = 224 // the grid every element below is placed on
+	w = miniatureW // the grid every element below is placed on
 	sx := t.Syntax
 	editorX := float32(62)
 	out := []fyne.CanvasObject{
@@ -231,14 +247,12 @@ func miniature(t theme.Tokens, x, w float32) []fyne.CanvasObject {
 		rect(t.Text.Secondary, 20, previewH-16, 60, 3),
 		rect(t.Status.Success, 84, previewH-16, 14, 3),
 	}
-	if k == 1 { // the floating-overlay chip only fits the full-width preview
-		chip := canvas.NewRectangle(t.Surface.Overlay)
+	if room { // a floating surface, which half a preview has no room for
+		chip := rect(t.Surface.Overlay, w-76, 38, 68, 24).(*canvas.Rectangle)
 		chip.StrokeColor, chip.StrokeWidth, chip.CornerRadius = t.Float.Rim, 1, 3
-		chip.Move(fyne.NewPos(x+w-70, 48))
-		chip.Resize(fyne.NewSize(62, 30))
 		out = append(out, chip,
-			rect(t.Text.Primary, w-64, 56, 34, 3),
-			rect(t.Accent.Primary, w-64, 66, 20, 3))
+			rect(t.Text.Primary, w-68, 45, 34, 3),
+			rect(t.Accent.Primary, w-68, 53, 20, 3))
 	}
 	return out
 }
