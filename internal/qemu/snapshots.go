@@ -65,7 +65,7 @@ func PrepareOverlay(ctx context.Context, image, dir string) (overlay, made strin
 	}
 	img, err := toolchain.LookPath("qemu-img")
 	if err != nil {
-		return "", "", errors.New(missing("qemu-img") + "; machine snapshots need it")
+		return "", "", fmt.Errorf("machine snapshots need qemu-img: %w", &toolchain.MissingError{Program: "qemu-img"})
 	}
 	overlay = filepath.Join(dir, "machine.qcow2")
 	infoPath := filepath.Join(dir, "machine.json")

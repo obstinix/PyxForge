@@ -81,7 +81,9 @@ func (m *machine) attached(gen int, sess *gdb.Session, err error, stopAt string,
 	if err != nil {
 		m.gdbOut.AddNow("GDB could not attach: " + err.Error())
 		m.setState("Running without GDB")
-		m.s.Notify(notifications.Error, "GDB could not attach", err.Error())
+		if !m.s.offerMissing(err, "Debug in QEMU") {
+			m.s.Notify(notifications.Error, "GDB could not attach", err.Error())
+		}
 		m.debugOn = false
 		return
 	}

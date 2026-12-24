@@ -16,6 +16,7 @@ import (
 	fynetheme "fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
 	"github.com/obstinix/PyxForge/internal/git"
+	"github.com/obstinix/PyxForge/internal/toolchain"
 	"github.com/obstinix/PyxForge/internal/ui/icons"
 	"github.com/obstinix/PyxForge/internal/ui/kit"
 	"github.com/obstinix/PyxForge/internal/ui/notifications"
@@ -278,6 +279,11 @@ func (g *gitPanel) show(repo *git.Repo, st git.Status, log []string, err error) 
 			"This folder is not in a Git working tree. Initializing one adds a .git folder here; nothing is committed until you commit.",
 			"Initialize Repository", g.initRepo))
 		g.s.statusBranch.SetText("no repository")
+		return
+	case errors.As(err, new(*toolchain.MissingError)):
+		g.setBody(placeholderAction(icons.GitBranch, "Git is not installed",
+			"This panel, cloning and worktrees run the git command, which is not on this computer.",
+			"Install Git…", func() { g.s.offerTool("git", "The Git panel", "") }))
 		return
 	case err != nil:
 		g.setBody(placeholder(icons.TriangleAlert, "Git status unavailable", err.Error()))

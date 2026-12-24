@@ -86,7 +86,7 @@ func (s *Shell) runFile(path string, mode runMode) {
 		s.Notify(notifications.Info, "Cannot run "+name, "Run Current File knows "+runfile.Known+". A project builds and boots through pyxforge.toml (Run menu).")
 		return
 	case errors.As(err, &missing):
-		s.Notify(notifications.Error, missing.Language+" is not installed", missing.Error()+". Tools: Doctor shows what is found.")
+		s.offerTool(missing.Tools[0], missing.Language, missing.Hint)
 		return
 	case err != nil:
 		s.Notify(notifications.Error, "Cannot run "+name, err.Error())

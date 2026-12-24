@@ -364,7 +364,7 @@ func (r *Repo) explain(args []string, err error) error {
 	case err == nil:
 		return nil
 	case errors.Is(err, exec.ErrNotFound):
-		return errors.New("git is not installed or not on PATH")
+		return &toolchain.MissingError{Program: "git"}
 	case errors.As(err, &ee):
 		return fmt.Errorf("git %s: %s", args[0], ee.msg)
 	}

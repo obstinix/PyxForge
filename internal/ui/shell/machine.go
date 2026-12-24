@@ -328,7 +328,9 @@ func (m *machine) launched(inst *qemu.Instance, err error, debug bool) {
 	if err != nil {
 		m.qemuOut.AddNow(strings.Split(err.Error(), "\n")...)
 		m.setState("QEMU did not start")
-		m.s.Notify(notifications.Error, "QEMU did not start", firstLine(err.Error()))
+		if !m.s.offerMissing(err, "Run in QEMU") {
+			m.s.Notify(notifications.Error, "QEMU did not start", firstLine(err.Error()))
+		}
 		return
 	}
 	m.gen++

@@ -156,7 +156,7 @@ func Launch(ctx context.Context, q *config.Qemu, o Options) (*Instance, error) {
 	}
 	exe, err := toolchain.LookPath(q.Executable)
 	if err != nil {
-		return nil, errors.New(missing(q.Executable))
+		return nil, &toolchain.MissingError{Program: q.Executable}
 	}
 	port, err := freePort()
 	if err != nil {
@@ -375,19 +375,4 @@ func freePort() (int, error) {
 	}
 	defer l.Close()
 	return l.Addr().(*net.TCPAddr).Port, nil
-}
-
-func missing(exe string) string {
-	msg := exe + " is not installed or not on PATH"
-	for _, t := range toolchain.Tools {
-		for _, c := range t.Candidates {
-			if c == exe {
-				if h := (toolchain.Status{Tool: t}).Hint(); h != "" {
-					msg += "; install: " + h
-				}
-				return msg
-			}
-		}
-	}
-	return msg
 }

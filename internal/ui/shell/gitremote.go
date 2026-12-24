@@ -37,7 +37,9 @@ func (g *gitPanel) initRepo() {
 				repo, err := git.Init(ctx, root)
 				g.s.dispatch(func() {
 					if err != nil {
-						g.s.Notify(notifications.Error, "Repository not initialized", err.Error())
+						if !g.s.offerMissing(err, "Initialize Repository") {
+							g.s.Notify(notifications.Error, "Repository not initialized", err.Error())
+						}
 						return
 					}
 					repo.AllowHooksPath = g.hooksTrust(root)

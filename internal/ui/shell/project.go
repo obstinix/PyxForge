@@ -195,7 +195,9 @@ func (s *Shell) cloneAt(remote, dest string) {
 					s.Notify(notifications.Error, "Clone timed out", err.Error())
 					return
 				}
-				s.Notify(notifications.Error, "Clone failed", err.Error())
+				if !s.offerMissing(err, "Cloning a repository") {
+					s.Notify(notifications.Error, "Clone failed", err.Error())
+				}
 				return
 			}
 			s.choose("Repository cloned", dest, choice{label: "Open Folder", primary: true, run: func() { s.openFolderAt(dest) }})

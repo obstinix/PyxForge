@@ -32,6 +32,7 @@ type Step struct {
 	Dir         string        `json:"dir"`  // working folder
 	Exit        int           `json:"exit"` // -1 when the tool did not run or was stopped
 	Err         string        `json:"error,omitempty"`
+	Missing     bool          `json:"-"`      // Err says that Tool is not installed
 	Output      string        `json:"output"` // stdout and stderr, interleaved as produced
 	Duration    time.Duration `json:"duration_ns"`
 	Diagnostics []Diagnostic  `json:"diagnostics"` // File is absolute
@@ -184,7 +185,7 @@ func runStep(ctx context.Context, name string, p *config.Profile, o Options) Ste
 	}
 	path, err := o.LookPath(p.Tool)
 	if err != nil {
-		st.Err = MissingTool(p.Tool)
+		st.Err, st.Missing = MissingTool(p.Tool), true
 		return st
 	}
 	st.Path = path
@@ -276,16 +277,4 @@ func runStep(ctx context.Context, name string, p *config.Profile, o Options) Ste
 
 // MissingTool explains that a profile's tool is not installed, with the install hint from
 // the toolchain list when PyxForge knows the tool.
-func MissingTool(tool string) string {
-	msg := fmt.Sprintf("%s is not installed or not on PATH", tool)
-	base := strings.TrimSuffix(filepath.Base(tool), ".exe")
-	for _, t := range toolchain.Tools {
-		if slices.Contains(t.Candidates, base) {
-			if h := (toolchain.Status{Tool: t}).Hint(); h != "" {
-				msg += "; install: " + h
-			}
-			break
-		}
-	}
-	return msg
-}
+func MissingTool(tool string) string { return (&toolchain.MissingError{Program: tool}).Error() }

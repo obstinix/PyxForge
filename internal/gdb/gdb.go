@@ -78,7 +78,7 @@ func Start(o Options) (*Session, error) {
 	}
 	path, err := toolchain.LookPath(exe)
 	if err != nil {
-		return nil, fmt.Errorf("%s is not installed or not on PATH; pyxforge doctor shows how to install GDB", exe)
+		return nil, &toolchain.MissingError{Program: exe}
 	}
 	cmd := exec.Command(path, Args()...)
 	proc.Bind(cmd)

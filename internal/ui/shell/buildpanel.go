@@ -252,6 +252,10 @@ func (b *buildPanel) finished(res build.Result, err error, elapsed time.Duration
 		}
 	case len(res.Steps) > 0 && res.Steps[len(res.Steps)-1].Err == "stopped":
 		b.setState("Build stopped")
+	case len(res.Steps) > 0 && res.Steps[len(res.Steps)-1].Missing:
+		tool := res.Steps[len(res.Steps)-1].Tool
+		b.setState("Build failed · " + tool + " is not installed")
+		b.s.offerTool(tool, "This build", "")
 	default:
 		b.setState(fmt.Sprintf("Build failed · %s", counts))
 		b.s.Notify(notifications.Error, "Build failed", counts+". Problems lists them.")
