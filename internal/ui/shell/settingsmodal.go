@@ -219,8 +219,8 @@ func (m *settingsModal) page(id string) *settingsPage {
 	return nil
 }
 
-// find shows the rows of every page that match query, grouped under their pages; an empty
-// query shows the current page again.
+// find shows the rows of every page that match query, grouped under their pages, and all of a page
+// whose name matches it; an empty query shows the current page again.
 func (m *settingsModal) find(query string) {
 	if strings.TrimSpace(query) == "" {
 		m.title.SetText(m.page(m.current).title)
@@ -232,8 +232,9 @@ func (m *settingsModal) find(query string) {
 	hits := 0
 	for _, p := range m.pages {
 		var rows []*kit.SettingRow
+		named := kit.NewSettingRow(p.title, "", nil).Matches(query)
 		for _, r := range p.rows {
-			if r.Matches(query) {
+			if named || r.Matches(query) {
 				rows = append(rows, m.resultRow(p, r))
 				hits++
 			}

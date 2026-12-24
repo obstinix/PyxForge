@@ -131,6 +131,9 @@ func TestSettingsSearch(t *testing.T) {
 	if got := pagesFor("pwsh"); !slices.Equal(got, []string{"Terminal"}) { // by keyword
 		t.Errorf("\"pwsh\" found pages %v", got)
 	}
+	if got := pagesFor("files and explorer"); !slices.Equal(got, []string{"Files and explorer"}) { // by a page's name
+		t.Errorf("\"files and explorer\" found pages %v", got)
+	}
 	if got := pagesFor("accent"); !slices.Contains(got, "Appearance") {
 		t.Errorf("\"accent\" found pages %v", got)
 	}
