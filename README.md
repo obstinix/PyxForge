@@ -154,7 +154,7 @@ pyxforge inspect boot.bin
 
 ## Known limits
 
-- macOS is not supported.
+- macOS: not yet. Coming soon.
 - Python, JavaScript, Go and Java are debugged at their own debugger's command line, without the call
   stack and variables views.
 - Rust programs built for the MSVC target cannot be debugged; the GNU target works.

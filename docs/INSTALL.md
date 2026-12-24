@@ -93,7 +93,7 @@ delete those as well to remove every trace.
 |---|---|---|
 | Windows 11, x86-64 | Supported | Build, the full test suite, the desktop app (editor, terminal, build, Git, Run and Debug in QEMU), process clean-up after a forced exit |
 | Linux, x86-64 (Ubuntu 24.04) | Supported | Build, the full test suite in CI and WSL2, the desktop app under X11 (Xvfb), Run and Debug in QEMU, clean-up after `kill -9` |
-| macOS | Not supported | Tests run in CI and some of them fail |
+| macOS | Coming soon | Tests run in CI and some of them fail |
 
 The desktop app needs Windows 10 version 1809 or later (x64) or Linux, and an OpenGL 2.1
 driver: any GPU driver from the last decade. Windows' basic display driver in some virtual

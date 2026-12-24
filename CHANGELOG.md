@@ -69,7 +69,7 @@ are kept. It is still being tested and improved, and reports are welcome.
 ### Known limits
 
 - The installer is not code-signed, so Windows SmartScreen warns the first time.
-- macOS is not supported.
+- macOS: not yet. Coming soon.
 - Python, JavaScript, Go and Java are debugged at their own debugger's command line. Rust programs built for
   the MSVC target cannot be debugged.
 - Screen readers cannot read the window.
