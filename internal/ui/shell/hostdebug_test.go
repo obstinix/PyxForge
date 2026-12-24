@@ -14,6 +14,7 @@ import (
 
 	"github.com/obstinix/PyxForge/internal/toolchain"
 	"github.com/obstinix/PyxForge/internal/ui/codeedit"
+	"github.com/obstinix/PyxForge/internal/ui/icons"
 	"github.com/obstinix/PyxForge/internal/ui/kit"
 )
 
@@ -205,9 +206,9 @@ func TestDebugRunningProgram(t *testing.T) {
 	if h.frames[0].Func != "main" {
 		t.Errorf("without a breakpoint it stopped in %+v", h.frames[0])
 	}
-	s.cmds.Run("debug.continue")
+	test.Tap(h.view.run) // Continue, then Pause: the panel's one button for both
 	time.Sleep(300 * time.Millisecond)
-	s.cmds.Run("debug.pause")
+	test.Tap(h.view.run)
 	q.pumpUntil(t, "the pause", paused(s))
 	if got := h.title(); got != "Paused" {
 		t.Errorf("paused, the state reads %q", got)
@@ -327,4 +328,31 @@ func overlaps(o fyne.CanvasObject) int {
 	}
 	walk(o, fyne.Position{})
 	return n
+}
+
+// TestPauseButton: while a program runs, the Debugger's first button shows Pause and pauses; stopped,
+// it shows Continue.
+func TestPauseButton(t *testing.T) {
+	s, _, _ := newEditorShell(t)
+	h, b := s.host, s.host.view.run
+	shown := func() icons.Name {
+		for _, o := range test.WidgetRenderer(b).Objects() {
+			if i, ok := o.(*kit.Icon); ok {
+				return i.Name
+			}
+		}
+		return ""
+	}
+	for _, c := range []struct {
+		state hostState
+		icon  icons.Name
+		label string
+	}{{hostStopped, icons.Play, "Continue"}, {hostRunning, icons.Pause, "Pause"}, {hostStopped, icons.Play, "Continue"}} {
+		h.state = c.state
+		h.view.sync()
+		if shown() != c.icon || !strings.HasPrefix(b.Label, c.label) || b.Disabled() {
+			t.Errorf("state %v shows %s, %q", c.state, shown(), b.Label)
+		}
+	}
+	h.state = hostIdle
 }

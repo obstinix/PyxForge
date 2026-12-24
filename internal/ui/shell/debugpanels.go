@@ -65,7 +65,13 @@ func (s *Shell) buildDebugPanels() {
 	s.host, h.view = h, v
 
 	v.state = kit.NewText("", kit.Strong, kit.Primary)
-	v.run = headerButton(icons.Play, "", func() { s.cmds.Run("debug.continue") })
+	v.run = headerButton(icons.Play, "", func() {
+		if h.state == hostRunning {
+			h.pause()
+		} else {
+			h.cont()
+		}
+	})
 	v.over = headerButton(icons.StepOver, "Step Over", func() { h.stepOver() })
 	v.into = headerButton(icons.StepInto, "Step Into", func() { h.stepInto() })
 	v.out = headerButton(icons.StepOut, "Step Out", func() { h.stepOut() })
@@ -177,6 +183,7 @@ func (v *debugPanels) sync() {
 	}
 	stopped := h.state == hostStopped
 	v.run.Allow(stopped || h.state == hostRunning, why)
+	v.run.Refresh() // its icon may have changed though whether it works has not
 	for _, b := range []*kit.IconButton{v.over, v.into, v.out} {
 		b.Allow(stopped, why)
 	}

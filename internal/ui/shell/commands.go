@@ -186,8 +186,21 @@ func (s *Shell) registerCommands() {
 		}
 	})
 	add("debug.stepOut", "Debug", "Step Out", chord(fyne.KeyF12), s.host.stepOut)
-	add("debug.stop", "Debug", "Stop Debugging", nil, s.host.stopDebugging)
-	add("debug.restart", "Debug", "Restart Debugging", nil, s.host.restart)
+	// Both act on what is being debugged: the program, else the machine.
+	add("debug.stop", "Debug", "Stop Debugging", nil, func() {
+		if s.host.active() {
+			s.host.stopDebugging()
+		} else {
+			s.mach.halt()
+		}
+	})
+	add("debug.restart", "Debug", "Restart Debugging", nil, func() {
+		if s.host.active() || s.mach.dbg == nil {
+			s.host.restart()
+		} else {
+			s.mach.start(true)
+		}
+	})
 	add("inspector.disassembleAs", "Inspector", "Disassemble As…", nil, s.mviews.disassembleAs)
 	add("snapshot.capture", "Debug", "Capture Snapshot…", nil, s.snaps.capture)
 	add("snapshot.compare", "Debug", "Compare Snapshots…", nil, func() {

@@ -144,11 +144,7 @@ func (m *machine) execEvent(gen int, r gdb.Record) {
 			m.gdbCall("continue", (*gdb.Session).Continue)
 			return
 		}
-		reason := strings.ReplaceAll(st.Reason, "-", " ")
-		if reason == "" {
-			reason = "paused"
-		}
-		m.setState(fmt.Sprintf("Paused at 0x%x · %s", st.Addr, reason))
+		m.setState(fmt.Sprintf("Paused at 0x%x", st.Addr) + whyPaused(st))
 		m.views.refresh()
 		m.s.refreshWatch()
 		file, line := st.File, st.Line
@@ -168,6 +164,24 @@ func (m *machine) closeGDB() {
 		m.dbg = nil
 		go d.Close()
 	}
+}
+
+// whyPaused says why the machine stopped, after its address: nothing for a step or a pause, which
+// the user asked for.
+func whyPaused(st gdb.Stop) string {
+	switch st.Reason {
+	case "breakpoint-hit":
+		return " · breakpoint"
+	case "", "end-stepping-range":
+		return ""
+	case "signal-received":
+		switch st.Signal {
+		case "", "0", "SIGINT", "SIGTRAP":
+			return ""
+		}
+		return " · " + strings.TrimSuffix(st.Signal+": "+strings.ToLower(st.Meaning), ": ")
+	}
+	return " · " + strings.ReplaceAll(st.Reason, "-", " ")
 }
 
 func (m *machine) togglePause() {
