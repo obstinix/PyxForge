@@ -44,26 +44,26 @@ func (s *Shell) welcomeView() fyne.CanvasObject {
 	row := func(icon icons.Name, title, command string, run func()) *welcomeRow {
 		return newWelcomeRow(&welcomeRow{icon: icon, title: title, keys: s.keyLabel(command), run: run})
 	}
-	first := row(icons.FolderOpen, "Open Folder…", "file.openFolder", s.openFolder)
+	first := row(icons.FolderOpen, "Open folder…", "file.openFolder", s.openFolder)
 	first.primary = true
 	s.welcomeFirst = first
 	start := welcomeSection("Start", container.New(layout.NewCustomPaddedVBoxLayout(theme.Space1/2),
 		first,
-		row(icons.Layers, "New Project…", "file.newProject", s.newProject),
-		row(icons.GitFork, "Clone Repository…", "git.clone", s.cloneRepository),
-		row(icons.File, "Open File…", "file.open", s.openFileDialog),
-		row(icons.Plus, "New File", "file.new", s.newUntitled),
-		row(icons.Command, "All Commands", "view.commands", s.ShowCommands)))
+		row(icons.Layers, "New project…", "file.newProject", s.newProject),
+		row(icons.GitFork, "Clone repository…", "git.clone", s.cloneRepository),
+		row(icons.File, "Open file…", "file.open", s.openFileDialog),
+		row(icons.Plus, "New file", "file.new", s.newUntitled),
+		row(icons.Command, "All commands", "view.commands", s.ShowCommands)))
 	s.welcomeRecent = container.New(layout.NewCustomPaddedVBoxLayout(theme.Space1 / 2))
 	recent := welcomeSection("Recent projects", s.welcomeRecent)
 
 	help := []fyne.CanvasObject{
-		welcomeAction(icons.Hammer, "Set Up Tools", func() { s.cmds.Run("help.setup") }),
-		welcomeAction(icons.Palette, "Themes and Settings", s.OpenSettings),
-		welcomeAction(icons.Command, "Keyboard Shortcuts", func() { s.OpenSettingsAt("hotkeys") }),
+		welcomeAction(icons.Hammer, "Set up tools", func() { s.cmds.Run("help.setup") }),
+		welcomeAction(icons.Palette, "Themes and settings", s.OpenSettings),
+		welcomeAction(icons.Command, "Keyboard shortcuts", func() { s.OpenSettingsAt("hotkeys") }),
 		welcomeAction(icons.BookOpen, "Documentation", func() { s.cmds.Run("help.docs") })}
 	if s.root != "" {
-		help = append(help, welcomeAction(icons.X, "Close Workspace", s.closeWorkspace))
+		help = append(help, welcomeAction(icons.X, "Close folder", s.closeWorkspace))
 	}
 	check := widget.NewCheck("Show this page on start-up", func(on bool) { s.app.Preferences().SetBool(prefWelcome, on) })
 	check.Checked = s.app.Preferences().BoolWithFallback(prefWelcome, true)

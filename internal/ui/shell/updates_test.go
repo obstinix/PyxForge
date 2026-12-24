@@ -92,7 +92,7 @@ func TestCheckForUpdates(t *testing.T) {
 	}
 	var started string
 	s.startInstaller = func(p string) error { started = p; return nil }
-	test.Tap(findButton(s.updates.body, "Install and Restart"))
+	test.Tap(findButton(s.updates.body, "Install and restart"))
 	if started != "" {
 		t.Fatal("the installer started without asking")
 	}

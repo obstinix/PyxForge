@@ -17,7 +17,7 @@ import (
 	"github.com/obstinix/PyxForge/internal/ui/theme"
 )
 
-// Settings > Files & Explorer.
+// Settings > Files and explorer.
 const (
 	prefHiddenFolders = "files.hidden"      // comma-separated folder names never listed
 	prefLargeMB       = "files.largeMB"     // large-file mode above this many MB
@@ -26,7 +26,7 @@ const (
 	prefShowLimit     = "files.folderLimit" // entries a folder lists before Show all
 )
 
-// applyFilePrefs puts the Files & Explorer settings in force.
+// applyFilePrefs puts the Files and explorer settings in force.
 func (s *Shell) applyFilePrefs() {
 	p := s.app.Preferences()
 	hidden := explorer.DefaultHidden
@@ -55,10 +55,10 @@ func splitNames(v string) []string {
 func (m *settingsModal) filesPage() *settingsPage {
 	s := m.s
 	prefs := s.app.Preferences()
-	p := &settingsPage{id: "files", title: "Files & Explorer", icon: icons.FolderTree}
+	p := &settingsPage{id: "files", title: "Files and explorer", icon: icons.FolderTree}
 
 	reopen := kit.NewSwitch(prefs.Bool(prefReopenLast), func(on bool) { prefs.SetBool(prefReopenLast, on) })
-	reopen.Label = "Reopen last workspace"
+	reopen.Label = "Reopen the last folder"
 
 	hidden := widget.NewEntry()
 	hidden.SetText(strings.Join(splitNamesOr(prefs.String(prefHiddenFolders), explorer.DefaultHidden), ", "))
@@ -106,21 +106,21 @@ func (m *settingsModal) filesPage() *settingsPage {
 
 	p.content = container.New(layout.NewCustomPaddedVBoxLayout(theme.Space6),
 		kit.NewSettingGroup("Start-up",
-			m.row(p, prefReopenLast, "Reopen last workspace",
+			m.row(p, prefReopenLast, "Reopen the last folder",
 				"At start, opens the folder you last worked in instead of the Welcome page. A drive's root or the home folder is still asked about first.",
 				reopen, "restore", "session", "startup", "recent"),
 		),
 		kit.NewSettingGroup("Explorer",
 			m.row(p, prefHiddenFolders, "Hidden folders",
-				"Folders with these names are never listed in the Explorer or searched by Go to File. Separate names with commas.",
+				"Folders with these names are never listed in the explorer or searched by “Go to file”. Separate names with commas.",
 				container.New(&fixedWidth{w: 320}, hiddenRow), "ignore", "exclude", ".git", "node_modules", "target"),
 			m.row(p, prefShowLimit, "Entries per folder",
-				"A folder lists this many entries, then a Show all row, so a folder of thousands opens at once.",
+				"A folder lists this many entries, then a “Show all” row, so a folder of thousands opens at once.",
 				limit, "limit", "large folder"),
 		),
 		kit.NewSettingGroup("Large files",
 			m.row(p, prefLargeMB, "Large-file mode above",
-				"Larger files open without syntax colours or a language server, and say Large file in the status bar.",
+				"Larger files open without syntax colours or a language server, and say “Large file” in the status bar.",
 				size(prefLargeMB, 2, []int{1, 2, 5, 10, 20}, "Large-file mode"), "performance", "highlight", "lsp"),
 			m.row(p, prefReadOnlyMB, "Read-only above",
 				"Larger text files open read-only: for reading logs and dumps, not editing them.",

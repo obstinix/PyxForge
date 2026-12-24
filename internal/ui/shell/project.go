@@ -23,17 +23,17 @@ import (
 func projectDestination(parent, name string) (string, error) {
 	name = strings.TrimSpace(name)
 	if name == "" || name == "." || name == ".." || strings.ContainsAny(name, `/\:<>"|?*`) || strings.HasSuffix(name, ".") || reservedWindowsName(name) {
-		return "", errors.New("enter a project name without path separators, reserved filename characters, or reserved Windows device names")
+		return "", errors.New("enter a name without / \\ : * ? \" < > | that does not end in a dot and is not one Windows keeps for itself, such as CON")
 	}
 	if !filepath.IsAbs(parent) {
-		return "", errors.New("select a destination directory")
+		return "", errors.New("choose a folder for it")
 	}
 	info, err := os.Stat(parent)
 	if err != nil {
 		return "", err
 	}
 	if !info.IsDir() {
-		return "", errors.New("the destination must be a directory")
+		return "", errors.New("the destination must be a folder")
 	}
 	return filepath.Join(parent, name), nil
 }
@@ -81,15 +81,15 @@ func (s *Shell) cloneRepository() {
 func (s *Shell) projectDialog(clone bool) {
 	name, parent, remote := s.newDialogEntry(), s.newDialogEntry(), s.newDialogEntry()
 	name.SetPlaceHolder("Project name")
-	parent.SetPlaceHolder("Select a destination directory")
+	parent.SetPlaceHolder("Choose a folder for it")
 	remote.SetPlaceHolder("Repository URL or local repository path")
-	browse := kit.NewButton("Browse…", func() { s.pickFolder("Select Destination", parent.SetText) })
+	browse := kit.NewButton("Browse…", func() { s.pickFolder("Choose a folder", parent.SetText) })
 	items := []*widget.FormItem{widget.NewFormItem("Name", name), widget.NewFormItem("Destination", container.NewBorder(nil, nil, nil, browse, parent))}
-	title, verb := "New Project", "Create"
+	title, verb := "New project", "Create"
 	var names []string
 	var preset *kit.Dropdown
 	if clone {
-		title, verb = "Clone Git Repository", "Clone"
+		title, verb = "Clone Git repository", "Clone"
 		items = append([]*widget.FormItem{widget.NewFormItem("Repository", remote)}, items...)
 	} else {
 		for _, p := range templates.Presets {
@@ -201,7 +201,7 @@ func (s *Shell) cloneAt(remote, dest string) {
 				}
 				return
 			}
-			s.choose("Repository cloned", dest, choice{label: "Open Folder", primary: true, run: func() { s.openFolderAt(dest) }})
+			s.choose("Repository cloned", dest, choice{label: "Open folder", primary: true, run: func() { s.openFolderAt(dest) }})
 		})
 	}()
 }

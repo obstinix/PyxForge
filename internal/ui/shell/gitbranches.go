@@ -51,7 +51,7 @@ func (s *Shell) choose(title, message string, choices ...choice) {
 func (g *gitPanel) gitOp(what string, op func(ctx context.Context, r *git.Repo) error, done func(err error)) {
 	repo := g.repo
 	if repo == nil {
-		g.s.Notify(notifications.Info, "Not a Git repository", "Git > Initialize Repository… starts one in this folder.")
+		g.s.Notify(notifications.Info, "Not a Git repository", "Git > Initialize repository… starts one in this folder.")
 		return
 	}
 	go func() {
@@ -79,7 +79,7 @@ func (g *gitPanel) chooseBranch() {
 	repo := g.repo
 	if repo == nil {
 		g.refresh()
-		g.s.Notify(notifications.Info, "Not a Git repository", "Git > Initialize Repository… starts one in this folder.")
+		g.s.Notify(notifications.Info, "Not a Git repository", "Git > Initialize repository… starts one in this folder.")
 		return
 	}
 	go func() {
@@ -91,7 +91,7 @@ func (g *gitPanel) chooseBranch() {
 				g.s.Notify(notifications.Error, "Cannot list branches", err.Error())
 				return
 			}
-			items := []commandpalette.Item{{Title: "Create Branch…", Icon: icons.Plus, Run: g.createBranch}}
+			items := []commandpalette.Item{{Title: "Create branch…", Icon: icons.Plus, Run: g.createBranch}}
 			for _, b := range list {
 				detail := b.Subject
 				if b.Current {
@@ -114,10 +114,10 @@ func (g *gitPanel) chooseBranch() {
 func (g *gitPanel) switchBranch(name string) {
 	if n := len(g.status.Files); n > 0 {
 		g.s.choose("Switch to "+name+"?",
-			fmt.Sprintf("%s uncommitted changes. Git brings them along to %s when they do not conflict with it, and refuses to switch when they do. Stashing them first leaves %s clean; Pop Stash brings them back.",
+			fmt.Sprintf("%s uncommitted changes. Git brings them along to %s when they do not conflict with it, and refuses to switch when they do. Stashing them first leaves %s clean; “Pop stash” brings them back.",
 				countOf(n, "file has"), name, name),
 			choice{label: "Switch", run: func() { g.doSwitch(name, false) }},
-			choice{label: "Stash and Switch", primary: true, run: func() { g.doSwitch(name, true) }})
+			choice{label: "Stash and switch", primary: true, run: func() { g.doSwitch(name, true) }})
 		return
 	}
 	g.doSwitch(name, false)
@@ -154,7 +154,7 @@ func (g *gitPanel) createBranch() {
 	entry.SetPlaceHolder("feature/vga-driver")
 	switchTo := widget.NewCheck("Switch to it", nil)
 	switchTo.SetChecked(true)
-	d := escForm("Create Branch", "Create", "Cancel",
+	d := escForm("Create branch", "Create", "Cancel",
 		[]*widget.FormItem{widget.NewFormItem("Name", entry), widget.NewFormItem("", switchTo)}, func(ok bool) {
 			if ok {
 				g.createBranchNamed(entry.Text, switchTo.Checked)
@@ -223,7 +223,7 @@ func (g *gitPanel) deleteBranchNamed(name string, force bool) {
 			case errors.Is(err, git.ErrNotMerged):
 				g.s.choose(name+" is not merged",
 					name+" has commits that no other branch has. Deleting it leaves them reachable only through Git's reflog, for a limited time.",
-					choice{label: "Delete Anyway", run: func() { g.deleteBranchNamed(name, true) }})
+					choice{label: "Delete anyway", run: func() { g.deleteBranchNamed(name, true) }})
 			case err != nil:
 				g.s.Notify(notifications.Error, "Branch not deleted", err.Error())
 			default:
@@ -238,7 +238,7 @@ func (g *gitPanel) stashChanges() {
 	entry.SetPlaceHolder("What these changes are")
 	untracked := widget.NewCheck("Include untracked files", nil)
 	untracked.SetChecked(true)
-	d := escForm("Stash Changes", "Stash", "Cancel",
+	d := escForm("Stash changes", "Stash", "Cancel",
 		[]*widget.FormItem{widget.NewFormItem("Message", entry), widget.NewFormItem("", untracked)}, func(ok bool) {
 			if ok {
 				g.stashNamed(entry.Text, untracked.Checked)
@@ -302,7 +302,7 @@ func (g *gitPanel) dropStash(st git.Stash) {
 // chooseStash lists the stash entries in the palette for an action.
 func (g *gitPanel) chooseStash(title string, run func(git.Stash)) {
 	if len(g.stashes) == 0 {
-		g.s.Notify(notifications.Info, "No stashes", "Stash Changes saves uncommitted work.")
+		g.s.Notify(notifications.Info, "No stashes", "“Stash changes” saves uncommitted work.")
 		return
 	}
 	var items []commandpalette.Item

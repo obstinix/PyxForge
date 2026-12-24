@@ -77,8 +77,8 @@ func (s *Shell) buildProblems() *container.TabItem {
 		"Diagnostics from language servers appear here as files are checked; build errors and warnings join them when builds run.")
 	s.problemSummary = kit.NewText("", kit.Body, kit.Secondary)
 	s.problemSummary.TextSize = theme.TextSmall
-	prev := s.newCommandButton(icons.ChevronUp, "Previous Problem", "problems.previous")
-	next := s.newCommandButton(icons.ChevronDown, "Next Problem", "problems.next")
+	prev := s.newCommandButton(icons.ChevronUp, "Previous problem", "problems.previous")
+	next := s.newCommandButton(icons.ChevronDown, "Next problem", "problems.next")
 	s.problemView = container.NewBorder(dockBar(container.NewHBox(s.problemSummary, layout.NewSpacer(), prev, next)), nil, nil, nil, s.problemList)
 	s.problemsTab = container.NewTabItem("Problems", container.NewStack(s.problemsEmpty, s.problemView))
 	s.problemView.Hide()

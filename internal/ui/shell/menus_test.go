@@ -44,19 +44,19 @@ func TestMenus(t *testing.T) {
 			}
 		}
 	}
-	if rec := menuItem(file, "Open Recent…"); rec == nil || !rec.Disabled {
+	if rec := menuItem(file, "Open recent…"); rec == nil || !rec.Disabled {
 		t.Error("Open Recent is available with nothing recent")
 	}
 
 	// A file opened is offered again, in the palette; one gone since is dropped with a word.
 	p := filepath.Join(root, "boot.asm")
 	s.OpenFile(p)
-	if rec := menuItem(s.menu("File", menus[0].items), "Open Recent…"); rec == nil || rec.Disabled {
+	if rec := menuItem(s.menu("File", menus[0].items), "Open recent…"); rec == nil || rec.Disabled {
 		t.Fatal("Open Recent is greyed out after opening a file")
 	}
 	s.chooseRecent()
 	got := s.Palette().Results()
-	if len(got) != 2 || got[0].Title != "boot.asm" || got[1].Title != "Clear Recent" {
+	if len(got) != 2 || got[0].Title != "boot.asm" || got[1].Title != "Clear recent" {
 		t.Fatalf("Open Recent lists %+v", got)
 	}
 	s.Palette().Hide()

@@ -51,7 +51,7 @@ func emptyShell(t *testing.T, opts Options) (*Shell, queue) {
 // empty column, and a later one its projects.
 func TestWelcomePage(t *testing.T) {
 	s, _ := emptyShell(t, Options{})
-	want := []string{"Open Folder…", "New Project…", "Clone Repository…", "Open File…", "New File", "All Commands", "Boot your first sector"}
+	want := []string{"Open folder…", "New project…", "Clone repository…", "Open file…", "New file", "All commands", "Boot your first sector"}
 	var got []string
 	main := 0
 	for _, r := range welcomeRows(s) {
@@ -63,13 +63,13 @@ func TestWelcomePage(t *testing.T) {
 	if !slices.Equal(got, want) || main != 1 || !welcomeRows(s)[0].primary {
 		t.Errorf("rows %q, %d main actions", got, main)
 	}
-	for id, title := range map[string]string{"file.open": "Open File…", "file.new": "New File", "view.commands": "All Commands"} {
+	for id, title := range map[string]string{"file.open": "Open file…", "file.new": "New file", "view.commands": "All commands"} {
 		c, _ := s.cmds.Get(id)
 		if r := welcomeRows(s)[slices.Index(got, title)]; c.Keys == "" || r.keys != c.Keys {
 			t.Errorf("%s shows the key %q, the registry has %q", title, r.keys, c.Keys)
 		}
 	}
-	for _, link := range []string{"What's new in ", "Set Up Tools", "Themes and Settings", "Keyboard Shortcuts", "Documentation"} {
+	for _, link := range []string{"What's new in ", "Set up tools", "Themes and settings", "Keyboard shortcuts", "Documentation"} {
 		if _, ok := find(s.welcome.Content, func(b *kit.Button) bool { return strings.HasPrefix(b.Text, link) }); !ok {
 			t.Errorf("no link %q", link)
 		}

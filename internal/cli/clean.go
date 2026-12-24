@@ -48,13 +48,13 @@ func runClean(env Env, args []string) Result {
 		}
 	}
 	freed += size - diskSize(run)
-	report("Compiled programs (Run Current File)", runs, err)
+	report("Compiled programs (Run current file)", runs, err)
 
 	if st, err := workspace.DefaultStateStore(); err == nil {
 		before := diskSize(st.Dir)
 		removed, err := st.Prune()
 		freed += before - diskSize(st.Dir)
-		report("Layouts and editor history of workspaces that no longer exist", removed, err)
+		report("Layouts and editor history of folders that no longer exist", removed, err)
 	}
 
 	// Neovim's configuration as PyxForge 3.0 release candidates unpacked it; the editor no

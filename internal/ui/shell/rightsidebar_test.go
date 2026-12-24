@@ -98,20 +98,20 @@ func TestDockControls(t *testing.T) {
 		}
 		return nil
 	}
-	max := button("Maximize Bottom Dock")
-	if max == nil || button("Close Bottom Dock") == nil {
+	max := button("Maximize bottom dock")
+	if max == nil || button("Close bottom dock") == nil {
 		t.Fatal("the dock's tab row has no Maximize or Close")
 	}
 	test.Tap(max)
 	if !s.bench.dockMax || a.box.Size().Height < 700 {
 		t.Errorf("maximized: the dock is %v tall", a.box.Size().Height)
 	}
-	test.Tap(button("Restore Bottom Dock"))
+	test.Tap(button("Restore bottom dock"))
 	if s.bench.dockMax || a.box.Size().Height > 500 {
 		t.Errorf("restored: the dock is %v tall", a.box.Size().Height)
 	}
 	test.Tap(max)
-	test.Tap(button("Close Bottom Dock"))
+	test.Tap(button("Close bottom dock"))
 	if s.bench.dockOn || s.bench.dockMax {
 		t.Error("Close left the dock shown or maximized")
 	}

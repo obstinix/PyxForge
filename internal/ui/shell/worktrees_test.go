@@ -41,7 +41,7 @@ func TestGitWorktrees(t *testing.T) {
 	s.lastDialog.Hide()
 	path := filepath.Join(filepath.Dir(root), "kernel-feature")
 	g.addWorktree(path, "feature", true)
-	q.pumpUntil(t, "the worktree", func() bool { return !g.running && findButton(s.win.Canvas().Overlays().Top(), "Open Here") != nil })
+	q.pumpUntil(t, "the worktree", func() bool { return !g.running && findButton(s.win.Canvas().Overlays().Top(), "Open here") != nil })
 	tapInDialog(t, s, "Cancel")
 	if _, err := os.Stat(filepath.Join(path, "boot.asm")); err != nil {
 		t.Fatalf("the worktree has no files: %v", err)
@@ -57,7 +57,7 @@ func TestGitWorktrees(t *testing.T) {
 	g.worktrees()
 	q.pumpUntil(t, "the list", func() bool { return s.palette.Visible() && len(s.palette.Results()) == 3 })
 	got := titles()
-	if !strings.HasPrefix(got[0], "Create Worktree…") || !slices.ContainsFunc(got, func(l string) bool { return strings.HasPrefix(l, "feature | ") }) ||
+	if !strings.HasPrefix(got[0], "Create worktree…") || !slices.ContainsFunc(got, func(l string) bool { return strings.HasPrefix(l, "feature | ") }) ||
 		!slices.ContainsFunc(got, func(l string) bool { return strings.HasSuffix(l, "· this window") }) {
 		t.Errorf("the list: %q", got)
 	}
@@ -69,7 +69,7 @@ func TestGitWorktrees(t *testing.T) {
 	}
 	i := slices.IndexFunc(list, func(w git.Worktree) bool { return w.Branch == "feature" })
 	g.worktreeChosen(list[i])
-	if findButton(s.win.Canvas().Overlays().Top(), "Open Here") == nil {
+	if findButton(s.win.Canvas().Overlays().Top(), "Open here") == nil {
 		t.Fatal("no Open Here")
 	}
 	tapInDialog(t, s, "Remove…")

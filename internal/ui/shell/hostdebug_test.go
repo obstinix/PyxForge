@@ -159,7 +159,7 @@ func TestDebugShowsCallsAndVariables(t *testing.T) {
 	ts := h.ts
 	s.cmds.Run("debug.continue")
 	q.pumpUntil(t, "the end", func() bool { return h.state == hostEnded && ts.done })
-	if got := strings.Join(texts(s.term.body), " "); !strings.Contains(got, "shapes.c exited with status 3") {
+	if got := strings.Join(texts(s.term.body), " "); !strings.Contains(got, "shapes.c ended with status 3") {
 		t.Errorf("the Terminal says %q", got)
 	}
 	if screenCount(ts, "area 100") == 0 {
@@ -263,7 +263,7 @@ func TestDebuggerNotRead(t *testing.T) {
 	s, _, q := debugFile(t, "greet.py", "name = 'x'\nprint(name)\n")
 	q.pumpUntil(t, "pdb", func() bool { return s.term.current != nil && screenCount(s.term.current, "(Pdb)") > 0 })
 	for _, body := range []string{shownText(s.host.view.body), shownText(s.host.view.varsBody)} {
-		if !strings.Contains(body, "pdb") || !strings.Contains(body, "Python") || !strings.Contains(body, "Terminal") {
+		if !strings.Contains(body, "pdb") || !strings.Contains(body, "Python") || !strings.Contains(body, "terminal") {
 			t.Errorf("a panel says %q", body)
 		}
 	}

@@ -259,7 +259,7 @@ func (m *machine) setupFormFrom(from *machineDraft) {
 	port.Validator = checkPort
 	gdbSel := widget.NewSelectEntry(gdbs)
 	gdbSel.SetText(gdbs[0])
-	note := widget.NewLabel(fmt.Sprintf("Saved as [qemu] and [gdb] tables in %s. Run in QEMU starts the machine; Debug in QEMU starts it paused with GDB attached at this port.", config.FileName))
+	note := widget.NewLabel(fmt.Sprintf("Saved as [qemu] and [gdb] tables in %s. “Run in QEMU” starts the machine; “Debug in QEMU” starts it paused with GDB attached at this port.", config.FileName))
 	note.Wrapping = fyne.TextWrapWord
 
 	items := []*widget.FormItem{
@@ -290,7 +290,7 @@ func (m *machine) setupFormFrom(from *machineDraft) {
 		}
 		note.SetText(fmt.Sprintf("Saved into the [qemu] and [gdb] tables of %s, changing only these settings; its comments and other tables stay as they are.", config.FileName))
 	}
-	d := escForm("Set Up Machine", "Save", "Cancel", items, func(ok bool) {
+	d := escForm("Set up machine", "Save", "Cancel", items, func(ok bool) {
 		if !ok {
 			return
 		}
@@ -390,7 +390,7 @@ func (m *machine) saveSetup(d machineDraft) {
 		detail += " " + relImage(m.s.root, d.Image) + " does not exist yet: a build profile has to make it."
 	}
 	if _, err := toolchain.LookPath(strings.TrimSpace(d.QEMU)); err != nil {
-		detail += " " + strings.TrimSpace(d.QEMU) + " is not installed or not on PATH (Tools: Doctor)."
+		detail += " " + strings.TrimSpace(d.QEMU) + " is not installed or not on PATH (Run > Doctor…)."
 	}
 	m.s.Notify(notifications.Success, "Machine set up in "+config.FileName, detail)
 	m.showSetup()

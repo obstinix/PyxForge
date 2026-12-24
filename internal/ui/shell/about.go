@@ -117,9 +117,9 @@ func (s *Shell) aboutContent(facts fyne.CanvasObject) fyne.CanvasObject {
 		helpers.Add(container.New(layout.NewCustomPaddedLayout(0, 0, theme.Space4, 0), kit.NewText(t.what, kit.Body, kit.Secondary)))
 	}
 
-	copyFacts := kit.NewButton("Copy Build Details", s.copyBuildFacts)
+	copyFacts := kit.NewButton("Copy build details", s.copyBuildFacts)
 	copyFacts.Compact = true
-	licences := kit.NewButton("Third-Party Licences", s.openLicences)
+	licences := kit.NewButton("Third-party licences", s.openLicences)
 	licences.Compact = true
 	left := func(o fyne.CanvasObject) fyne.CanvasObject { return container.NewHBox(o) }
 	return rows(theme.Space4,

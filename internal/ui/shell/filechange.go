@@ -21,13 +21,13 @@ func (s *Shell) askConflict(d *nativeDoc) {
 	name := d.name()
 	var dlg dialog.Dialog
 	done := func() { dlg.Hide(); d.asking = false }
-	reload := newDialogButton(s, "Reload from Disk", func() { done(); s.nat.reload(d) })
-	overwrite := newDialogButton(s, "Overwrite Disk", func() { done(); s.nat.write(d) })
-	keep := newDialogButton(s, "Keep Editing", done)
+	reload := newDialogButton(s, "Reload from disk", func() { done(); s.nat.reload(d) })
+	overwrite := newDialogButton(s, "Overwrite disk", func() { done(); s.nat.write(d) })
+	keep := newDialogButton(s, "Keep editing", done)
 	keep.Variant = kit.ButtonCTA
 	text := widget.NewLabel(fmt.Sprintf("%s has unsaved changes here, and another program changed it on disk.\n\n"+
-		"Reload from Disk shows the file as it is now and drops your changes. Overwrite Disk saves your "+
-		"changes over it. Keep Editing leaves both as they are; saving asks again.", name))
+		"“Reload from disk” shows the file as it is now and drops your changes. “Overwrite disk” saves your "+
+		"changes over it. “Keep editing” leaves both as they are; saving asks again.", name))
 	text.Wrapping = fyne.TextWrapWord
 	frame := newPyxDialog(name+" changed on disk", text, s.win)
 	frame.SetButtons([]fyne.CanvasObject{reload, overwrite, keep})

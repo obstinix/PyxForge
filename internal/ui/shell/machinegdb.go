@@ -109,7 +109,7 @@ func (m *machine) gdbGone(gen int, sess *gdb.Session) {
 	m.gdbOut.AddNow("==> GDB exited")
 	m.endConsole(kindGDB, -1)
 	m.setState("GDB exited; QEMU is still running")
-	m.s.Notify(notifications.Error, "GDB exited", "QEMU keeps running. Debug in QEMU starts a new session.")
+	m.s.Notify(notifications.Error, "GDB exited", "QEMU keeps running. “Debug in QEMU” starts a new session.")
 	m.views.running()
 }
 

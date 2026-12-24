@@ -5,6 +5,8 @@ import (
 	"image/color"
 	"math"
 	"slices"
+	"strings"
+	"unicode"
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/canvas"
@@ -45,7 +47,15 @@ const (
 var areaKeys = [areaCount]string{"left", "right", "bottom"}
 
 func (a areaID) label() string {
-	return [...]string{"Left Sidebar", "Right Sidebar", "Bottom Dock"}[a]
+	return [...]string{"left sidebar", "right sidebar", "bottom dock"}[a]
+}
+
+// inWords is a name as it stands within a sentence: "Call stack" is "call stack", and Git stays Git.
+func inWords(name string) string {
+	if len(name) < 2 || name == "Git" || unicode.IsUpper(rune(name[1])) {
+		return name
+	}
+	return strings.ToLower(name[:1]) + name[1:]
 }
 
 // panel is one panel: its tab item carries its title and content.
@@ -160,7 +170,7 @@ func newArea(s *Shell, id areaID) *area {
 		// The sections scroll as one column when what is open does not fit: nothing overlaps.
 		a.scroll = container.NewVScroll(a.body)
 		head := container.New(layout.NewCustomPaddedVBoxLayout(0), panelHeader(container.NewHBox(panelTitle("Inspector"), layout.NewSpacer(),
-			headerButton(icons.PanelRight, "Hide Inspector", s.ToggleInspector))), a.banner)
+			headerButton(icons.PanelRight, "Hide right sidebar", s.ToggleInspector))), a.banner)
 		surface := sideSurface(head, a.scroll)
 		a.box = newSidePanel(surface, newRegionArea(surface, func() { s.activate(regionInspector) }))
 	}
@@ -275,10 +285,10 @@ func (a *area) show(p *panel) {
 		// The button's own space goes outward, so that its mark stands where the other sidebar's do.
 		a.head.Objects = []fyne.CanvasObject{container.New(layout.NewCustomPaddedLayout(0, 0, -theme.Space2, 0), a.heading), layout.NewSpacer()}
 		a.head.Objects = append(a.head.Objects, p.actions...)
-		a.head.Add(headerButton(icons.Ellipsis, "More Actions for "+p.title(), func() {
+		a.head.Add(headerButton(icons.Ellipsis, "More actions for "+inWords(p.title()), func() {
 			a.s.showMenuAt(a.s.panelMenu(p), a.headingPos())
 		}))
-		a.head.Add(headerButton(icons.PanelLeft, "Hide Sidebar", a.s.ToggleExplorer))
+		a.head.Add(headerButton(icons.PanelLeft, "Hide left sidebar", a.s.ToggleExplorer))
 		a.head.Refresh()
 		a.body.Objects = []fyne.CanvasObject{p.item.Content}
 		p.item.Content.Show()
@@ -306,19 +316,19 @@ func (a *area) syncTrail() {
 	a.trail.Objects = nil
 	if p := a.active; p != nil {
 		a.trail.Objects = append(a.trail.Objects, p.actions...)
-		a.trail.Add(headerButton(icons.Ellipsis, "More Actions for "+p.title(), func() {
+		a.trail.Add(headerButton(icons.Ellipsis, "More actions for "+inWords(p.title()), func() {
 			d := fyne.CurrentApp().Driver()
 			a.s.showMenuAt(a.s.panelMenu(p), d.AbsolutePositionForObject(a.trail).AddXY(0, a.trail.Size().Height))
 		}))
 	}
 	// The dock's own controls, after the panel's: maximise or restore, and close.
 	if a.id == areaBottom {
-		maxIcon, maxTip := icons.ChevronUp, "Maximize Bottom Dock"
+		maxIcon, maxTip := icons.ChevronUp, "Maximize bottom dock"
 		if a.s.bench.dockMax {
-			maxIcon, maxTip = icons.ChevronDown, "Restore Bottom Dock"
+			maxIcon, maxTip = icons.ChevronDown, "Restore bottom dock"
 		}
 		a.trail.Add(headerButton(maxIcon, maxTip, a.s.ToggleDockMax))
-		a.trail.Add(headerButton(icons.X, "Close Bottom Dock", a.s.ToggleDock))
+		a.trail.Add(headerButton(icons.X, "Close bottom dock", a.s.ToggleDock))
 	}
 	a.trail.Refresh()
 	a.tabs.Refresh()
@@ -550,7 +560,7 @@ func (s *Shell) sectionHead(p *panel) *sectionHead {
 			row.Add(a)
 		}
 	}
-	row.Add(headerButton(icons.Ellipsis, "More Actions for "+p.title(), func() {
+	row.Add(headerButton(icons.Ellipsis, "More actions for "+inWords(p.title()), func() {
 		d := fyne.CurrentApp().Driver()
 		s.showMenuAt(s.panelMenu(p), d.AbsolutePositionForObject(h).AddXY(0, h.Size().Height))
 	}))
@@ -735,7 +745,7 @@ func (s *Shell) panelMenu(p *panel) *fyne.Menu {
 		s.grey(it, unless(p.where == nil || p.where.id != a, reason{"It is there already", ""}))
 		items = append(items, it)
 	}
-	items = append(items, fyne.NewMenuItemSeparator(), fyne.NewMenuItem("Hide "+p.title(), func() { s.hidePanel(p.id) }))
+	items = append(items, fyne.NewMenuItemSeparator(), fyne.NewMenuItem("Hide "+inWords(p.title()), func() { s.hidePanel(p.id) }))
 	return fyne.NewMenu("", items...)
 }
 

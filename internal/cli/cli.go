@@ -70,7 +70,7 @@ func init() {
 		{"info", "[folder] [--json]", "Show the project, configuration file and Git checkout a folder belongs to", runInfo},
 		{"doctor", "[--json] [--commands]", "Check the tools PyxForge drives and how to install missing ones (--commands prints the install commands, to review and run yourself)", runDoctor},
 		{"toolchains", "[list|install|uninstall|verify] [id] [--json]", "List, install, repair or remove the toolchains PyxForge manages, such as GCC, GDB, NASM and Git on Windows (install uses the network)", runToolchains},
-		{"clean", "", "Remove programs Run Current File compiled, the saved layout of workspaces whose folders are gone, and older versions' editor configurations", runClean},
+		{"clean", "", "Remove the programs compiled to run single files, the saved layouts of folders that are gone, and older versions' editor configurations", runClean},
 		{"version", "[--json]", "Print the PyxForge version and how it was built", runVersion},
 		{"update", "[--download]", "Check GitHub Releases for a newer PyxForge; --download fetches its installer or package and checks its SHA-256 (uses the network; runs nothing)", runUpdate},
 		{"help", "[command]", "Show help for PyxForge or one command", runHelp},
@@ -112,7 +112,7 @@ func usage(w io.Writer) {
 	fmt.Fprintf(w, `PyxForge %s: a native development environment with its own editor, language servers and an integrated terminal.
 
 Usage:
-  pyxforge [folder|file]       open the desktop app (no workspace by default)
+  pyxforge [folder|file]       open the desktop app (no folder by default)
   pyxforge <command> [options]
 
 Commands:

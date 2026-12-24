@@ -50,7 +50,7 @@ func (s *Shell) saveAsDialog() {
 		s.nativeSaveAs(d, nil)
 		return
 	}
-	s.Notify(notifications.Info, "Nothing to save", "Save As works on a file open in the editor.")
+	s.Notify(notifications.Info, "Nothing to save", "“Save as” works on a file open in the editor.")
 }
 
 // newUntitled opens a new, untitled file in the editor (File > New File, Ctrl+N); saving it

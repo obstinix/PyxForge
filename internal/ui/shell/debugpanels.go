@@ -55,7 +55,7 @@ type debugPanels struct {
 }
 
 const (
-	debuggerIdle = "Debug Current File runs a C, C++ or Rust program under GDB and shows its call stack here."
+	debuggerIdle = "“Debug current file” runs a C, C++ or Rust program under GDB and shows its call stack here."
 	varsIdle     = "The arguments and locals of the chosen call, while a C, C++ or Rust program is paused."
 )
 
@@ -72,11 +72,11 @@ func (s *Shell) buildDebugPanels() {
 			h.cont()
 		}
 	})
-	v.over = headerButton(icons.StepOver, "Step Over", func() { h.stepOver() })
-	v.into = headerButton(icons.StepInto, "Step Into", func() { h.stepInto() })
-	v.out = headerButton(icons.StepOut, "Step Out", func() { h.stepOut() })
+	v.over = headerButton(icons.StepOver, "Step over", func() { h.stepOver() })
+	v.into = headerButton(icons.StepInto, "Step into", func() { h.stepInto() })
+	v.out = headerButton(icons.StepOut, "Step out", func() { h.stepOut() })
 	v.again = headerButton(icons.Refresh, "Restart", func() { s.cmds.Run("debug.restart") })
-	v.end = headerButton(icons.Square, "Stop Debugging", func() { s.cmds.Run("debug.stop") })
+	v.end = headerButton(icons.Square, "Stop debugging", func() { s.cmds.Run("debug.stop") })
 	bar := container.NewHBox(v.run, v.over, v.into, v.out, layout.NewSpacer(), v.again, v.end)
 
 	v.stackHead = kit.NewText("Call stack", kit.Label, kit.Tertiary)
@@ -217,9 +217,9 @@ func (v *debugPanels) sync() {
 	} else {
 		v.run.Icon, v.run.Label = icons.Play, keyed("Continue", "debug.continue")
 	}
-	v.over.Label = keyed("Step Over", "debug.nextInstruction")
-	v.into.Label = keyed("Step Into", "debug.stepInstruction")
-	v.out.Label = keyed("Step Out", "debug.stepOut")
+	v.over.Label = keyed("Step over", "debug.nextInstruction")
+	v.into.Label = keyed("Step into", "debug.stepInstruction")
+	v.out.Label = keyed("Step out", "debug.stepOut")
 	why := "nothing is being debugged"
 	switch h.state {
 	case hostStarting:
@@ -262,11 +262,11 @@ func (v *debugPanels) ended(why string) {
 	if why == "" {
 		return // another takes its place
 	}
-	text := why + " Debug Current File starts it again."
+	text := why + " “Debug current file” starts it again."
 	if v.h.again == nil {
 		text = why
 	}
-	v.swap(v.body, placeholderAction(icons.Bug, "Not debugging", text, "Debug Again", func() { v.h.s.cmds.Run("debug.restart") }))
+	v.swap(v.body, placeholderAction(icons.Bug, "Not debugging", text, "Debug again", func() { v.h.s.cmds.Run("debug.restart") }))
 	v.noVars(varsIdle)
 	v.parts, v.last = map[string]int{}, nil
 	v.output.Clear()
@@ -284,9 +284,9 @@ func (v *debugPanels) elsewhere(name string, plan runfile.Plan) {
 	tool, how := "its debugger", ""
 	switch plan.Run.Tool {
 	case "gdb":
-		v.swap(v.body, placeholder(icons.Terminal, name+" runs under GDB in the Terminal",
-			"Type GDB's commands there. Debug Current File shows the call stack and variables here instead."))
-		v.noVars("GDB is in the Terminal for this program: info args and info locals list its values.")
+		v.swap(v.body, placeholder(icons.Terminal, name+" runs under GDB in the terminal",
+			"Type GDB's commands there. “Debug current file” shows the call stack and variables here instead."))
+		v.noVars("GDB is in the terminal for this program: info args and info locals list its values.")
 		return
 	case "node":
 		tool, how = "node inspect", "bt lists the calls and exec name shows a value."
@@ -298,8 +298,8 @@ func (v *debugPanels) elsewhere(name string, plan runfile.Plan) {
 		tool, how = "pdb", "w lists the calls and p name shows a value."
 	}
 	v.swap(v.body, placeholder(icons.Terminal, name+" runs under "+tool,
-		"PyxForge shows calls and variables for C, C++ and Rust, not for "+plan.Language+". In the Terminal, "+how))
-	v.noVars("PyxForge does not read " + plan.Language + " variables. In " + tool + ", in the Terminal, " + how)
+		"PyxForge shows calls and variables for C, C++ and Rust, not for "+plan.Language+". In the terminal, "+how))
+	v.noVars("PyxForge does not read " + plan.Language + " variables. In " + tool + ", in the terminal, " + how)
 }
 
 // say shows a line or more of GDB's in the Debugger panel.

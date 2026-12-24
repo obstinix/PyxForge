@@ -52,7 +52,7 @@ func TestClean(t *testing.T) {
 	if r.res.Exit != ExitOK {
 		t.Fatalf("clean: %+v", r)
 	}
-	for _, want := range []string{"Compiled programs (Run Current File): 1 removed", "no longer exist: 1 removed", "The old Neovim editor configuration: 1 removed", "Freed "} {
+	for _, want := range []string{"Compiled programs (Run current file): 1 removed", "no longer exist: 1 removed", "The old Neovim editor configuration: 1 removed", "Freed "} {
 		if !strings.Contains(r.stdout, want) {
 			t.Errorf("output lacks %q:\n%s", want, r.stdout)
 		}

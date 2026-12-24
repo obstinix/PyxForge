@@ -42,7 +42,7 @@ func readDiffSides(ctx context.Context, repo *git.Repo, f git.File) (diffSides, 
 		if err != nil {
 			return diffSides{}, err
 		}
-		d := diffSides{oldName: "HEAD", newName: "Working Tree", old: old}
+		d := diffSides{oldName: "HEAD", newName: "Working tree", old: old}
 		if f.Staged() {
 			d.oldName = "Staged"
 		}
@@ -139,10 +139,10 @@ func (s *Shell) newDiffView(repo *git.Repo) *diffView {
 	v.title = widget.NewLabel("")
 	v.title.Truncation = fyne.TextTruncateEllipsis
 	v.stats = kit.NewNote("")
-	v.prev = kit.NewButton("Previous Change", func() { v.goTo(-1) })
-	v.next = kit.NewButton("Next Change", func() { v.goTo(1) })
+	v.prev = kit.NewButton("Previous change", func() { v.goTo(-1) })
+	v.next = kit.NewButton("Next change", func() { v.goTo(1) })
 	refresh := kit.NewButton("Refresh", func() { v.reload(true) })
-	open := kit.NewButton("Open File", v.openFile)
+	open := kit.NewButton("Open file", v.openFile)
 	for _, b := range []*kit.Button{v.prev, v.next, refresh, open} {
 		b.Variant = kit.ButtonGhost
 	}
@@ -169,7 +169,7 @@ func (v *diffView) set(sides diffSides) {
 	v.a, v.b, v.rows, v.hunks = nil, nil, nil, nil
 	switch {
 	case strings.ContainsRune(sides.old, 0) || strings.ContainsRune(sides.new, 0):
-		v.notice.SetText("A binary file: there is no line-by-line diff. Open File shows it.")
+		v.notice.SetText("A binary file: there is no line-by-line diff. “Open file” shows it.")
 		v.stats.SetText("")
 	default:
 		v.a, v.b = diff.Lines(sides.old), diff.Lines(sides.new)
@@ -263,7 +263,7 @@ func (g *gitPanel) syncDiffs() {
 func (v *diffView) openFile() {
 	p := filepath.Join(v.repo.Root, filepath.FromSlash(v.file.Path))
 	if _, err := os.Stat(p); err != nil {
-		v.s.Notify(notifications.Info, "Deleted file", v.file.Path+" is no longer on disk; Stage records the deletion.")
+		v.s.Notify(notifications.Info, "Deleted file", v.file.Path+" is no longer on disk; “Stage” records the deletion.")
 		return
 	}
 	v.s.OpenFile(p)
@@ -425,7 +425,7 @@ func (g *gitPanel) diffCurrent() {
 		return
 	}
 	if repo == nil && root == "" {
-		g.s.Notify(notifications.Info, "No folder open", "Show Changes works on a file in the open folder's Git repository.")
+		g.s.Notify(notifications.Info, "No folder open", "“Show changes in current file” works on a file in the open folder's Git repository.")
 		return
 	}
 	trust := g.hooksTrust(root)

@@ -92,7 +92,7 @@ func (s *Shell) whatToRun() (name, id string) {
 	if s.machineProject() {
 		return "Run in QEMU", "run.run"
 	}
-	return "Run Current File", "run.file"
+	return "Run current file", "run.file"
 }
 
 // headerLayout puts the buttons at the right and the breadcrumb in the middle of what is left

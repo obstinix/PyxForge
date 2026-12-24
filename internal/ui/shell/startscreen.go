@@ -21,7 +21,7 @@ import (
 const (
 	prefPinnedFolders = "recent.pinned"
 	// prefReopenLast opens the last workspace at start instead of the Welcome page
-	// (Settings > Files & Explorer). Off by default: a start that opens nothing cannot freeze.
+	// (Settings > Files and explorer). Off by default: a start that opens nothing cannot freeze.
 	prefReopenLast = "files.reopenLast"
 )
 
@@ -61,7 +61,7 @@ func (s *Shell) confirmBroad(dir, what string, open func()) {
 	var d dialog.Dialog
 	cancel := newDialogButton(s, "Cancel", func() { d.Hide() })
 	cancel.Variant = kit.ButtonCTA
-	anyway := newDialogButton(s, "Open Anyway", func() { d.Hide(); open() })
+	anyway := newDialogButton(s, "Open anyway", func() { d.Hide(); open() })
 	text := widget.NewLabel(fmt.Sprintf("%s is %s. PyxForge would list, search and watch every file in it, "+
 		"which can take minutes and a lot of memory. Open a project folder inside it instead.", dir, what))
 	text.Wrapping = fyne.TextWrapWord
@@ -173,7 +173,7 @@ func (s *Shell) dropped(_ fyne.Position, uris []fyne.URI) {
 // and removed; one that is gone is marked, and offers Locate….
 func (s *Shell) recentRow(dir string) fyne.CanvasObject {
 	name := filepath.Base(dir)
-	remove := kit.NewIconButton(icons.X, "Remove "+name+" from Recent Projects", func() {
+	remove := kit.NewIconButton(icons.X, "Remove "+name+" from the recent projects", func() {
 		s.dropRecent(prefRecentFolders, dir)
 		if s.isPinned(dir) {
 			s.togglePin(dir)

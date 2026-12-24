@@ -57,7 +57,7 @@ func (s *Shell) newGroup() *kit.Tabs {
 	g.DocStyle = true
 	// Overflow: every tab of the group in a menu, for a row too long to show them all.
 	var more *kit.IconButton
-	more = headerButton(icons.ChevronDown, "Open Editors in This Group", func() {
+	more = headerButton(icons.ChevronDown, "Open editors in this group", func() {
 		var items []*fyne.MenuItem
 		for _, it := range g.Items {
 			mi := fyne.NewMenuItem(it.Text, func() { s.selectTab(it, true) })

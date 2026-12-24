@@ -50,7 +50,7 @@ func TestChangedOnDiskAsksBeforeLosingChanges(t *testing.T) {
 		t.Fatalf("written before the user answered: %q", data)
 	}
 
-	overwrite := findButton(s.win.Canvas().Overlays().Top(), "Overwrite Disk")
+	overwrite := findButton(s.win.Canvas().Overlays().Top(), "Overwrite disk")
 	if overwrite == nil {
 		t.Fatal("no Overwrite Disk button")
 	}
@@ -72,7 +72,7 @@ func TestChangedOnDiskAsksBeforeLosingChanges(t *testing.T) {
 		t.Fatal(err)
 	}
 	s.checkFiles()
-	reload := findButton(s.win.Canvas().Overlays().Top(), "Reload from Disk")
+	reload := findButton(s.win.Canvas().Overlays().Top(), "Reload from disk")
 	if reload == nil {
 		t.Fatal("no Reload from Disk button")
 	}

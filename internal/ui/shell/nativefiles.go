@@ -120,11 +120,11 @@ func (h *nativeHost) saveAs(d *nativeDoc, path string) bool {
 		return false
 	}
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-		h.s.Notify(notifications.Error, "Save As failed", err.Error())
+		h.s.Notify(notifications.Error, "Save failed", err.Error())
 		return false
 	}
 	if err := d.ed.Buf.Save(path); err != nil {
-		h.s.Notify(notifications.Error, "Save As failed", err.Error())
+		h.s.Notify(notifications.Error, "Save failed", err.Error())
 		return false
 	}
 	if d.client != nil && d.uri != "" {

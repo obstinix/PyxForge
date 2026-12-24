@@ -67,7 +67,7 @@ func (s *Shell) chooseRecent() {
 		s.Notify(notifications.Info, "Nothing recent yet", "Files and folders you open are listed here.")
 		return
 	}
-	items = append(items, commandpalette.Item{Title: "Clear Recent", Icon: icons.X, Run: func() {
+	items = append(items, commandpalette.Item{Title: "Clear recent", Icon: icons.X, Run: func() {
 		p.SetStringList(prefRecentFiles, nil)
 		p.SetStringList(prefRecentFolders, nil)
 		s.refreshWelcomeRecent()

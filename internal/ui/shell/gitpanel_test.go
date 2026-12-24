@@ -148,7 +148,7 @@ func TestGitDiffView(t *testing.T) {
 	if strings.Join(got, ";") != "org 0x7c00|org 0x7c00;mov ax, 0|bits 16;_|mov ax, 1;hlt|hlt" {
 		t.Errorf("rows %q", got)
 	}
-	if !strings.Contains(v.title.Text, "boot.asm · HEAD ↔ Working Tree") || !strings.HasPrefix(v.stats.Text, "−1 +2 · change 1 of 1") {
+	if !strings.Contains(v.title.Text, "boot.asm · HEAD ↔ Working tree") || !strings.HasPrefix(v.stats.Text, "−1 +2 · change 1 of 1") {
 		t.Errorf("title %q, stats %q", v.title.Text, v.stats.Text)
 	}
 	if v.prev.Disabled() || v.next.Disabled() {
@@ -184,7 +184,7 @@ func TestGitDiffView(t *testing.T) {
 	q.pumpUntil(t, "the untracked diff", func() bool {
 		return diffOf(s, "notes.txt") != nil && s.editors.Selected() == diffOf(s, "notes.txt").item
 	})
-	if nv := diffOf(s, "notes.txt"); !strings.Contains(nv.title.Text, "Not tracked ↔ Working Tree") || !strings.HasPrefix(nv.stats.Text, "−0 +2") {
+	if nv := diffOf(s, "notes.txt"); !strings.Contains(nv.title.Text, "Not tracked ↔ Working tree") || !strings.HasPrefix(nv.stats.Text, "−0 +2") {
 		t.Errorf("untracked: title %q, stats %q", nv.title.Text, nv.stats.Text)
 	}
 

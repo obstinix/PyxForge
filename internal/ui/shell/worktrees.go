@@ -24,7 +24,7 @@ import (
 func (g *gitPanel) worktrees() {
 	repo := g.repo
 	if repo == nil {
-		g.s.Notify(notifications.Info, "Not a Git repository", "Git > Initialize Repository… starts one in this folder.")
+		g.s.Notify(notifications.Info, "Not a Git repository", "Git > Initialize repository… starts one in this folder.")
 		return
 	}
 	go func() {
@@ -36,7 +36,7 @@ func (g *gitPanel) worktrees() {
 				g.s.Notify(notifications.Error, "Cannot list worktrees", err.Error())
 				return
 			}
-			items := []commandpalette.Item{{Title: "Create Worktree…", Detail: "check a branch out in another folder", Icon: icons.Plus, Run: g.createWorktree}}
+			items := []commandpalette.Item{{Title: "Create worktree…", Detail: "check a branch out in another folder", Icon: icons.Plus, Run: g.createWorktree}}
 			for _, w := range list {
 				name, detail := w.Branch, w.Path
 				if name == "" {
@@ -73,7 +73,7 @@ func (g *gitPanel) worktreeChosen(w git.Worktree) {
 		g.s.Notify(notifications.Info, "This window shows "+name, "Choose another worktree to open or remove it.")
 		return
 	}
-	choices := []choice{{label: "Open Here", primary: true, run: func() { g.s.openFolderAt(w.Path) }}}
+	choices := []choice{{label: "Open here", primary: true, run: func() { g.s.openFolderAt(w.Path) }}}
 	if !w.Main {
 		choices = append(choices, choice{label: "Remove…", run: func() { g.removeWorktree(w) }})
 	}
@@ -118,7 +118,7 @@ func (g *gitPanel) createWorktree() {
 	browse := kit.NewButton("Browse…", func() {
 		g.s.pickFolder("Folder for the worktree", func(dir string) { folder.SetText(filepath.Join(dir, filepath.Base(folder.Text))) })
 	})
-	d := escForm("Create Worktree", "Create", "Cancel", []*widget.FormItem{
+	d := escForm("Create worktree", "Create", "Cancel", []*widget.FormItem{
 		widget.NewFormItem("Branch", branch), widget.NewFormItem("", fresh),
 		widget.NewFormItem("Folder", container.NewBorder(nil, nil, nil, browse, folder)),
 	}, func(ok bool) {
@@ -140,6 +140,6 @@ func (g *gitPanel) addWorktree(path, branch string, create bool) {
 		}
 		g.s.logf("Git: worktree %s at %s", branch, path)
 		g.s.choose("Worktree created", branch+" is checked out in "+path+".",
-			choice{label: "Open Here", primary: true, run: func() { g.s.openFolderAt(path) }})
+			choice{label: "Open here", primary: true, run: func() { g.s.openFolderAt(path) }})
 	})
 }

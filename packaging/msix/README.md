@@ -30,7 +30,7 @@ the three identity values; the package is kept as the run's artifact.
   `pyxforge` as a command through an execution alias to the console build, which the package
   holds as `pyxforge-cli.exe` (a manifest can name only `.exe` programs).
 - **Updates.** A copy installed as a package does not offer PyxForge's own updates (Store policy:
-  apps update through the Store); Check for Updates says the Store keeps it up to date.
+  apps update through the Store); **Check for updates…** says the Store keeps it up to date.
 
 ## Test it
 

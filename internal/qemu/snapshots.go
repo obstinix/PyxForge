@@ -50,6 +50,9 @@ func OverlayDir(workspace string) (string, error) {
 	return filepath.Join(base, "PyxForge", "qemu", hex.EncodeToString(sum[:8])), nil
 }
 
+// NewOverlay is what PrepareOverlay reports when it made one and replaced none it knew.
+const NewOverlay = "a new overlay"
+
 // PrepareOverlay returns the overlay for image in dir, creating it with qemu-img when there is
 // none, when the image is not the build it was made for, or when qemu-img finds it damaged (a
 // machine killed while saving a snapshot, a full disk). made says why a new overlay was made,
@@ -65,31 +68,31 @@ func PrepareOverlay(ctx context.Context, image, dir string) (overlay, made strin
 	}
 	img, err := toolchain.LookPath("qemu-img")
 	if err != nil {
-		return "", "", fmt.Errorf("machine snapshots need qemu-img: %w", &toolchain.MissingError{Program: "qemu-img"})
+		return "", "", fmt.Errorf("saving machine states needs qemu-img: %w", &toolchain.MissingError{Program: "qemu-img"})
 	}
 	overlay = filepath.Join(dir, "machine.qcow2")
 	infoPath := filepath.Join(dir, "machine.json")
 	want := overlayInfo{Image: abs, SHA256: sum}
-	made = "a new snapshot overlay"
+	made = NewOverlay
 	if _, err := os.Stat(overlay); err == nil {
 		if openElsewhere(overlay) {
-			return "", "", errors.New("the snapshot overlay is in use by another QEMU")
+			return "", "", errors.New("the overlay that holds the states is in use by another QEMU")
 		}
 		damage, inUse, err := checkOverlay(ctx, img, overlay)
 		if err != nil { // not known to be damaged, so its states are kept
-			return "", "", fmt.Errorf("check the snapshot overlay: %w", err)
+			return "", "", fmt.Errorf("check the overlay that holds the states: %w", err)
 		}
 		if inUse { // another QEMU, from another PyxForge window, has it: replacing it would lose its states
-			return "", "", errors.New("the snapshot overlay is in use by another QEMU (" + damage + ")")
+			return "", "", errors.New("the overlay that holds the states is in use by another QEMU (" + damage + ")")
 		}
 		var have overlayInfo
 		data, err := os.ReadFile(infoPath)
 		switch {
 		case err != nil || json.Unmarshal(data, &have) != nil || have.Image != want.Image:
 		case have.SHA256 != want.SHA256:
-			made = "the image was rebuilt"
+			made = "The image was rebuilt"
 		case damage != "":
-			made = "the overlay was damaged (" + damage + ")"
+			made = "The overlay was damaged (" + damage + ")"
 		default:
 			return overlay, "", nil
 		}
@@ -185,7 +188,7 @@ func CheckSnapshotName(name string) error {
 }
 
 // ErrTooManySnapshots means the overlay holds MaxMachineSnapshots already.
-var ErrTooManySnapshots = fmt.Errorf("%d machine snapshots are kept at most; delete one first", MaxMachineSnapshots)
+var ErrTooManySnapshots = fmt.Errorf("%d machine states are kept at most; delete one first", MaxMachineSnapshots)
 
 // hmp runs a monitor command and turns the monitor's own error text into an error.
 func (i *Instance) hmp(ctx context.Context, line string) (string, error) {
@@ -201,7 +204,7 @@ func (i *Instance) hmp(ctx context.Context, line string) (string, error) {
 		msg := out[strings.Index(out, "Error:"):]
 		if low := strings.ToLower(msg); strings.Contains(low, "vmstate") || strings.Contains(low, "accept snapshots") ||
 			strings.Contains(low, "does not support snapshots") {
-			msg += " (set snapshots = true under [qemu] in pyxforge.toml to boot through a snapshot-capable overlay)"
+			msg += " (set snapshots = true under [qemu] in pyxforge.toml to save machine states)"
 		}
 		return out, errors.New(msg)
 	}

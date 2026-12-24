@@ -37,7 +37,7 @@ func (s *Shell) goToLine() {
 	entry := s.newDialogEntry()
 	entry.SetPlaceHolder("line or line:column")
 	entry.Validator = func(v string) error { _, _, err := parseLineCol(v); return err }
-	d := escForm("Go to Line", "Go", "Cancel", []*widget.FormItem{widget.NewFormItem("Line", entry)}, func(ok bool) {
+	d := escForm("Go to line", "Go", "Cancel", []*widget.FormItem{widget.NewFormItem("Line", entry)}, func(ok bool) {
 		if ok {
 			s.goToLineIn(entry.Text)
 		}

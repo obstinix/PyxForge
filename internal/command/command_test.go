@@ -3,10 +3,10 @@ package command
 import "testing"
 
 func TestMatch(t *testing.T) {
-	if _, ok := Match("xyz", "Change Theme"); ok {
+	if _, ok := Match("xyz", "Change theme"); ok {
 		t.Error("non-subsequence matched")
 	}
-	if _, ok := Match("THM", "Change Theme"); !ok {
+	if _, ok := Match("THM", "Change theme"); !ok {
 		t.Error("match should ignore case")
 	}
 	better := func(q, a, b string) {
@@ -17,8 +17,8 @@ func TestMatch(t *testing.T) {
 			t.Errorf("Match(%q): %q scored %d, %q scored %d; want the first higher", q, a, sa, b, sb)
 		}
 	}
-	better("ct", "Change Theme", "Select Accent")      // word starts beat a run inside a word
-	better("set", "Settings", "Reset Layout")          // prefix beats a match inside a word
+	better("ct", "Change theme", "Select Accent")      // word starts beat a run inside a word
+	better("set", "Settings", "Reset layout")          // prefix beats a match inside a word
 	better("insp", "Toggle Inspector", "Insert Space") // a longer consecutive run wins
 	better("dock", "Toggle Dock", "Open Documentation Lock")
 }
@@ -27,9 +27,9 @@ func TestSearch(t *testing.T) {
 	var r Registry
 	noop := func() {}
 	for _, c := range []Command{
-		{ID: "palette", Title: "Show All Commands", Category: "View", Run: noop},
-		{ID: "theme", Title: "Change Theme", Category: "Preferences", Run: noop},
-		{ID: "accent", Title: "Change Accent", Category: "Preferences", Run: noop},
+		{ID: "palette", Title: "Show all commands", Category: "View", Run: noop},
+		{ID: "theme", Title: "Change theme", Category: "Preferences", Run: noop},
+		{ID: "accent", Title: "Change accent", Category: "Preferences", Run: noop},
 		{ID: "inspector", Title: "Toggle Inspector", Category: "View", Run: noop},
 		{ID: "explorer", Title: "Toggle Explorer", Category: "View", Run: noop},
 	} {
@@ -65,18 +65,18 @@ func TestSearch(t *testing.T) {
 }
 
 func TestPositions(t *testing.T) {
-	got := Positions("ct", "Change Theme")
+	got := Positions("ct", "Change theme")
 	if len(got) != 2 || got[0] != 0 || got[1] != 7 {
 		t.Errorf("Positions(ct) = %v, want [0 7]", got)
 	}
-	if Positions("xyz", "Change Theme") != nil {
+	if Positions("xyz", "Change theme") != nil {
 		t.Error("Positions of a non-match should be nil")
 	}
 }
 
 func TestGet(t *testing.T) {
 	var r Registry
-	r.Add(Command{ID: "go.file", Title: "Go to File", Keys: "Ctrl+Shift+O", Run: func() {}})
+	r.Add(Command{ID: "go.file", Title: "Go to file", Keys: "Ctrl+Shift+O", Run: func() {}})
 	if c, ok := r.Get("go.file"); !ok || c.Keys != "Ctrl+Shift+O" {
 		t.Errorf("Get(go.file) = %v, %v", c, ok)
 	}

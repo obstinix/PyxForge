@@ -477,7 +477,7 @@ func (s *Shell) build() *fyne.Container {
 	s.applyFilePrefs() // the hidden folders, the folder limit and the large-file limits
 	explorerBody := s.explorer.Widget()
 	if s.root == "" {
-		explorerBody = container.NewCenter(container.NewVBox(kit.NewText("No folder open", kit.Strong, kit.Secondary), kit.NewButton("Open Folder", s.openFolder)))
+		explorerBody = container.NewCenter(container.NewVBox(kit.NewText("No folder open", kit.Strong, kit.Secondary), kit.NewButton("Open folder", s.openFolder)))
 	}
 	// Clear of the focus ring, which crossed the first row.
 	s.explorerFrame = kit.NewFocusFrame(container.New(layout.NewCustomPaddedLayout(theme.Space1, theme.Space1, 0, 0), explorerBody))
@@ -505,8 +505,8 @@ func (s *Shell) build() *fyne.Container {
 	for a := areaID(0); a < areaCount; a++ {
 		s.areas[a] = newArea(s, a)
 	}
-	reload := headerButton(icons.Refresh, "Reload Explorer", s.reloadExplorer)
-	s.registerPanel(&panel{id: "explorer", group: "Workspace", icon: icons.FolderTree, home: areaLeft,
+	reload := headerButton(icons.Refresh, "Reload explorer", s.reloadExplorer)
+	s.registerPanel(&panel{id: "explorer", group: "Project", icon: icons.FolderTree, home: areaLeft,
 		item: container.NewTabItem("Explorer", s.explorerFrame), actions: []fyne.CanvasObject{reload}}, false)
 	inspector := s.areas[areaRight].box.(*sidePanel)
 	// Every panel area starts collapsed: the editor has the window until a panel
@@ -588,15 +588,15 @@ func (s *Shell) buildDock() fyne.CanvasObject {
 		s.registerPanel(&panel{id: id, icon: icon, group: group, home: areaBottom, item: it, onShow: onShow, parked: parked}, parked)
 	}
 	bottom("terminal", icons.Terminal, "", s.buildTerminal(), func() { s.term.start(); s.term.focus() }, false)
-	bottom("build", icons.Hammer, "Build & Run", s.buildBuildPanel(), func() {
+	bottom("build", icons.Hammer, "Build and run", s.buildBuildPanel(), func() {
 		if !s.buildp.running {
 			s.buildp.reload()
 		}
 	}, false)
-	bottom("problems", icons.TriangleAlert, "Build & Run", s.buildProblems(), nil, false)
-	bottom("git", icons.GitBranch, "Workspace", s.buildGitPanel(), func() { s.gitp.refresh() }, false)
-	bottom("machine", icons.Monitor, "Build & Run", qemuTab, nil, true)
-	bottom("snapshots", icons.Camera, "Build & Run", snaps, func() { s.snaps.refresh() }, true)
+	bottom("problems", icons.TriangleAlert, "Build and run", s.buildProblems(), nil, false)
+	bottom("git", icons.GitBranch, "Project", s.buildGitPanel(), func() { s.gitp.refresh() }, false)
+	bottom("machine", icons.Monitor, "Build and run", qemuTab, nil, true)
+	bottom("snapshots", icons.Camera, "Build and run", snaps, func() { s.snaps.refresh() }, true)
 	bottom("memory", icons.MemoryStick, "Debug", s.memoryTab, nil, true)
 	bottom("log", icons.List, "", s.logTab, nil, false)
 	s.dock = s.areas[areaBottom].tabs
@@ -623,20 +623,20 @@ func (s *Shell) buildInspector() {
 	}
 	right("registers", "Registers", icons.CPU, "Debug", views[0], nil, true)
 	// The flags are decoded in Registers; views[1] keeps the bits for tests.
-	s.panels["registers"].actions = []fyne.CanvasObject{headerButton(icons.Hash, "Show or Hide Model-Specific Registers", s.mviews.toggleMSR)}
+	s.panels["registers"].actions = []fyne.CanvasObject{headerButton(icons.Hash, "Show or hide model-specific registers", s.mviews.toggleMSR)}
 	// Memory starts in the bottom dock: sixteen bytes a row and their text need about 620 px,
 	// twice the right sidebar's width (the Inspector was cramped).
 	views[5].Text = "Memory"
 	s.memoryTab = views[5] // registered with the dock's panels, after Snapshots
-	right("hex", "Image Bytes", icons.Binary, "Debug", views[2], image, true)
-	right("map", "Boot-sector Map", icons.Map, "Debug", views[3], image, true)
+	right("hex", "Image bytes", icons.Binary, "Debug", views[2], image, true)
+	right("map", "Boot-sector map", icons.Map, "Debug", views[3], image, true)
 	right("disasm", "Disassembly", icons.List, "Debug", views[4], image, true)
-	right("stack", "Call Stack", icons.Layers, "Debug", views[6], nil, true)
-	right("localGraph", "Local Graph", icons.GitFork, "Views", s.buildLocalGraph(), func() {
+	right("stack", "Call stack", icons.Layers, "Debug", views[6], nil, true)
+	right("localGraph", "Local graph", icons.GitFork, "Views", s.buildLocalGraph(), func() {
 		s.graphs.localFor = ""
 		s.graphs.syncLocal()
 	}, false)
-	right("backlinks", "Backlinks", icons.Link, "Workspace", s.buildBacklinks(), func() {
+	right("backlinks", "Backlinks", icons.Link, "Project", s.buildBacklinks(), func() {
 		s.forge.backFor = ""
 		s.forge.syncBacklinks()
 	}, false)

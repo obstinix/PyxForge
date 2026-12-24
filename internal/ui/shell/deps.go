@@ -53,10 +53,10 @@ func (s *Shell) openDependencies() {
 	intro := kit.NewText("Toolchains PyxForge downloads and keeps up to date itself, in its own folder. Nothing on PATH or in your projects changes.", kit.Body, kit.Secondary)
 	scroll := container.NewVScroll(dd.body)
 	scroll.SetMinSize(fyne.NewSize(760, 420))
-	logBtn := kit.NewButton("View Install Log", s.openToolchainLog)
+	logBtn := kit.NewButton("View install log", s.openToolchainLog)
 	content := container.NewBorder(container.NewVBox(intro, widget.NewSeparator()),
 		container.NewHBox(layout.NewSpacer(), logBtn), nil, nil, scroll)
-	dd.d = escCustom("Dependency Manager", "Close", content, s.win)
+	dd.d = escCustom("Dependency manager", "Close", content, s.win)
 	dd.d.SetOnClosed(func() {
 		if s.deps == dd {
 			s.deps = nil
@@ -365,7 +365,7 @@ func (s *Shell) firstRunSetup(st []toolchain.Status) {
 		return
 	}
 	p.SetBool(prefSetupOffered, true)
-	s.logf("First start: %s missing; offering the Dependency Manager", strings.Join(needed, ", "))
+	s.logf("First start: %s missing; offering the dependency manager", strings.Join(needed, ", "))
 	s.openDependencies()
 	s.Notify(notifications.Info, "Set up your toolchains", strings.Join(needed, ", ")+
 		" are not installed. PyxForge can install them for you here; everything else works without them.")

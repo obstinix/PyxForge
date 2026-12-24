@@ -31,7 +31,7 @@ const (
 	AreaInspect Area = "Inspect"
 	AreaSource  Area = "Source control"
 	AreaLang    Area = "Language servers"
-	AreaFiles   Area = "Run Current File"
+	AreaFiles   Area = "Run current file"
 )
 
 // Areas lists the areas in the order reports show them.
@@ -86,16 +86,16 @@ var Tools = []Tool{
 		Hint: map[string]string{"windows": "installed with LLVM-MinGW or WinLibs as mingw32-make", "linux": "sudo apt-get install make"}, Feature: "projects whose build profiles run make"},
 	{ID: "qemu-x86_64", Label: "QEMU (x86-64)", Area: AreaRun, Candidates: []string{"qemu-system-x86_64"}, VersionArgs: []string{"--version"},
 		Dirs: []string{`${ProgramFiles}\qemu`},
-		Hint: map[string]string{"windows": "winget install --id SoftwareFreedomConservancy.QEMU --exact", "linux": "sudo apt-get install qemu-system-x86"}, Feature: "Run and Debug of x86 boot sectors and kernels"},
+		Hint: map[string]string{"windows": "winget install --id SoftwareFreedomConservancy.QEMU --exact", "linux": "sudo apt-get install qemu-system-x86"}, Feature: "running and debugging x86 boot sectors and kernels"},
 	{ID: "qemu-i386", Label: "QEMU (i386)", Area: AreaRun, Candidates: []string{"qemu-system-i386"}, VersionArgs: []string{"--version"}, Optional: true,
 		Dirs: []string{`${ProgramFiles}\qemu`},
 		Hint: map[string]string{"windows": "installed with QEMU", "linux": "sudo apt-get install qemu-system-x86"}, Feature: "projects that set qemu-system-i386"},
 	{ID: "qemu-arm", Label: "QEMU (ARM)", Area: AreaRun, Candidates: []string{"qemu-system-arm"}, VersionArgs: []string{"--version"}, Optional: true,
 		Dirs: []string{`${ProgramFiles}\qemu`},
 		Hint: map[string]string{"windows": "installed with QEMU", "linux": "sudo apt-get install qemu-system-arm"}, Feature: "projects that set qemu-system-arm"},
-	{ID: "qemu-img", Label: "qemu-img (machine snapshots)", Area: AreaRun, Candidates: []string{"qemu-img"}, VersionArgs: []string{"--version"}, Optional: true,
+	{ID: "qemu-img", Label: "qemu-img (machine states)", Area: AreaRun, Candidates: []string{"qemu-img"}, VersionArgs: []string{"--version"}, Optional: true,
 		Dirs: []string{`${ProgramFiles}\qemu`},
-		Hint: map[string]string{"windows": "installed with QEMU", "linux": "sudo apt-get install qemu-utils"}, Feature: "saving and restoring machine states (Snapshots tab)"},
+		Hint: map[string]string{"windows": "installed with QEMU", "linux": "sudo apt-get install qemu-utils"}, Feature: "saving and restoring machine states (Snapshots panel)"},
 	{ID: "gdb", Label: "GDB", Area: AreaDebug, Candidates: []string{"gdb"}, VersionArgs: []string{"--version"},
 		Hint: map[string]string{"windows": "winget install --id BrechtSanders.WinLibs.POSIX.UCRT --exact", "linux": "sudo apt-get install gdb"}, Feature: "Debug in QEMU: breakpoints, stepping, registers, memory"},
 	{ID: "gdb-multiarch", Label: "GDB (multi-arch)", Area: AreaDebug, Candidates: []string{"gdb-multiarch"}, VersionArgs: []string{"--version"}, Optional: true,
@@ -105,7 +105,7 @@ var Tools = []Tool{
 	{ID: "git", Label: "Git", Area: AreaSource, Candidates: []string{"git"}, VersionArgs: []string{"--version"},
 		Bundled: []string{filepath.Join("git", "cmd")},                                   // MinGit in the Windows release
 		Dirs:    []string{`${ProgramFiles}\Git\cmd`, `${LOCALAPPDATA}\Programs\Git\cmd`}, // Git for Windows, all users or one
-		Hint:    map[string]string{"windows": "winget install --id Git.Git --exact", "linux": "sudo apt-get install git"}, Feature: "the Git tab"},
+		Hint:    map[string]string{"windows": "winget install --id Git.Git --exact", "linux": "sudo apt-get install git"}, Feature: "the Git panel"},
 
 	// Run Current File (internal/runfile): optional, each needed only for its own language.
 	{ID: "python", Label: "Python", Area: AreaFiles, Candidates: pythonCandidates(), VersionArgs: []string{"--version"}, Optional: true,

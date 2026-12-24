@@ -41,7 +41,7 @@ func TestFindBar(t *testing.T) {
 	}
 	s.find.find.SetText("mov")
 	s.find.repl.SetText("lea")
-	test.Tap(findButton(s.find.box, "Replace All"))
+	test.Tap(findButton(s.find.box, "Replace all"))
 	q.pumpUntil(t, "Replaced 2", func() bool { return s.find.count.Text == "Replaced 2" })
 	if got := strings.TrimSuffix(d.ed.Buf.Text(), "\n"); got != "lea ax, 1\nlea bx, 2\nint 0x10" {
 		t.Errorf("after Replace All:\n%s", got)

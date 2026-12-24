@@ -68,7 +68,7 @@ func TestAskUserDialogs(t *testing.T) {
 	}
 
 	ch = ask("The authenticity of host 'git.example.invalid' can't be established.\nED25519 key fingerprint is SHA256:abc.\nAre you sure you want to continue connecting (yes/no/[fingerprint])? ")
-	if findButton(s.win.Canvas().Overlays().Top(), "Trust and Connect") == nil {
+	if findButton(s.win.Canvas().Overlays().Top(), "Trust and connect") == nil {
 		t.Fatal("no Trust and Connect")
 	}
 	s.modalKey(&fyne.KeyEvent{Name: fyne.KeyReturn}) // Enter does not trust a server
@@ -77,7 +77,7 @@ func TestAskUserDialogs(t *testing.T) {
 		t.Fatalf("Enter answered the trust question: %+v", r)
 	default:
 	}
-	tapInDialog(t, s, "Trust and Connect")
+	tapInDialog(t, s, "Trust and connect")
 	if r := answered(ch); r != (reply{"yes", true}) {
 		t.Errorf("trust answer %+v", r)
 	}

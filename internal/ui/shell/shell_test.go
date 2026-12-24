@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"unicode"
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/driver/desktop"
@@ -56,7 +57,7 @@ func TestCommandsAreReachable(t *testing.T) {
 		t.Errorf("palette shows %d of %d commands", len(s.Palette().Results()), len(s.Commands().All()))
 	}
 	test.Type(s.win.Canvas().Focused(), "toggle right")
-	if r := s.Palette().Results(); len(r) == 0 || r[0].Title != "Toggle Right Sidebar" {
+	if r := s.Palette().Results(); len(r) == 0 || r[0].Title != "Show or hide right sidebar" {
 		t.Errorf("search for 'toggle right' gave %v", r)
 	}
 	s.Palette().Hide()
@@ -400,6 +401,23 @@ func TestToolchainReport(t *testing.T) {
 	}
 	if _, ok := s.Commands().Get("tools.check"); !ok {
 		t.Error("Check Toolchain is not a command")
+	}
+}
+
+// TestSentenceCase: the names of commands, panels and settings are in sentence case; what has a name of
+// its own keeps its capitals.
+func TestSentenceCase(t *testing.T) {
+	s, _ := newTestShell(t)
+	proper := []string{"PyxForge", "QEMU", "GDB", "ASCII", "CPU", "RAM", "Git", "Markdown", "Problems", "Windows"}
+	for _, c := range s.cmds.All() {
+		if c.Category == "Theme" || c.Category == "Accent" {
+			continue // names
+		}
+		for i, w := range strings.FieldsFunc(c.Title, func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsDigit(r) && r != '\'' && r != '+' }) {
+			if i > 0 && unicode.IsUpper([]rune(w)[0]) && !slices.Contains(proper, w) && !strings.Contains(c.Title, "("+w) {
+				t.Errorf("%s: %q", c.ID, c.Title)
+			}
+		}
 	}
 }
 

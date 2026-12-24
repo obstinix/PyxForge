@@ -107,7 +107,7 @@ func TestSetUpMachine(t *testing.T) {
 	s := NewWithOptions(a, root, Options{Dispatch: q.post})
 	m := s.mach
 	t.Cleanup(m.shutdown)
-	if !m.setupView.Visible() || findButton(m.setupView, "Set Up Machine…") == nil {
+	if !m.setupView.Visible() || findButton(m.setupView, "Set up machine…") == nil {
 		t.Fatal("no Set Up Machine… in the QEMU tab of a project without a machine")
 	}
 	s.lastDialog = nil

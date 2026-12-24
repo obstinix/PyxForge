@@ -13,6 +13,7 @@ import (
 type Command struct {
 	ID       string
 	Title    string
+	Also     string // another name that finds it, such as the one it had before
 	Category string
 	Keys     string // keybinding as shown to the user, e.g. "Ctrl+Shift+P"; empty if none
 	Run      func()
@@ -88,7 +89,7 @@ func (r *Registry) Search(query string) []Command {
 	}
 	var hits []hit
 	for _, c := range r.cmds {
-		if s, ok := Score(query, c.Title, c.Category); ok {
+		if s, ok := Score(query, c.Title, c.Category, c.Also); ok {
 			hits = append(hits, hit{c, s})
 		}
 	}
@@ -106,14 +107,22 @@ func (r *Registry) Search(query string) []Command {
 const groupPenalty = 10
 
 // Score ranks an item for query by its title, or by its group and title together at a
-// penalty, whichever is better. ok is false when neither matches.
-func Score(query, title, group string) (score int, ok bool) {
-	score, ok = Match(query, title)
-	if group == "" {
-		return score, ok
+// penalty, whichever is better. Other names it is found by count as its title does. ok is false
+// when none matches.
+func Score(query, title, group string, also ...string) (score int, ok bool) {
+	better := func(text string, penalty int) {
+		if s, matches := Match(query, text); matches && (!ok || s-penalty > score) {
+			score, ok = s-penalty, true
+		}
 	}
-	if s, ok2 := Match(query, group+" "+title); ok2 && (!ok || s-groupPenalty > score) {
-		score, ok = s-groupPenalty, true
+	for _, name := range append([]string{title}, also...) {
+		if name == "" {
+			continue
+		}
+		better(name, 0)
+		if group != "" {
+			better(group+" "+name, groupPenalty)
+		}
 	}
 	return score, ok
 }

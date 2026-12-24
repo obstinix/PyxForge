@@ -18,12 +18,12 @@ import (
 // addBreakpoint asks for a location and sets a breakpoint there.
 func (m *machine) addBreakpoint() {
 	if m.dbg == nil {
-		m.s.Notify(notifications.Info, "No machine is being debugged", "Debug in QEMU starts one with GDB attached.")
+		m.s.Notify(notifications.Info, "No machine is being debugged", "“Debug in QEMU” starts one with GDB attached.")
 		return
 	}
 	entry := m.s.newDialogEntry()
 	entry.SetPlaceHolder("*0x7c10, a symbol, or file:line")
-	d := escForm("Add Breakpoint", "Add", "Cancel", []*widget.FormItem{widget.NewFormItem("Location", entry)},
+	d := escForm("Add breakpoint", "Add", "Cancel", []*widget.FormItem{widget.NewFormItem("Location", entry)},
 		func(ok bool) {
 			loc := strings.TrimSpace(entry.Text)
 			if !ok || loc == "" || m.dbg == nil {

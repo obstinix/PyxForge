@@ -139,7 +139,7 @@ func exitDescription(who string, status int) string {
 	case status < 0:
 		return fmt.Sprintf("%s ended with status %d (0x%08X)", who, status, uint32(status))
 	}
-	return fmt.Sprintf("%s exited with status %d", who, status)
+	return fmt.Sprintf("%s ended with status %d", who, status)
 }
 
 // who names what a session runs, for its exit: "The shell", or the program's file.

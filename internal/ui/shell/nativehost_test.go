@@ -125,7 +125,7 @@ func TestNativeEditorInTheShell(t *testing.T) {
 	if len(s.nat.docs) != 1 {
 		t.Fatal("a modified tab closed without asking")
 	}
-	tapInDialog(t, s, "Don't Save")
+	tapInDialog(t, s, "Don't save")
 	q.pumpUntil(t, "the tab to close", func() bool { return len(s.nat.docs) == 0 })
 	if got := s.statusEditor.text.Text; got != noFileOpen {
 		t.Errorf("status bar after the last tab closed: %q", got)

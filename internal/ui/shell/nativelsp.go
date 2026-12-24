@@ -178,7 +178,7 @@ func (h *nativeHost) awaitTrust(d *nativeDoc, name string) {
 	}
 	h.missing["trust "+name] = true
 	h.s.Notify(notifications.Info, name+" waits for your trust",
-		name+" can run code from the project, so it starts only in a folder you trust: Trust This Folder in the palette.")
+		name+" can run code from the project, so it starts only in a folder you trust: “Trust this folder” in the palette.")
 }
 
 // trustChanged starts the language servers that waited for trust, and stops those whose folder
@@ -331,7 +331,7 @@ func (h *nativeHost) hover(d *nativeDoc) {
 // definition goes to where the symbol at the cursor is defined, in its file.
 func (h *nativeHost) definition(d *nativeDoc) {
 	if d.client == nil {
-		h.s.Notify(notifications.Info, "No language server", "Go to Definition needs a language server for this file type.")
+		h.s.Notify(notifications.Info, "No language server", "“Go to definition” needs a language server for this file type.")
 		return
 	}
 	c, uri := d.client, d.uri
@@ -396,7 +396,7 @@ func (h *nativeHost) rename(d *nativeDoc, newName string) {
 // format replaces the document with the server's formatting of it.
 func (h *nativeHost) format(d *nativeDoc) {
 	if d.client == nil {
-		h.s.Notify(notifications.Info, "No language server", "Format Document needs a language server for this file type.")
+		h.s.Notify(notifications.Info, "No language server", "“Format document” needs a language server for this file type.")
 		return
 	}
 	c, uri, asked := d.client, d.uri, h.versions()

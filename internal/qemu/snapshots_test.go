@@ -126,7 +126,7 @@ func TestMachineSnapshots(t *testing.T) {
 	if err := os.WriteFile(image, changed, 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if _, made, err := PrepareOverlay(ctx, image, dir); err != nil || made != "the image was rebuilt" {
+	if _, made, err := PrepareOverlay(ctx, image, dir); err != nil || made != "The image was rebuilt" {
 		t.Errorf("rebuilt image: made %q, %v", made, err)
 	}
 }
@@ -172,7 +172,7 @@ func TestOverlayRecovers(t *testing.T) {
 			t.Fatal(err)
 		}
 		_, made, err := PrepareOverlay(ctx, image, dir)
-		if err != nil || !strings.HasPrefix(made, "the overlay was damaged (qemu-img check: ") {
+		if err != nil || !strings.HasPrefix(made, "The overlay was damaged (qemu-img check: ") {
 			t.Errorf("%s: made %q, %v", name, made, err)
 		}
 		if _, again, err := PrepareOverlay(ctx, image, dir); err != nil || again != "" {
@@ -183,7 +183,7 @@ func TestOverlayRecovers(t *testing.T) {
 	if err := os.Remove(filepath.Join(dir, "machine.json")); err != nil {
 		t.Fatal(err)
 	}
-	if _, made, err := PrepareOverlay(ctx, image, dir); err != nil || made != "a new snapshot overlay" {
+	if _, made, err := PrepareOverlay(ctx, image, dir); err != nil || made != NewOverlay {
 		t.Errorf("no record: made %q, %v", made, err)
 	}
 

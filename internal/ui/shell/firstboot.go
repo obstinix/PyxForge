@@ -134,7 +134,7 @@ const (
 var guideSteps = [...]struct{ said, next, command, label string }{
 	guideBuild: {"Your first boot sector, step 1 of 3.", "builds it.", "build.run", "Build"},
 	guideRun:   {"Step 2 of 3: it is built, 512 bytes.", "boots it in QEMU.", "run.run", "Run in QEMU"},
-	guideDebug: {"Step 3 of 3: it runs. What it printed is in the terminal, under QEMU serial.", "stops it at its first instruction.", "run.debug", "Debug in QEMU"},
+	guideDebug: {"Step 3 of 3: it runs. What it printed is in the terminal, under “QEMU serial”.", "stops it at its first instruction.", "run.debug", "Debug in QEMU"},
 	guideDone:  {"That is the whole way: built, booted, debugged. Change " + exampleFile + " and go again.", "", "", ""},
 }
 
@@ -173,7 +173,7 @@ func (g *bootGuide) line() fyne.CanvasObject {
 		b.Compact = true
 		row.Add(container.NewCenter(b))
 	}
-	row.Add(container.NewCenter(headerButton(icons.X, "Close the Guide", func() { s.guide = nil; s.syncGuide() })))
+	row.Add(container.NewCenter(headerButton(icons.X, "Close the guide", func() { s.guide = nil; s.syncGuide() })))
 	return container.New(layout.NewCustomPaddedLayout(theme.Space1, theme.Space1, theme.Space3, theme.Space2), row)
 }
 

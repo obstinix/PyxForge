@@ -100,7 +100,7 @@ func (s *Shell) dropRow(src string, dir bool, at fyne.Position) {
 
 func (s *Shell) folderLabel(folder string) string {
 	if sameFile(folder, s.root) {
-		return "the workspace's top"
+		return "the folder's top"
 	}
 	return filepath.Base(folder)
 }
@@ -137,7 +137,7 @@ func (s *Shell) moveEntry(src, folder string) {
 		s.undoMove = &lastMove{from: src, to: to}
 		s.explorer.Reveal(to)
 		s.Notify(notifications.Success, fmt.Sprintf("Moved %s to %s", filepath.Base(src), s.folderLabel(folder)),
-			"Ctrl+Z in the Explorer moves it back.")
+			"Ctrl+Z in the explorer moves it back.")
 	})
 }
 
@@ -145,7 +145,7 @@ func (s *Shell) moveEntry(src, folder string) {
 func (s *Shell) undoLastMove() {
 	m := s.undoMove
 	if m == nil {
-		s.Notify(notifications.Info, "Nothing to undo", "Only a move by dragging in the Explorer can be undone here.")
+		s.Notify(notifications.Info, "Nothing to undo", "Only a move by dragging in the explorer can be undone here.")
 		return
 	}
 	s.undoMove = nil

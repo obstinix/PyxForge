@@ -160,7 +160,7 @@ func (s *Shell) newSettingsModal() *settingsModal {
 	m.search = kit.NewSearchField("Search settings…", m.find)
 	m.search.OnEscapeEmpty = s.closeSettings
 	m.title = kit.NewText("", kit.Heading, kit.Primary)
-	m.close = kit.NewButtonWithIcon("Close Settings", icons.X, s.closeSettings)
+	m.close = kit.NewButtonWithIcon("Close settings", icons.X, s.closeSettings)
 	m.close.Variant = kit.ButtonIcon
 	m.scroll = container.NewVScroll(container.NewStack())
 	m.results = container.NewVBox()
@@ -301,7 +301,7 @@ func (m *settingsModal) generalPage() *settingsPage {
 	}
 	updates := kit.NewSwitch(s.app.Preferences().Bool(PrefUpdateCheck), func(on bool) { s.app.Preferences().SetBool(PrefUpdateCheck, on) })
 	updates.Label = "Check for updates automatically"
-	updatesAbout := "At start-up, at most once a week, asks GitHub whether a newer PyxForge is out and says so; it downloads nothing. Off, PyxForge contacts nothing unless you choose Check for Updates."
+	updatesAbout := "At start-up, at most once a week, asks GitHub whether a newer PyxForge is out and says so; it downloads nothing. Off, PyxForge contacts nothing unless you choose “Check for updates”."
 	if storeCopy() {
 		updates.Disable()
 		updatesAbout = storeUpdates
@@ -312,7 +312,7 @@ func (m *settingsModal) generalPage() *settingsPage {
 	p.content = container.New(layout.NewCustomPaddedVBoxLayout(theme.Space6),
 		kit.NewSettingGroup("",
 			m.row(p, "", "Version "+info.Version, built,
-				kit.NewButton("Check for Updates", s.checkForUpdates), "update", "release", "build").
+				kit.NewButton("Check for updates", s.checkForUpdates), "update", "release", "build").
 				WithLink("Read the changelog", func() { s.openDoc("CHANGELOG.md") }),
 			m.row(p, PrefUpdateCheck, "Check for updates automatically",
 				updatesAbout, updates, "network", "offline", "weekly"),
@@ -463,7 +463,7 @@ func (m *settingsModal) hotkeysPage() *settingsPage {
 	s := m.s
 	p := &settingsPage{id: "hotkeys", title: "Hotkeys", icon: icons.Command}
 	list := container.NewVBox()
-	resetAll := kit.NewButton("Reset All Keys", nil)
+	resetAll := kit.NewButton("Reset all keys", nil)
 	var fill func(filter string)
 	current := ""
 	editing := ""
@@ -511,7 +511,7 @@ func (m *settingsModal) hotkeysPage() *settingsPage {
 	filter := kit.NewSearchField("Filter commands or keys…", fill)
 	fill("")
 	resetAll.OnTapped = func() { s.resetAllKeys(); refill() }
-	note := m.row(p, "", "Changing keys", "Change gives a command the next Ctrl or Ctrl+Shift chord you press; a key another command has is taken from it after you say so. Alt is never used, nor the editor's own keys. The keymap document explains why.",
+	note := m.row(p, "", "Changing keys", "“Change” gives a command the next key you press with Ctrl or Ctrl+Shift; a key another command has is taken from it after you say so. Alt is never used, nor the editor's own keys. The keymap document explains why.",
 		resetAll, "rebind", "shortcut", "keybinding", "reset")
 	p.content = container.New(layout.NewCustomPaddedVBoxLayout(theme.Space4), kit.NewSettingGroup("", note), filter, list)
 	return p
@@ -521,7 +521,7 @@ func (m *settingsModal) toolchainsPage() *settingsPage {
 	s := m.s
 	p := &settingsPage{id: "toolchains", title: "Toolchains", icon: icons.Hammer}
 	p.content = kit.NewSettingGroup("",
-		m.row(p, "", "Dependency Manager", "Compilers, debuggers, assemblers and Git that PyxForge can install and update itself, each pinned and checked against its publisher's checksum.",
+		m.row(p, "", "Dependency manager", "Compilers, debuggers, assemblers and Git that PyxForge can install and update itself, each pinned and checked against its publisher's checksum.",
 			kit.NewButton("Open…", s.openDependencies), "install", "gcc", "gdb", "nasm", "qemu"),
 		m.row(p, "", "Doctor", "Which tools PyxForge found, their versions, and where to choose another copy.",
 			kit.NewButton("Open…", s.openDoctor), "path", "tools", "version"),
@@ -532,7 +532,7 @@ func (m *settingsModal) toolchainsPage() *settingsPage {
 }
 
 func (m *settingsModal) trustPage() *settingsPage {
-	p := &settingsPage{id: "trust", title: "Trusted Folders", icon: icons.Flag}
+	p := &settingsPage{id: "trust", title: "Trusted folders", icon: icons.Flag}
 	p.content = container.New(layout.NewCustomPaddedVBoxLayout(theme.Space4),
 		kit.NewSettingGroup("", m.row(p, "", "Trusted folders",
 			"PyxForge runs a project's builds, machine, files and Git hooks only in folders you trust, and asks the first time; folders inside a trusted one are trusted too.",

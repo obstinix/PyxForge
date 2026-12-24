@@ -18,6 +18,7 @@ import (
 // Item is one row: a command, a file, a theme.
 type Item struct {
 	Title  string
+	Also   string // another name that finds it
 	Detail string // category or directory, shown dimmed
 	Keys   string // keybinding, shown in mono
 	Icon   icons.Name
@@ -31,7 +32,7 @@ type Item struct {
 func FromCommands(cs []command.Command) []Item {
 	out := make([]Item, len(cs))
 	for i, c := range cs {
-		out[i] = Item{Title: c.Title, Detail: c.Category, Keys: c.Keys, Run: c.Run}
+		out[i] = Item{Title: c.Title, Also: c.Also, Detail: c.Category, Keys: c.Keys, Run: c.Run}
 	}
 	return out
 }
@@ -139,7 +140,7 @@ func (p *Palette) filter() {
 		}
 		var hits []hit
 		for _, it := range p.items {
-			if s, ok := command.Score(q, it.Title, it.Detail); ok {
+			if s, ok := command.Score(q, it.Title, it.Detail, it.Also); ok {
 				if it.Why != "" {
 					s -= whyPenalty
 				}

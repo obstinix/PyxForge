@@ -35,23 +35,23 @@ func (s *Shell) tabMenu(it *container.TabItem) *fyne.Menu {
 	}
 	items := []*fyne.MenuItem{
 		fyne.NewMenuItem("Close", func() { g.CloseIntercept(it) }),
-		row("Close Others", func() { s.closeOthers(it) }, s.whyNotClose(slices.Concat(g.Items[:at], g.Items[at+1:]), "No other tab to close")),
-		row("Close to the Right", func() { s.closeToTheRight(it) }, s.whyNotClose(g.Items[at+1:], "No tab to the right")),
-		row("Close Saved", s.closeSaved, s.whyNot("view.closeSaved")),
-		row("Close All", s.closeAllTabs, s.whyNot("view.closeAll")),
+		row("Close others", func() { s.closeOthers(it) }, s.whyNotClose(slices.Concat(g.Items[:at], g.Items[at+1:]), "No other tab to close")),
+		row("Close to the right", func() { s.closeToTheRight(it) }, s.whyNotClose(g.Items[at+1:], "No tab to the right")),
+		row("Close saved", s.closeSaved, s.whyNot("view.closeSaved")),
+		row("Close all", s.closeAllTabs, s.whyNot("view.closeAll")),
 		fyne.NewMenuItemSeparator(),
 		fyne.NewMenuItem(pin, func() { g.SetPinned(it, !g.Pinned(it)) }),
 		fyne.NewMenuItemSeparator(),
-		row("Split Right", func() { s.moveToGroup(it, s.groupIndex(it)+1) }, s.whyNotSplit(g)),
+		row("Split right", func() { s.moveToGroup(it, s.groupIndex(it)+1) }, s.whyNotSplit(g)),
 	}
 	if i := s.groupIndex(it); i > 0 {
-		items = append(items, fyne.NewMenuItem("Move to Left Group", func() { s.moveToGroup(it, i-1) }))
+		items = append(items, fyne.NewMenuItem("Move to left group", func() { s.moveToGroup(it, i-1) }))
 	}
 	if p := s.tabFile(it); p != "" {
 		items = append(items, fyne.NewMenuItemSeparator(),
-			fyne.NewMenuItem("Copy Path", func() { s.app.Clipboard().SetContent(p) }))
+			fyne.NewMenuItem("Copy path", func() { s.app.Clipboard().SetContent(p) }))
 		if rel, err := filepath.Rel(s.root, p); err == nil && s.root != "" && !strings.HasPrefix(rel, "..") {
-			items = append(items, fyne.NewMenuItem("Copy Relative Path", func() { s.app.Clipboard().SetContent(filepath.ToSlash(rel)) }))
+			items = append(items, fyne.NewMenuItem("Copy relative path", func() { s.app.Clipboard().SetContent(filepath.ToSlash(rel)) }))
 		}
 		items = append(items, fyne.NewMenuItem(revealLabel(), func() { s.revealInFileManager(p, false) }))
 	}

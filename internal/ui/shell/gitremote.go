@@ -39,7 +39,7 @@ func (g *gitPanel) initRepo() {
 				repo, err := git.Init(ctx, root)
 				g.s.dispatch(func() {
 					if err != nil {
-						if !g.s.offerMissing(err, "Initialize Repository") {
+						if !g.s.offerMissing(err, "Initialize repository") {
 							g.s.Notify(notifications.Error, "Repository not initialized", err.Error())
 						}
 						return
@@ -59,7 +59,7 @@ func (g *gitPanel) netOp(doing string, run func(ctx context.Context, r *git.Repo
 	repo := g.repo
 	switch {
 	case repo == nil:
-		g.s.Notify(notifications.Info, "Not a Git repository", "Git > Initialize Repository… starts one in this folder.")
+		g.s.Notify(notifications.Info, "Not a Git repository", "Git > Initialize repository… starts one in this folder.")
 		return
 	case g.netBusy != "":
 		g.s.Notify(notifications.Info, g.netBusy, "Wait for it to finish, or stop it.")
@@ -169,12 +169,12 @@ func (g *gitPanel) push() {
 func (g *gitPanel) publish() {
 	branch := g.status.Branch
 	if branch == "" {
-		g.s.Notify(notifications.Info, "No branch to publish", "HEAD is detached: create a branch for these commits first (Git > Create Branch…).")
+		g.s.Notify(notifications.Info, "No branch to publish", "HEAD is detached: create a branch for these commits first (Git > Create branch…).")
 		return
 	}
 	if len(g.remotes) == 0 {
 		g.s.choose("No remote", "This repository has no remote to push "+branch+" to. Add one, such as an empty repository made on your Git server, then publish.",
-			choice{label: "Add Remote…", primary: true, run: func() { g.addRemote(g.publish) }})
+			choice{label: "Add remote…", primary: true, run: func() { g.addRemote(g.publish) }})
 		return
 	}
 	var choices []choice
@@ -188,20 +188,20 @@ func (g *gitPanel) publish() {
 			}, nil)
 		}})
 	}
-	g.s.choose("Publish "+branch+"?", fmt.Sprintf("%s has no upstream yet. Publishing pushes it to the remote under the same name and makes that its upstream, so Pull and Push use it.", branch), choices...)
+	g.s.choose("Publish "+branch+"?", fmt.Sprintf("%s has no upstream yet. Publishing pushes it to the remote under the same name and makes that its upstream, so “Pull” and “Push” use it.", branch), choices...)
 }
 
 // noUpstream explains a Pull on a branch without an upstream.
 func (g *gitPanel) noUpstream() {
 	branch := g.status.Branch
-	g.s.choose("No upstream for "+branch, branch+" tracks no remote branch, so there is nothing to pull. Publishing pushes it and sets one; for an existing remote branch, run git branch --set-upstream-to=origin/<name> in the Terminal.",
+	g.s.choose("No upstream for "+branch, branch+" tracks no remote branch, so there is nothing to pull. Publishing pushes it and sets one; for an existing remote branch, run git branch --set-upstream-to=origin/<name> in the terminal.",
 		choice{label: "Publish…", primary: true, run: g.publish})
 }
 
 // addRemote asks for a remote's name and URL and adds it; then runs next, if any.
 func (g *gitPanel) addRemote(next func()) {
 	if g.repo == nil {
-		g.s.Notify(notifications.Info, "Not a Git repository", "Git > Initialize Repository… starts one in this folder.")
+		g.s.Notify(notifications.Info, "Not a Git repository", "Git > Initialize repository… starts one in this folder.")
 		return
 	}
 	name, url := g.s.newDialogEntry(), g.s.newDialogEntry()
@@ -210,7 +210,7 @@ func (g *gitPanel) addRemote(next func()) {
 		name.SetText("")
 	}
 	url.SetPlaceHolder("https://github.com/you/project.git or git@github.com:you/project.git")
-	d := escForm("Add Remote", "Add", "Cancel",
+	d := escForm("Add remote", "Add", "Cancel",
 		[]*widget.FormItem{widget.NewFormItem("Name", name), widget.NewFormItem("URL", url)}, func(ok bool) {
 			if !ok {
 				return
@@ -255,17 +255,17 @@ func (g *gitPanel) remoteFailed(err error) {
 		g.s.Notify(notifications.Info, op+" stopped", "")
 		return
 	case git.ProblemTimedOut:
-		title, hint = op+" took too long", fmt.Sprintf("It was stopped after %v. A slow connection or a large repository may need the Terminal.", git.NetworkTimeout)
+		title, hint = op+" took too long", fmt.Sprintf("It was stopped after %v. A slow connection or a large repository may need the terminal.", git.NetworkTimeout)
 	case git.ProblemAuth:
 		title, hint = op+" failed: not signed in", "The remote refused the credentials, or the question was cancelled. Try again and answer it, or sign in through a credential helper (Git for Windows comes with Git Credential Manager) or ssh-agent."
 	case git.ProblemHostKey:
-		title, hint = "The server's SSH key is not trusted", "Try again, check the fingerprint PyxForge shows against the one the server's owner publishes, and choose Trust and Connect if they match."
+		title, hint = "The server's SSH key is not trusted", "Try again, check the fingerprint PyxForge shows against the one the server's owner publishes, and choose “Trust and connect” if they match."
 	case git.ProblemNetwork:
 		title, hint = "Cannot reach the remote", "Check the network connection and the remote's address (git remote -v)."
 	case git.ProblemNotFound:
 		title, hint = "Remote repository not found", "Check its URL (git remote -v). A private repository also answers this when the account cannot see it."
 	case git.ProblemNoRemote:
-		g.s.choose("No remote", "This repository has no remote yet.", choice{label: "Add Remote…", primary: true, run: func() { g.addRemote(nil) }})
+		g.s.choose("No remote", "This repository has no remote yet.", choice{label: "Add remote…", primary: true, run: func() { g.addRemote(nil) }})
 		return
 	case git.ProblemNoUpstream:
 		g.noUpstream()
@@ -336,11 +336,11 @@ func (g *gitPanel) showRemoteState() {
 
 // operationText says what Git is waiting for in an operation it stopped in the middle of.
 var operationText = map[string][2]string{ // what it is; how to finish
-	"merge":       {"Merging", "Resolve each conflicted file and stage it, then Continue (or commit)."},
-	"rebase":      {"Rebasing", "Resolve each conflicted file and stage it, then Continue."},
-	"am":          {"Applying patches", "Resolve each conflicted file and stage it, then Continue."},
-	"cherry-pick": {"Cherry-picking", "Resolve each conflicted file and stage it, then Continue (or commit)."},
-	"revert":      {"Reverting", "Resolve each conflicted file and stage it, then Continue (or commit)."},
+	"merge":       {"Merging", "Resolve each conflicted file and stage it, then choose “Continue” (or commit)."},
+	"rebase":      {"Rebasing", "Resolve each conflicted file and stage it, then choose “Continue”."},
+	"am":          {"Applying patches", "Resolve each conflicted file and stage it, then choose “Continue”."},
+	"cherry-pick": {"Cherry-picking", "Resolve each conflicted file and stage it, then choose “Continue” (or commit)."},
+	"revert":      {"Reverting", "Resolve each conflicted file and stage it, then choose “Continue” (or commit)."},
 }
 
 // showOperation shows the operation in progress above the files, with Abort; the commit box
@@ -393,8 +393,8 @@ func (g *gitPanel) abortOperation() {
 // pull cannot fast-forward.
 func (g *gitPanel) offerCombine() {
 	g.s.choose("Combine the branch with its upstream?",
-		"This branch and its upstream both have new commits, so Pull cannot just move the branch forward. "+
-			"Merge adds a commit joining the two; Rebase puts this branch's new commits after the upstream's, rewriting them. "+
+		"This branch and its upstream both have new commits, so a pull cannot just move the branch forward. "+
+			"“Merge” adds a commit joining the two; “Rebase” puts this branch's new commits after the upstream's, rewriting them. "+
 			"Conflicts, if any, show here to resolve.",
 		choice{label: "Rebase", run: func() { g.combine(true) }},
 		choice{label: "Merge", primary: true, run: func() { g.combine(false) }})
@@ -435,7 +435,7 @@ func (g *gitPanel) stepped(op string, conflicted bool, err error) {
 	case err != nil:
 		g.s.Notify(notifications.Error, name+" did not finish", withoutHints(err.Error()))
 	case conflicted:
-		g.s.Notify(notifications.Warning, name+" stopped at conflicts", "Resolve each conflicted file and stage it, then Continue; or Abort.")
+		g.s.Notify(notifications.Warning, name+" stopped at conflicts", "Resolve each conflicted file and stage it, then choose “Continue”; or “Abort”.")
 	default:
 		g.message.SetText("")
 		g.s.Notify(notifications.Success, name+" done", "")
@@ -449,7 +449,7 @@ func (g *gitPanel) resolve(f git.File) {
 	if has, _ := git.HasConflictMarkers(abs); has {
 		g.s.choose("Mark "+filepath.Base(abs)+" resolved?",
 			f.Path+" still has conflict markers (<<<<<<< and >>>>>>>). Staging it records the file with them.",
-			choice{label: "Stage Anyway", run: func() { g.apply("stage", false, []string{f.Path}) }})
+			choice{label: "Stage anyway", run: func() { g.apply("stage", false, []string{f.Path}) }})
 		return
 	}
 	g.apply("stage", false, []string{f.Path})

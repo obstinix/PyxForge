@@ -83,7 +83,7 @@ func TestSaveAsAndCloseAll(t *testing.T) {
 	if s.lastDialog == nil {
 		t.Fatal("Close All with unsaved changes did not ask")
 	}
-	tapInDialog(t, s, "Don't Save")
+	tapInDialog(t, s, "Don't save")
 	if len(s.editors.Items) != 0 {
 		t.Errorf("tabs left after Close All: %v", tabTitles(s))
 	}

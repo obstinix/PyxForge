@@ -257,7 +257,7 @@ func (h *hostDebugger) stopDebugging() { h.end(h.name + " was stopped.") }
 // restart debugs the last program again, built anew.
 func (h *hostDebugger) restart() {
 	if h.again == nil {
-		h.s.Notify(notifications.Info, "Nothing to restart", "Debug Current File starts a program under its debugger.")
+		h.s.Notify(notifications.Info, "Nothing to restart", "“Debug current file” starts a program under its debugger.")
 		return
 	}
 	again, ts := h.again, h.ts
@@ -324,9 +324,9 @@ func (h *hostDebugger) resume(what string, f func(*gdb.Session, context.Context)
 }
 
 func (h *hostDebugger) cont()     { h.resume("Continue", (*gdb.Session).Continue) }
-func (h *hostDebugger) stepOver() { h.step("Step Over", (*gdb.Session).Next) }
-func (h *hostDebugger) stepInto() { h.step("Step Into", (*gdb.Session).Step) }
-func (h *hostDebugger) stepOut()  { h.step("Step Out", (*gdb.Session).Finish) }
+func (h *hostDebugger) stepOver() { h.step("Step over", (*gdb.Session).Next) }
+func (h *hostDebugger) stepInto() { h.step("Step into", (*gdb.Session).Step) }
+func (h *hostDebugger) stepOut()  { h.step("Step out", (*gdb.Session).Finish) }
 
 func (h *hostDebugger) step(what string, f func(*gdb.Session, context.Context, string) error) {
 	thread := h.stop.Thread

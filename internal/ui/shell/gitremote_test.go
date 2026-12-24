@@ -69,7 +69,7 @@ func TestGitInitializeAsksFirst(t *testing.T) {
 	if !s.available("git.init") || s.available("git.fetch") {
 		t.Errorf("outside a repository: init %v, fetch %v", s.available("git.init"), s.available("git.fetch"))
 	}
-	b := findButton(g.body, "Initialize Repository")
+	b := findButton(g.body, "Initialize repository")
 	if b == nil {
 		t.Fatal("no Initialize Repository button outside a repository")
 	}
@@ -115,7 +115,7 @@ func TestGitRemoteWorkflow(t *testing.T) {
 
 	// No remote yet: publishing offers to add one; the form adds it and then publishes.
 	g.push()
-	tapInDialog(t, s, "Add Remote…")
+	tapInDialog(t, s, "Add remote…")
 	fields := entries(s.win.Canvas().Overlays().Top())
 	if len(fields) != 2 || fields[0].Text != "origin" {
 		t.Fatalf("Add Remote fields: %d, name %q", len(fields), fields[0].Text)

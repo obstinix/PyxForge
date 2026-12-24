@@ -63,7 +63,7 @@ func (p Plan) WriteFiles() error {
 }
 
 // ErrUnknown means there is no way to run files of this kind.
-var ErrUnknown = errors.New("not a file Run Current File knows how to run")
+var ErrUnknown = errors.New("not a file “Run current file” knows how to run")
 
 // MissingError means no program for the file's language is installed.
 type MissingError struct {
@@ -156,7 +156,7 @@ func For(file, out string, look func(string) (string, error)) (Plan, error) {
 
 	switch ext := strings.ToLower(filepath.Ext(base)); ext {
 	case ".py", ".pyw":
-		return interpreted("Python", hint("pyxforge toolchains install python (or Tools > Dependency Manager)", "sudo apt-get install python3"), nil, pythonNames()...)
+		return interpreted("Python", hint("pyxforge toolchains install python (or Run > Dependency manager… in PyxForge)", "sudo apt-get install python3"), nil, pythonNames()...)
 	case ".js", ".mjs", ".cjs":
 		return interpreted("JavaScript", hint("winget install --id OpenJS.NodeJS.LTS --exact", "sudo apt-get install nodejs"), nil, "node")
 	case ".ts", ".mts", ".cts":
@@ -165,7 +165,7 @@ func For(file, out string, look func(string) (string, error)) (Plan, error) {
 		}
 		return interpreted("TypeScript", "npm install --global tsx, or install Deno from deno.com", nil, "tsx", "ts-node")
 	case ".go":
-		if _, err := first("Go", hint("pyxforge toolchains install go (or Tools > Dependency Manager)", "install Go from go.dev/dl"), "go"); err != nil {
+		if _, err := first("Go", hint("pyxforge toolchains install go (or Run > Dependency manager… in PyxForge)", "install Go from go.dev/dl"), "go"); err != nil {
 			return Plan{}, err
 		}
 		if up(dir, "go.mod") != "" { // a package in a module: run it, with its other files
@@ -180,18 +180,18 @@ func For(file, out string, look func(string) (string, error)) (Plan, error) {
 		}
 		return compiled("Rust", "install Rust with rustup from rustup.rs", nil, "rustc")
 	case ".c":
-		return program("C", hint("pyxforge toolchains install mingw-toolchain (or Tools > Dependency Manager)", "sudo apt-get install gcc"), cExts, "gcc", "clang", "cc")
+		return program("C", hint("pyxforge toolchains install mingw-toolchain (or Run > Dependency manager… in PyxForge)", "sudo apt-get install gcc"), cExts, "gcc", "clang", "cc")
 	case ".cpp", ".cc", ".cxx", ".c++":
-		return program("C++", hint("pyxforge toolchains install mingw-toolchain (or Tools > Dependency Manager)", "sudo apt-get install g++"), cxxExts, "g++", "clang++", "c++")
+		return program("C++", hint("pyxforge toolchains install mingw-toolchain (or Run > Dependency manager… in PyxForge)", "sudo apt-get install g++"), cxxExts, "g++", "clang++", "c++")
 	case ".s": // GNU assembly (.S is preprocessed first): a program with main, built as C is
-		return compiled("Assembly", hint("pyxforge toolchains install mingw-toolchain (or Tools > Dependency Manager)", "sudo apt-get install gcc"), []string{"-g"}, "gcc", "clang", "cc")
+		return compiled("Assembly", hint("pyxforge toolchains install mingw-toolchain (or Run > Dependency manager… in PyxForge)", "sudo apt-get install gcc"), []string{"-g"}, "gcc", "clang", "cc")
 	case ".asm", ".nasm":
 		return bootSector(file, dir, filepath.Join(outFor(out, file), stem+".bin"), first)
 	case ".java":
 		// javac compiles the file and, from its source root, every class it uses, in other
 		// files and packages; java then starts the file's class by its full name. With a
 		// Java runtime but no compiler, a file on its own still runs from source.
-		jdk := hint("pyxforge toolchains install jdk (or Tools > Dependency Manager)", "sudo apt-get install default-jdk")
+		jdk := hint("pyxforge toolchains install jdk (or Run > Dependency manager… in PyxForge)", "sudo apt-get install default-jdk")
 		if _, err := first("Java", jdk, "java"); err != nil {
 			return Plan{}, err
 		}

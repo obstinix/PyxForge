@@ -64,7 +64,7 @@ func TestEditorGroups(t *testing.T) {
 	}
 	// From the tab menu: move c to the right group, then back with Move to Left Group.
 	c := s.tabFor(files[2])
-	tabMenuItem(t, s.tabMenu(c), "Split Right").Action()
+	tabMenuItem(t, s.tabMenu(c), "Split right").Action()
 	if got := groupTitles(s); got != "[[a.txt b.txt] [d.txt c.txt]]" || s.editors != s.groups[1] {
 		t.Fatalf("after moving c right: %s", got)
 	}

@@ -54,7 +54,7 @@ func TestEditorTabManagement(t *testing.T) {
 	// Pin c from its menu: it moves to the front and its menu now offers Unpin.
 	c := s.tabFor(files[2])
 	m := s.tabMenu(c)
-	if got := fmt.Sprint(menuLabels(m)); got != "[Close Close Others Close to the Right Close Saved Close All - Pin - Split Right - Copy Path Copy Relative Path "+revealLabel()+"]" {
+	if got := fmt.Sprint(menuLabels(m)); got != "[Close Close others Close to the right Close saved Close all - Pin - Split right - Copy path Copy relative path "+revealLabel()+"]" {
 		t.Fatalf("tab menu %s", got)
 	}
 	tabMenuItem(t, m, "Pin").Action()
@@ -64,7 +64,7 @@ func TestEditorTabManagement(t *testing.T) {
 	if tabMenuItem(t, s.tabMenu(c), "Unpin") == nil {
 		t.Fatal("a pinned tab's menu has no Unpin")
 	}
-	tabMenuItem(t, s.tabMenu(c), "Copy Relative Path").Action()
+	tabMenuItem(t, s.tabMenu(c), "Copy relative path").Action()
 	if got := s.app.Clipboard().Content(); got != "c.txt" {
 		t.Errorf("Copy Relative Path copied %q", got)
 	}
@@ -85,11 +85,11 @@ func TestEditorTabManagement(t *testing.T) {
 	s.selectTab(s.tabFor(files[4]), false)
 	test.Type(s.activeDoc().ed, "edit ")
 	s.lastDialog = nil
-	tabMenuItem(t, s.tabMenu(s.tabFor(files[1])), "Close to the Right").Action()
+	tabMenuItem(t, s.tabMenu(s.tabFor(files[1])), "Close to the right").Action()
 	if s.lastDialog == nil {
 		t.Fatal("closing an unsaved tab did not ask")
 	}
-	tapInDialog(t, s, "Don't Save")
+	tapInDialog(t, s, "Don't save")
 	if titles() != "[c.txt a.txt b.txt]" {
 		t.Fatalf("after Close to the Right: %s", titles())
 	}
@@ -114,7 +114,7 @@ func TestEditorTabManagement(t *testing.T) {
 	}
 	// Close (by name) still closes a pinned tab, after asking.
 	tabMenuItem(t, s.tabMenu(c), "Close").Action()
-	tapInDialog(t, s, "Don't Save")
+	tapInDialog(t, s, "Don't save")
 	if len(s.editors.Items) != 0 {
 		t.Fatalf("Close left %s", titles())
 	}

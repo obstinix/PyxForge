@@ -63,6 +63,6 @@ func (s *Shell) applyTools(st []toolchain.Status, notify bool) {
 	if len(missing) == 0 {
 		s.Notify(notifications.Success, "Toolchain ready", fmt.Sprintf("All required tools found (%d checked).", len(st)))
 	} else {
-		s.Notify(notifications.Warning, "Tools missing", strings.Join(missing, ", ")+". Tools: Doctor… shows what each is for and how to get it.")
+		s.Notify(notifications.Warning, "Tools missing", strings.Join(missing, ", ")+". Run > Doctor… shows what each is for and how to get it.")
 	}
 }

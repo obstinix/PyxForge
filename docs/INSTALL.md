@@ -41,23 +41,23 @@ What is installed:
 |---|---|
 | `PyxForge.exe` | The desktop app. The Start menu entry and desktop shortcut run it; it opens no console window |
 | `pyxforge.com` | The same program as a console app, for `pyxforge doctor`, `pyxforge build` and the other commands in a terminal (Windows runs `.com` before `.exe` when you type `pyxforge`) |
-| `git\` | MinGit, Git for Windows' minimal build, unchanged, which the Git tab and the Terminal use |
+| `git\` | MinGit, Git for Windows' minimal build, unchanged, which the Git panel and the terminal use |
 | `LICENSE.txt`, `THIRD-PARTY-NOTICES.txt` | PyxForge's license and the licenses of everything it includes |
 
 The Start menu entry opens `Documents\PyxForge Projects`, where setup copies the
-`boot-sector` example the first time. **File: Open Folder…** in the command
-palette (Ctrl+Shift+P) opens another folder in the same window. If work is running,
+`boot-sector` example the first time. **File > Open folder…** opens another folder
+in the same window. If work is running,
 PyxForge asks before stopping it.
 
 Bundled: Git (Git for Windows' MinGit). The editor and the Terminal are PyxForge's own, so
-they and the Git tab work on a PC with nothing else installed. The compilers, GDB, NASM and binutils come as one
-download PyxForge installs itself: **Run > Dependency Manager…** (also in Settings) installs,
+they and the Git panel work on a PC with nothing else installed. The compilers, GDB, NASM and binutils come as one
+download PyxForge installs itself: **Run > Dependency manager…** (also in Settings) installs,
 updates, repairs and removes it, in `%LOCALAPPDATA%\PyxForge\toolchains`, without touching
 `PATH` or your own installations. On the first start PyxForge offers it when those tools are
 missing. QEMU's official Windows installer needs administrator rights, so the Dependency
 Manager downloads and checks it, then runs it silently into `C:\Program Files\qemu` after
 Windows asks you to approve; a QEMU you installed yourself is used as it is and never replaced.
-Language servers are still installed by you (below). **Tools: Doctor…** in
+Language servers are still installed by you (below). **Run > Doctor…** in
 the command palette shows which tools were found and where, what each is for, how to get it,
 and lets you choose an executable by hand. PyxForge starts and edits without any of them.
 
@@ -69,7 +69,7 @@ System > About > Advanced system settings > Environment Variables), or run
 PyxForge (asking it to save first), and replaces the program files. Settings, tool paths, editor
 data and projects are kept.
 
-**Finding updates:** Help > Check for Updates… (or `pyxforge update`) asks GitHub Releases
+**Finding updates:** Help > Check for updates… (or `pyxforge update`) asks GitHub Releases
 whether a newer version is out, shows its notes, and can download its installer, checked against
 the release's SHA-256; it runs it only when you say so. PyxForge contacts nothing on its own
 unless you turn on Settings > General > Check for updates automatically, which then asks at
@@ -105,11 +105,11 @@ Mesa's `opengl32.dll` (the
 
 The desktop app edits files and runs a terminal with nothing else installed; each tool below
 enables one feature, and PyxForge says what is missing when you use that
-feature. `pyxforge doctor` and **Tools: Doctor…** check them all.
+feature. `pyxforge doctor` and **Run > Doctor…** check them all.
 
-PyxForge looks for each tool in this order: the path chosen in **Tools: Doctor…**, a copy
+PyxForge looks for each tool in this order: the path chosen in **Run > Doctor…**, a copy
 shipped with PyxForge (Git in the Windows installer), a toolchain PyxForge installed
-(Dependency Manager), `PATH`, then the folders the tool's own installer uses
+(Dependency manager), `PATH`, then the folders the tool's own installer uses
 (`C:\Program Files\qemu`, `C:\Program Files\Git\cmd`). Builds use the same order. Paths chosen
 in Doctor are saved per user in `PyxForge\tools.json` in the user config folder, never in a
 project. Programs PyxForge starts (a build's tools, the Terminal's shell) also find the bundled
@@ -123,12 +123,12 @@ and installed tools, after your own on `PATH`; nothing outside PyxForge changes.
 | GDB (`gdb`, or `gdb-multiarch` for ARM) | Debug | For Debug |
 | Git | The Git tab and status bar | Optional |
 | clangd, gopls, rust-analyzer, asm-lsp, lua-language-server, pyright, typescript-language-server, taplo, marksman, bash-language-server | Completion, diagnostics, hover, go to definition and rename in the editor | Optional |
-| Python, Node.js, Go, Rust (Cargo or rustc), a C or C++ compiler, a JDK 11+, Deno or tsx, PowerShell, Lua, Ruby, Perl, PHP | Run Current File (Ctrl+Shift+F9), each for its own language | Optional |
+| Python, Node.js, Go, Rust (Cargo or rustc), a C or C++ compiler, a JDK 11+, Deno or tsx, PowerShell, Lua, Ruby, Perl, PHP | **Run current file** (Ctrl+Shift+F9), each for its own language | Optional |
 
 ### Windows
 
 With the installer, Git is already there. For the compilers, GDB, NASM and
-binutils, use **Run > Dependency Manager…**, or from a terminal:
+binutils, use **Run > Dependency manager…**, or from a terminal:
 
 ```powershell
 pyxforge toolchains                          # what PyxForge can install, and what is installed
@@ -184,7 +184,7 @@ git clone https://github.com/obstinix/PyxForge.git
 cd PyxForge
 go build -o pyxforge ./cmd/pyxforge     # pyxforge.exe on Windows
 ./pyxforge doctor
-./pyxforge                              # opens Welcome with no workspace selected
+./pyxforge                              # opens the Welcome page
 ```
 
 ### Windows installer and portable archive
@@ -276,13 +276,13 @@ PyxForge writes nothing into your projects except what your build tools write. I
 
 | What | Where |
 |---|---|
-| Workspace layout and open files | user config folder `PyxForge/workspaces` |
-| Diagnostic snapshots (at most 50 per workspace) | user config folder `PyxForge/snapshots/<workspace>` |
-| QEMU snapshot overlays (machine snapshots) | user cache folder `PyxForge/qemu/<workspace>` |
-| Programs compiled by Run Current File | user cache folder `PyxForge/run` |
+| A folder's layout and open files | user config folder `PyxForge/workspaces` |
+| Diagnostic snapshots (at most 50 per folder) | user config folder `PyxForge/snapshots/<workspace>` |
+| Machine states (QEMU overlays) | user cache folder `PyxForge/qemu/<workspace>` |
+| Programs compiled by **Run current file** | user cache folder `PyxForge/run` |
 | Theme and preferences | Fyne's preferences for `io.github.obstinix.pyxforge` (`%AppData%\fyne\io.github.obstinix.pyxforge` on Windows) |
 | Tool paths chosen in Doctor | user config folder `PyxForge/tools.json` |
-| Toolchains installed by PyxForge (Dependency Manager) | `%LocalAppData%\PyxForge\toolchains` on Windows, `~/.local/share/pyxforge/toolchains` elsewhere |
+| Toolchains installed by PyxForge (Dependency manager) | `%LocalAppData%\PyxForge\toolchains` on Windows, `~/.local/share/pyxforge/toolchains` elsewhere |
 | Their install log, and downloads not yet installed | `logs\toolchains.log` and `cache\downloads` in the same `PyxForge` folder |
 | Projects started from the Start menu (Windows installer) | `Documents\PyxForge Projects` |
 
@@ -297,12 +297,12 @@ PyxForge's folders, never your projects. Without the installer, delete the progr
 
 | Symptom | Cause and fix |
 |---|---|
-| No completion or diagnostics in a file | Its language server is not installed: PyxForge says so once per server, and **Tools: Doctor…** lists the servers and how to get them. Editing works without one |
-| A file does not open in the editor | It is binary, or neither UTF-8 nor UTF-16 with a byte-order mark: binary files open in a tab of their own, with **Open as Text (Read-Only)** |
+| No completion or diagnostics in a file | Its language server is not installed: PyxForge says so once per server, and **Run > Doctor…** lists the servers and how to get them. Editing works without one |
+| A file does not open in the editor | It is binary, or neither UTF-8 nor UTF-16 with a byte-order mark: binary files open in a tab of their own, with **Open as text (read-only)** |
 | The window does not open on Windows, or closes at once | No OpenGL 2.1 driver (typical of virtual machines and some remote sessions): install the GPU vendor's driver, or put Mesa's `opengl32.dll` beside `PyxForge.exe`. `pyxforge.com` in a terminal still works and prints errors |
 | SmartScreen blocks the installer | It is not code-signed yet: **More info**, then **Run anyway** after checking `SHA256SUMS.txt` |
 | A tool is installed but Doctor says missing | It is not on `PATH` and not in its usual folder: **Choose…** in Doctor and pick its `.exe` |
-| A path chosen in Doctor stopped working | The program moved or was uninstalled; Doctor says so. **Use Default** goes back to finding it automatically |
+| A path chosen in Doctor stopped working | The program moved or was uninstalled; Doctor says so. **Use default** goes back to finding it automatically |
 | `pyxforge` in a terminal does nothing | You ran `PyxForge.exe`, which has no console: run `pyxforge.com` (or put the install folder on `PATH` and type `pyxforge`) |
 | The window does not open on Linux | No OpenGL: install Mesa (`libgl1-mesa-dri`); under WSL use WSLg |
 | "qemu-system-x86_64 is not installed" on Windows | Install QEMU; PyxForge finds it in `C:\Program Files\qemu` even off `PATH` |

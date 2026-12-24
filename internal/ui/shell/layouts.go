@@ -25,8 +25,8 @@ func (s *Shell) buildWorkbenchPanels() {
 	s.buildWorkbenchExtras()
 	s.buildDebugPanels()
 	s.layoutList = container.NewVBox()
-	save := kit.NewButtonWithIcon("Save Current Layout…", icons.Save, s.saveLayoutAs)
-	reset := kit.NewButtonWithIcon("Reset Layout", icons.Refresh, s.resetLayout)
+	save := kit.NewButtonWithIcon("Save current layout…", icons.Save, s.saveLayoutAs)
+	reset := kit.NewButtonWithIcon("Reset layout", icons.Refresh, s.resetLayout)
 	body := container.NewBorder(
 		inset(container.New(layout.NewCustomPaddedVBoxLayout(theme.Space2), save, reset)),
 		nil, nil, nil, container.NewVScroll(s.layoutList))
@@ -51,7 +51,7 @@ func (s *Shell) syncLayoutList() {
 	s.layoutList.RemoveAll()
 	names := slices.Sorted(maps.Keys(s.savedLayouts()))
 	if len(names) == 0 {
-		note := kit.NewParagraph("No saved layouts. Arrange the panels, then Save Current Layout.", kit.Tertiary)
+		note := kit.NewParagraph("No saved layouts. Arrange the panels, then “Save current layout”.", kit.Tertiary)
 		s.layoutList.Add(inset(flushText(note)))
 	}
 	for _, name := range names {
@@ -67,7 +67,7 @@ func (s *Shell) syncLayoutList() {
 func (s *Shell) saveLayoutAs() {
 	entry := s.newDialogEntry()
 	entry.SetPlaceHolder("Debugging")
-	d := escForm("Save Layout", "Save", "Cancel", []*widget.FormItem{widget.NewFormItem("Name", entry)}, func(ok bool) {
+	d := escForm("Save layout", "Save", "Cancel", []*widget.FormItem{widget.NewFormItem("Name", entry)}, func(ok bool) {
 		name := strings.TrimSpace(entry.Text)
 		if !ok || name == "" {
 			return
@@ -111,7 +111,7 @@ func (s *Shell) chooseLayout() {
 			Run: func() { s.useLayout(name) }})
 	}
 	items = append(items,
-		commandpalette.Item{Title: "Save Current Layout…", Icon: icons.Save, Run: s.saveLayoutAs},
-		commandpalette.Item{Title: "Reset Layout", Icon: icons.Refresh, Run: s.resetLayout})
+		commandpalette.Item{Title: "Save current layout…", Icon: icons.Save, Run: s.saveLayoutAs},
+		commandpalette.Item{Title: "Reset layout", Icon: icons.Refresh, Run: s.resetLayout})
 	s.palette.Show("Apply a layout", items)
 }

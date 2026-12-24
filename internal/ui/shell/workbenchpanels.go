@@ -64,13 +64,13 @@ func (s *Shell) buildSearchPanel() {
 	sp := &searchPanel{s: s}
 	s.search = sp
 	sp.query = kit.NewField()
-	sp.query.SetPlaceHolder("Search the workspace")
+	sp.query.SetPlaceHolder("Search all files")
 	sp.query.OnSubmitted = func(string) { sp.run() }
 	sp.matchCas = widget.NewCheck("Match case", func(bool) { sp.run() })
 	sp.status = kit.NewText("", kit.Body, kit.Tertiary)
 	sp.status.TextSize = theme.TextSmall
-	empty := placeholder(icons.Search, "Search the workspace",
-		"Type text and press Enter: every file is searched, as Go to File lists them.")
+	empty := placeholder(icons.Search, "Search all files",
+		"Type text and press Enter: every file is searched, as “Go to file” lists them.")
 	sp.results = newRowList(empty, func(i int) {
 		h := sp.hits[i]
 		s.openAt(h.path, h.line-1, h.col)
@@ -187,7 +187,7 @@ func (s *Shell) buildOutlinePanel() {
 				s.FocusEditor()
 			}
 		}, nil)
-	refresh := headerButton(icons.Refresh, "Refresh Outline", func() {
+	refresh := headerButton(icons.Refresh, "Refresh outline", func() {
 		if s.activeDoc() == nil {
 			s.refuse(noFile)
 			return
@@ -283,7 +283,7 @@ func scanOutline(path, text string) []outlineItem {
 
 func (s *Shell) buildBookmarksPanel() {
 	s.bookmarkList = newRowList(placeholder(icons.Pin, "No bookmarks",
-		"Toggle Bookmark (palette, or the + here) marks the cursor's line; it is listed here and kept with the workspace."),
+		"“Toggle bookmark” in the palette, or the + here, marks the cursor's line; it is listed here and kept with the folder."),
 		func(i int) {
 			if i < len(s.bookmarkRows) {
 				b := s.bookmarkRows[i]
@@ -296,7 +296,7 @@ func (s *Shell) buildBookmarksPanel() {
 				s.setBookmark(b.file, b.line, false)
 			}
 		})
-	add := headerButton(icons.Plus, "Toggle Bookmark at the Cursor", s.toggleBookmark)
+	add := headerButton(icons.Plus, "Toggle bookmark at the cursor", s.toggleBookmark)
 	s.registerPanel(&panel{id: "bookmarks", icon: icons.Bookmark, home: areaLeft,
 		item: container.NewTabItem("Bookmarks", s.bookmarkList.box), actions: []fyne.CanvasObject{add}}, false)
 	s.syncBookmarks()
@@ -358,7 +358,7 @@ func (s *Shell) setBookmark(file string, line int, on bool) {
 // nextBookmark moves to the next bookmark after the cursor, in any file, wrapping.
 func (s *Shell) nextBookmark() {
 	if len(s.bookmarkRows) == 0 {
-		s.Notify(notifications.Info, "No bookmarks", "Toggle Bookmark marks the cursor's line.")
+		s.Notify(notifications.Info, "No bookmarks", "“Toggle bookmark” marks the cursor's line.")
 		return
 	}
 	cur, line := "", 0
@@ -393,7 +393,7 @@ func (s *Shell) syncBookmarks() {
 
 func (s *Shell) buildBreakpointsPanel() {
 	s.breakpointList = newRowList(placeholder(icons.Circle, "No breakpoints",
-		"F9 or a click in the editor's gutter sets one; Debug Current File and Debug in QEMU stop there."),
+		"F9 or a click in the editor's gutter sets one; “Debug current file” and “Debug in QEMU” stop there."),
 		func(i int) {
 			if i < len(s.breakpointRows) {
 				b := s.breakpointRows[i]
@@ -405,7 +405,7 @@ func (s *Shell) buildBreakpointsPanel() {
 				s.removeBreakpoint(s.breakpointRows[i].file, s.breakpointRows[i].line)
 			}
 		})
-	s.breakpointClear = headerButton(icons.X, "Remove All Breakpoints", func() {
+	s.breakpointClear = headerButton(icons.X, "Remove all breakpoints", func() {
 		n := len(s.breakpointRows)
 		s.setBreakpoints(nil)
 		s.refreshBreakpointMarks()

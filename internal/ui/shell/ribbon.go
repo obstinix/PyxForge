@@ -39,14 +39,14 @@ func (s *Shell) ribbonGroups() ([]string, map[string][]ribbonEntry, []ribbonEntr
 	act := func(id, label string, icon icons.Name, run func()) ribbonEntry {
 		return ribbonEntry{id: id, label: label, icon: icon, run: run}
 	}
-	order := []string{"Workspace", "Build & Run", "Debug", "Views"}
+	order := []string{"Project", "Build and run", "Debug", "Views"}
 	groups := map[string][]ribbonEntry{
-		"Workspace":   {p("explorer"), p("search"), p("git"), p("outline"), p("bookmarks"), p("backlinks")},
-		"Build & Run": {p("build"), p("problems"), p("machine")},
+		"Project":       {p("explorer"), p("search"), p("git"), p("outline"), p("bookmarks"), p("backlinks")},
+		"Build and run": {p("build"), p("problems"), p("machine")},
 		"Debug": {p("debugger"), p("variables"), p("registers"), p("memory"), p("disasm"), p("map"), p("stack"), p("breakpoints"),
 			p("watch")},
 		"Views": {act("graph", "Graph", icons.Network, s.openGraph), p("localGraph"),
-			act("devLog", "Dev Log", icons.BookOpen, s.openDevLog)},
+			act("devLog", "Dev log", icons.BookOpen, s.openDevLog)},
 	}
 	foot := []ribbonEntry{act("settings", "Settings", icons.Settings, s.OpenSettings), p("layouts")}
 	return order, groups, foot
@@ -54,7 +54,7 @@ func (s *Shell) ribbonGroups() ([]string, map[string][]ribbonEntry, []ribbonEntr
 
 // buildRibbon builds the ribbon from the registered panels.
 func (s *Shell) buildRibbon() fyne.CanvasObject {
-	toggle := kit.NewIconButton(icons.PanelLeft, "Show Names in the Ribbon", func() { s.setRibbonLabels(s.ribbonTop.Compact) })
+	toggle := kit.NewIconButton(icons.PanelLeft, "Show names in the ribbon", func() { s.setRibbonLabels(s.ribbonTop.Compact) })
 	toggle.Side = theme.IconButton
 	s.ribbonToggle = toggle
 	s.ribbonTopBox, s.ribbonFootBox = container.NewStack(), container.NewStack()
@@ -109,9 +109,9 @@ func (s *Shell) setRibbonLabels(on bool) {
 	s.ribbonTopBox.Refresh()
 	s.ribbonFootBox.Refresh()
 	s.app.Preferences().SetBool(prefRibbonLabels, on)
-	s.ribbonToggle.Label = "Show Names in the Ribbon"
+	s.ribbonToggle.Label = "Show names in the ribbon"
 	if on {
-		s.ribbonToggle.Label = "Hide Names in the Ribbon"
+		s.ribbonToggle.Label = "Hide names in the ribbon"
 	}
 	s.ribbonToggle.Refresh()
 	s.ribbonMark()

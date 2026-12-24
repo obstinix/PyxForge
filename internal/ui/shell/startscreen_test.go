@@ -36,7 +36,7 @@ func TestBroadFolderAsksAndEnterCancels(t *testing.T) {
 	s.lastDialog = nil
 	s.openFolderAt(home)
 	q.pumpUntil(t, "the question", func() bool { return s.lastDialog != nil })
-	if findButton(s.win.Canvas().Overlays().Top(), "Open Anyway") == nil {
+	if findButton(s.win.Canvas().Overlays().Top(), "Open anyway") == nil {
 		t.Fatal("no Open Anyway button")
 	}
 	s.modalKey(&fyne.KeyEvent{Name: fyne.KeyReturn})
@@ -112,6 +112,6 @@ func TestFilesSettings(t *testing.T) {
 	}
 	s.OpenSettingsAt("files")
 	if s.settingsUI == nil || s.settingsUI.page("files") == nil {
-		t.Fatal("no Files & Explorer page")
+		t.Fatal("no Files and explorer page")
 	}
 }

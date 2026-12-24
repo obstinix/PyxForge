@@ -108,7 +108,7 @@ Go 1.27.5 or later is needed, and a driver with OpenGL 2.1 on either system.
 
 1. Start PyxForge. The setup wizard looks for compilers, QEMU and GDB and offers to install what is
    missing. You can skip it.
-2. Open a folder, or choose **New Project** for a boot sector or a C program that builds as it is.
+2. Open a folder, or choose **New project** for a boot sector or a C program that builds as it is.
 3. Press `Ctrl+Shift+B` to build and `Ctrl+Shift+R` to boot it in QEMU.
 4. Set a breakpoint with `F9` and press `Ctrl+Shift+D` to debug.
 

@@ -32,7 +32,7 @@ func (s *Shell) confirmUnsaved(question string, save, discard func()) {
 	var d dialog.Dialog
 	saveBtn := newDialogButton(s, "Save", func() { d.Hide(); save() })
 	saveBtn.Variant = kit.ButtonCTA
-	discardBtn := newDialogButton(s, "Don't Save", func() { d.Hide(); discard() })
+	discardBtn := newDialogButton(s, "Don't save", func() { d.Hide(); discard() })
 	cancelBtn := newDialogButton(s, "Cancel", func() { d.Hide() })
 	frame := newPyxDialog(question, widget.NewLabel("Your changes will be lost if you don't save them."), s.win)
 	frame.SetButtons([]fyne.CanvasObject{discardBtn, cancelBtn, saveBtn})

@@ -57,7 +57,7 @@ func (s *Shell) checkForUpdates() {
 	u.say("Checking GitHub for a newer release…")
 	scroll := container.NewVScroll(u.body)
 	scroll.SetMinSize(fyne.NewSize(620, 320))
-	u.d = escCustom("Check for Updates", "Close", scroll, s.win)
+	u.d = escCustom("Check for updates", "Close", scroll, s.win)
 	u.d.SetOnClosed(func() {
 		if u.cancel != nil {
 			u.cancel()
@@ -103,7 +103,7 @@ func (u *updater) show(current string, rel update.Release, ok bool, err error) {
 			n.Wrapping = fyne.TextWrapWord
 			u.body.Add(n)
 		}
-		buttons := container.NewHBox(layout.NewSpacer(), kit.NewButton("Open Release Page", func() { s.openURL(rel.Page) }))
+		buttons := container.NewHBox(layout.NewSpacer(), kit.NewButton("Open release page", func() { s.openURL(rel.Page) }))
 		if a, has := update.Installer(rel); has {
 			b := kit.NewButton(fmt.Sprintf("Download (%.0f MB)", float64(a.Size)/1e6), func() { u.download(rel, a) })
 			b.Variant = kit.ButtonCTA
@@ -160,7 +160,7 @@ func (u *updater) ready(rel update.Release, path string) {
 		u.body.Refresh()
 		return
 	}
-	run := kit.NewButton("Install and Restart", func() {
+	run := kit.NewButton("Install and restart", func() {
 		s.choose("Install PyxForge "+rel.Version()+"?",
 			"PyxForge closes and its installer runs; unsaved files are asked about first. Your settings, projects and installed toolchains are kept.",
 			choice{label: "Install", primary: true, run: func() { s.runUpdateInstaller(path) }})
@@ -225,7 +225,7 @@ func (s *Shell) autoCheckForUpdates() {
 			case err != nil:
 				s.logf("Update check: %v", err) // quietly: it was not asked for just now
 			case ok:
-				s.Notify(notifications.Info, "PyxForge "+rel.Version()+" is available", "Help > Check for Updates… shows what is new and downloads it.")
+				s.Notify(notifications.Info, "PyxForge "+rel.Version()+" is available", "Help > Check for updates… shows what is new and downloads it.")
 			}
 		})
 	}()

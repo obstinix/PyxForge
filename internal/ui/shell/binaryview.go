@@ -17,7 +17,7 @@ import (
 // The large-file limits. Above readOnlyBytes a text file opens read-only;
 // above hexOnlyBytes any file opens in the paged hex view only. Large-file mode, with no
 // colouring or language server, starts at codeedit.LargeFileBytes.
-// Settings > Files & Explorer changes them (applyFilePrefs).
+// Settings > Files and explorer changes them (applyFilePrefs).
 var (
 	readOnlyBytes int64 = 50 << 20
 	hexOnlyBytes  int64 = 512 << 20
@@ -75,7 +75,7 @@ func (s *Shell) binaryView(p string, st os.FileInfo, info textfile.Info, asText 
 		title, detail = "Large file", fmt.Sprintf("Over %s, files open as hex only: the view reads just what is on screen.",
 			humanSize(hexOnlyBytes))
 	} else if st.Size() <= readOnlyBytes {
-		actions = kit.NewButton("Open as Text (Read-Only)", asText)
+		actions = kit.NewButton("Open as text (read-only)", asText)
 	}
 	head := container.NewBorder(nil, nil, nil, container.NewCenter(actions), container.NewVBox(facts,
 		kit.NewText(title+" · "+detail, kit.Body, kit.Tertiary)))

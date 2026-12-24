@@ -50,7 +50,7 @@ func TestHotkeyRebinding(t *testing.T) {
 	s.openSettingsAt("hotkeys")
 	var change *kit.Button
 	for _, o := range test.LaidOutObjects(s.settingsUI.scroll.Content) {
-		if r, ok := o.(*kit.SettingRow); ok && r.Title == "Go to Line…" {
+		if r, ok := o.(*kit.SettingRow); ok && r.Title == "Go to line…" {
 			for _, oo := range test.LaidOutObjects(r) {
 				if b, ok := oo.(*kit.Button); ok && b.Text == "Change" {
 					change = b

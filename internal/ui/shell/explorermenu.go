@@ -39,14 +39,14 @@ func (s *Shell) explorerMenu(path string, dir bool) *fyne.Menu {
 		items = append(items, fyne.NewMenuItem("Open", func() { s.OpenFile(path) }), fyne.NewMenuItemSeparator())
 	}
 	items = append(items,
-		fyne.NewMenuItem("New File…", func() { s.newEntryIn(false, folder) }),
-		fyne.NewMenuItem("New Folder…", func() { s.newEntryIn(true, folder) }),
+		fyne.NewMenuItem("New file…", func() { s.newEntryIn(false, folder) }),
+		fyne.NewMenuItem("New folder…", func() { s.newEntryIn(true, folder) }),
 		fyne.NewMenuItemSeparator(),
 		withKey(fyne.NewMenuItem("Rename…", func() { s.renameEntry(path) }), fyne.KeyF2),
 		withKey(fyne.NewMenuItem("Move to "+trashName(), func() { s.trashEntry(path, dir) }), fyne.KeyDelete),
 		fyne.NewMenuItemSeparator(),
-		fyne.NewMenuItem("Copy Path", func() { s.app.Clipboard().SetContent(path) }),
-		fyne.NewMenuItem("Copy Relative Path", func() {
+		fyne.NewMenuItem("Copy path", func() { s.app.Clipboard().SetContent(path) }),
+		fyne.NewMenuItem("Copy relative path", func() {
 			if rel, err := filepath.Rel(s.root, path); err == nil {
 				s.app.Clipboard().SetContent(filepath.ToSlash(rel))
 			}
@@ -70,7 +70,7 @@ func revealLabel() string {
 	case "darwin":
 		return "Reveal in Finder"
 	}
-	return "Open Containing Folder"
+	return "Open containing folder"
 }
 
 // revealInFileManager opens the folder that holds path (or the folder itself) in the
@@ -202,7 +202,7 @@ func (s *Shell) copyActivePath(relative bool) {
 	if relative {
 		rel, err := filepath.Rel(s.root, p)
 		if err != nil || s.root == "" || strings.HasPrefix(rel, "..") {
-			s.Notify(notifications.Info, "Not in the workspace", p+" is outside the open folder; Copy Path copies all of it.")
+			s.Notify(notifications.Info, "Not in the open folder", p+" is outside the open folder; “Copy path” copies all of it.")
 			return
 		}
 		p = filepath.ToSlash(rel)

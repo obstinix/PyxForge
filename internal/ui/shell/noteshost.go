@@ -288,7 +288,7 @@ func (h *notesHost) openSymbol(r notes.Resolved, symbol string) {
 func (s *Shell) openPreview() {
 	p := s.activeFile()
 	if l := strings.ToLower(p); !strings.HasSuffix(l, ".md") && !strings.HasSuffix(l, ".markdown") {
-		s.Notify(notifications.Info, "Not a Markdown file", "Markdown Preview shows a note or another .md file: open one first.")
+		s.Notify(notifications.Info, "Not a Markdown file", "The Markdown preview shows a note or another .md file: open one first.")
 		return
 	}
 	h := s.notesHost()
@@ -371,7 +371,7 @@ func (s *Shell) newNote(body string) {
 	}
 	entry := s.newDialogEntry()
 	entry.SetPlaceHolder("boot-hang-investigation")
-	d := escForm("New Note", "Create", "Cancel", []*widget.FormItem{widget.NewFormItem("Name", entry)}, func(ok bool) {
+	d := escForm("New note", "Create", "Cancel", []*widget.FormItem{widget.NewFormItem("Name", entry)}, func(ok bool) {
 		if ok {
 			s.createNote(entry.Text, body)
 		}
@@ -414,7 +414,7 @@ func (s *Shell) createNote(name, body string) string {
 func (s *Shell) noteFromSelection() {
 	d := s.activeDoc()
 	if d == nil || d.path == "" || !d.ed.HasSelection() {
-		s.Notify(notifications.Info, "Nothing selected", "Select code in a file, then New Note from Selection.")
+		s.Notify(notifications.Info, "Nothing selected", "Select code in a file, then “New note from selection”.")
 		return
 	}
 	h := s.notesHost()
@@ -474,7 +474,7 @@ func (s *Shell) openDevLog() {
 func (s *Shell) insertLink() {
 	d := s.activeDoc()
 	if d == nil || d.path == "" {
-		s.Notify(notifications.Info, "No file", "Insert Link to Current Location links to a place in a file open in the editor.")
+		s.Notify(notifications.Info, "No file", "“Insert link to current location” links to a place in a file open in the editor.")
 		return
 	}
 	h := s.notesHost()

@@ -27,8 +27,8 @@ func NewGallery() fyne.CanvasObject {
 		v    Variant
 		text string
 		icon icons.Name
-	}{{"Default", ButtonDefault, "Check for Updates", ""}, {"CTA", ButtonCTA, "Install Selected", ""},
-		{"Ghost", ButtonGhost, "Open File", icons.FileText}, {"Danger", ButtonDanger, "Discard Changes", ""},
+	}{{"Default", ButtonDefault, "Check for updates", ""}, {"CTA", ButtonCTA, "Install selected", ""},
+		{"Ghost", ButtonGhost, "Open file", icons.FileText}, {"Danger", ButtonDanger, "Discard changes", ""},
 		{"Icon", ButtonIcon, "Refresh", icons.Refresh}} {
 		grid = append(grid, NewText(v.name, Body, Secondary))
 		for i := range states {
@@ -77,14 +77,14 @@ func NewGallery() fyne.CanvasObject {
 		NewSettingRow("Shell", "The program new terminal sessions run. Command blocks need PowerShell, bash, zsh or fish.", shell),
 		NewSettingRow("Command blocks", "Marks each command with its exit status and duration, through shell integration that PyxForge adds to the sessions it starts.", NewSwitch(true, nil)).
 			WithLink("How shell integration works", func() {}),
-		NewSettingRow("Check for updates", "At start-up, at most once a week, asks GitHub whether a newer PyxForge is out. It downloads nothing.", NewButton("Check Now", func() {})))
+		NewSettingRow("Check for updates", "At start-up, at most once a week, asks GitHub whether a newer PyxForge is out. It downloads nothing.", NewButton("Check now", func() {})))
 	empty := NewSearchField("Search settings…", nil)
 	typed := NewSearchField("Search settings…", nil)
 	typed.SetText("font size")
 	nav := NewNavList([]NavItem{{Label: "Options", Heading: true}, {ID: "general", Label: "General", Icon: icons.Settings},
 		{ID: "editor", Label: "Editor", Icon: icons.FileCode}, {ID: "appearance", Label: "Appearance", Icon: icons.Palette},
 		{ID: "terminal", Label: "Terminal", Icon: icons.Terminal}, {Label: "Core features", Heading: true},
-		{ID: "blocks", Label: "Command Blocks", Icon: icons.List}}, nil)
+		{ID: "blocks", Label: "Command blocks", Icon: icons.List}}, nil)
 	nav.focused, nav.cursor = true, 4
 
 	left := container.New(layout.NewCustomPaddedVBoxLayout(theme.Space3),

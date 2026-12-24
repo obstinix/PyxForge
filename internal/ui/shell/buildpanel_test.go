@@ -215,7 +215,7 @@ env = { PYX_HELPER = "1" }
 	b.pick.SetSelected("silent")
 	b.start()
 	q.pumpUntil(t, "the second build", func() bool { return !b.running && len(s.problems) == 1 })
-	if !strings.Contains(s.problems[0].d.Message, "exited with status 1") || s.problems[0].located() {
+	if !strings.Contains(s.problems[0].d.Message, "ended with status 1") || s.problems[0].located() {
 		t.Errorf("silent failure: %+v", s.problems[0])
 	}
 	if n := len(s.activeDoc().ed.Diagnostics()); n != 0 {

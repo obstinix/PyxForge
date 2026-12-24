@@ -55,7 +55,7 @@ func (s *Shell) buildBuildPanel() *container.TabItem {
 	b.pick = kit.NewDropdown([]string{defaultTargets}, defaultTargets, func(v string) { s.app.Preferences().SetString(prefBuildPick, v) })
 	b.pick.Label, b.pick.Compact = "What to build", true
 	b.run = s.newCommandButton(icons.Play, "Build", "build.run")
-	b.stop = s.newCommandButton(icons.Square, "Stop Build", "build.stop")
+	b.stop = s.newCommandButton(icons.Square, "Stop build", "build.stop")
 	b.state = kit.NewText("Not built yet", kit.Body, kit.Secondary)
 	b.state.TextSize = theme.TextSmall
 	b.output = container.NewBorder(dockBar(container.NewHBox(b.state, layout.NewSpacer(), b.pick, b.run, b.stop)), nil, nil, nil, b.log.Widget())
@@ -217,7 +217,7 @@ func (b *buildPanel) finished(res build.Result, err error, elapsed time.Duration
 		if !st.OK() && !slices.ContainsFunc(st.Diagnostics, func(d build.Diagnostic) bool { return d.Severity == "error" }) {
 			msg := st.Err
 			if msg == "" {
-				msg = fmt.Sprintf("%s exited with status %d; see the Build tab", st.Tool, st.Exit)
+				msg = fmt.Sprintf("%s ended with status %d; see the Build panel", st.Tool, st.Exit)
 			}
 			if msg != "stopped" {
 				b.diags = append(b.diags, problem{tool: st.Tool, profile: st.Profile, d: Diagnostic{Severity: 1, Message: msg}})

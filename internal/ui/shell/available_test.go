@@ -180,7 +180,7 @@ func TestMenuSaysWhy(t *testing.T) {
 	s.win.Resize(fyne.NewSize(1000, 680))
 	s.OpenMenu("File")
 	p := s.openMenu
-	for p.menu.At() == nil || p.menu.At().Label != "Open Recent…" {
+	for p.menu.At() == nil || p.menu.At().Label != "Open recent…" {
 		p.menu.Step(1)
 	}
 	if why := p.menu.Why(p.menu.At()); why != "Nothing recent yet. Files and folders you open are listed here." {

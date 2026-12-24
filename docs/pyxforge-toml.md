@@ -4,7 +4,7 @@ A project's `pyxforge.toml` sits at its root folder. PyxForge finds it from any 
 project (`pyxforge info` shows which file is in use). Projects made with PyxForge 2 open as
 they are.
 
-The desktop app's **Set Up Machine…** (Run menu) writes the `[qemu]`, `[qemu.debug]` and `[gdb]`
+The desktop app's **Set up machine…** (Run menu) writes the `[qemu]`, `[qemu.debug]` and `[gdb]`
 tables for a project that has no `[qemu]` table: into a new file with a `[project]` table named
 after the folder, or at the end of the existing one, whose text is kept as it was. A project
 with a `[qemu]` table changes it here, in the file.
@@ -60,7 +60,7 @@ The `-I` and `-i` folders in a profile's `args` (GCC, Clang, NASM), relative to 
 
 `[notes] dir` is the folder Forge Notes are kept in, relative to the root; `notes/` by
 default. It is created when the first note is. A folder outside the project is refused with a
-warning, and `notes/` is used. New Note, New Note from Selection and Open Today's Dev Log write
+warning, and `notes/` is used. **New note…**, **New note from selection…** and **Open today's dev log** write
 there; the dev log is `log/YYYY-MM-DD.md`, made from `templates/dev-log.md`, which PyxForge
 writes with the first log so it can be edited (`{{date}}` becomes the day's date).
 

@@ -155,7 +155,7 @@ func TestPaletteReachesEverything(t *testing.T) {
 		t.Errorf("%d setting commands for %d settings", n, len(rows))
 	}
 	if !s.Commands().Run("settings.page.files") || s.settingsUI == nil || s.settingsUI.current != "files" {
-		t.Error("the Files & Explorer page command did not open it")
+		t.Error("the Files and explorer page command did not open it")
 	}
 }
 

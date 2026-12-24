@@ -100,7 +100,7 @@ func TestTerminalSessions(t *testing.T) {
 	if first.status != 3 || len(tm.pane().box.Objects) != 2 || !strings.HasPrefix(sessionState(first), "exit 3") {
 		t.Fatalf("after exit: status %d, rail says %q", first.status, sessionState(first))
 	}
-	if !slices.Contains(texts(tm.body), "The shell exited with status 3.") || findButton(tm.body, "Restart") == nil {
+	if !slices.Contains(texts(tm.body), "The shell ended with status 3.") || findButton(tm.body, "Restart") == nil {
 		t.Errorf("the exit line says %q", texts(tm.body))
 	}
 	if rendersCursor(tm) {

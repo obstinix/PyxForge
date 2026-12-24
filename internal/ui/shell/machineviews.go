@@ -249,7 +249,7 @@ func (s *Shell) buildMachineViews() []*container.TabItem {
 		container.NewTabItem("Flags", v.flags.body),
 		container.NewTabItem("Hex", v.hex.body),
 		container.NewTabItem("Map", v.sector.body),
-		container.NewTabItem("Disasm", v.disasm.body),
+		container.NewTabItem("Disassembly", v.disasm.body),
 		container.NewTabItem("Memory", v.memBody),
 		container.NewTabItem("Stack", v.stack.body),
 	}

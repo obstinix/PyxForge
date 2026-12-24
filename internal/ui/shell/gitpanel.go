@@ -79,11 +79,11 @@ func (s *Shell) buildGitPanel() *container.TabItem {
 	g.scheduleFetch()
 	g.branch = kit.NewNote("").Small()
 	g.branch.Truncation = fyne.TextTruncateEllipsis
-	refresh := s.newCommandButton(icons.Refresh, "Refresh Git Status", "git.refresh")
-	stageAll := s.newCommandButton(icons.Plus, "Stage All Changes", "git.stageAll")
-	g.unstageAll = kit.NewIconButton(icons.Minus, "Unstage All", func() { g.apply("unstage", true, nil) })
-	g.branchBtn = newStatusAction(icons.GitBranch, "branch", "Switch Branch…", g.chooseBranch)
-	stash := s.newCommandButton(icons.List, "Stash Changes", "git.stash")
+	refresh := s.newCommandButton(icons.Refresh, "Refresh Git status", "git.refresh")
+	stageAll := s.newCommandButton(icons.Plus, "Stage all changes", "git.stageAll")
+	g.unstageAll = kit.NewIconButton(icons.Minus, "Unstage all", func() { g.apply("unstage", true, nil) })
+	g.branchBtn = newStatusAction(icons.GitBranch, "branch", "Switch branch…", g.chooseBranch)
+	stash := s.newCommandButton(icons.List, "Stash changes", "git.stash")
 	g.fetchBtn = kit.NewButton("Fetch", g.fetch)
 	g.pullBtn = kit.NewButton("Pull", g.pull)
 	g.pushBtn = kit.NewButton("Push", g.push)
@@ -127,7 +127,7 @@ func (s *Shell) buildGitPanel() *container.TabItem {
 	g.banner = container.NewVBox()
 	split := newSashSplit(0.62, container.NewBorder(g.banner, nil, nil, nil, g.list), container.NewVScroll(right))
 	g.view = container.NewBorder(top, nil, nil, nil, split)
-	g.body = container.NewStack(placeholder(icons.GitBranch, "Reading Git status", "The Git tab shows the files this checkout has changed."))
+	g.body = container.NewStack(placeholder(icons.GitBranch, "Reading Git status", "The Git panel shows the files this checkout has changed."))
 	g.tab = container.NewTabItem("Git", g.body)
 	return g.tab
 }
@@ -279,7 +279,7 @@ func (g *gitPanel) show(repo *git.Repo, st git.Status, log []string, err error) 
 		g.repo, g.loaded = nil, false
 		g.setBody(placeholderAction(icons.GitBranch, "Not a Git repository",
 			"This folder is not in a Git working tree. Initializing one adds a .git folder here; nothing is committed until you commit.",
-			"Initialize Repository", g.initRepo))
+			"Initialize repository", g.initRepo))
 		g.s.statusBranch.SetText("no repository")
 		return
 	case errors.As(err, new(*toolchain.MissingError)):
@@ -400,7 +400,7 @@ func (g *gitPanel) apply(op string, all bool, paths []string) {
 			}
 			g.s.choose("Stage files with conflict markers?", fmt.Sprintf("%s still %s conflict markers (<<<<<<< and >>>>>>>). "+
 				"Staging marks them resolved with the markers in them.", strings.Join(left, ", "), verb),
-				choice{label: "Stage All Anyway", run: func() { g.update(repo, "stage", paths) }})
+				choice{label: "Stage all anyway", run: func() { g.update(repo, "stage", paths) }})
 			return
 		}
 		if op == "unstage" {
@@ -471,7 +471,7 @@ func (g *gitPanel) doCommit() {
 }
 
 // nothingStaged is why Commit is greyed out most of the time.
-const nothingStaged = "Stage a file first: + on its row, or Stage All Changes"
+const nothingStaged = "Stage a file first: + on its row, or “Stage all changes”"
 
 func firstLine(s string) string {
 	s = strings.TrimSpace(s)

@@ -31,7 +31,7 @@ func (s *Shell) QuickOpen() {
 	}
 	s.palette.Show(prompt, s.quickItems)
 	gen, root := s.palette.Gen(), s.root
-	crash.Go("Go to File", func() {
+	crash.Go("Go to file", func() {
 		files, truncated := explorer.Files(root, quickOpenLimit)
 		s.dispatch(func() {
 			if root != s.root {

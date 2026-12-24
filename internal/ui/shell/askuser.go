@@ -36,7 +36,7 @@ func (s *Shell) askDialog(q askpass.Question, answer func(string, bool)) {
 	text := widget.NewLabel(strings.TrimSpace(q.Text))
 	text.Wrapping = fyne.TextWrapWord
 	if q.YesNo {
-		d := escCustomConfirm("Trust this server?", "Trust and Connect", "Cancel", text, func(ok bool) {
+		d := escCustomConfirm("Trust this server?", "Trust and connect", "Cancel", text, func(ok bool) {
 			if ok {
 				reply("yes", true)
 			} else {

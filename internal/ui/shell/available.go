@@ -83,9 +83,9 @@ var (
 	noFolder  = reason{"No folder open", "Open a project folder first."}
 	noFile    = reason{"No file in the editor", "Open a file in the editor first."}
 	noTab     = reason{"No tab is open", "Open a file first."}
-	noRepo    = reason{"Not a Git repository", "Git > Initialize Repository… starts one in this folder."}
-	noSession = reason{"No terminal session", "New Terminal starts one."}
-	noDebug   = reason{"Nothing is being debugged", "Debug Current File debugs a program, Debug in QEMU a machine."}
+	noRepo    = reason{"Not a Git repository", "Git > Initialize repository… starts one in this folder."}
+	noSession = reason{"No terminal session", "“New terminal” starts one."}
+	noDebug   = reason{"Nothing is being debugged", "“Debug current file” debugs a program, “Debug in QEMU” a machine."}
 	isRunning = reason{"It is running", "Pause it, or let it reach a breakpoint, first."}
 )
 
@@ -136,7 +136,7 @@ func (s *Shell) whyNotFolder(id string) reason {
 		return unless(s.activeFile() != "", reason{"No file to reveal", "Open a file in the editor first."})
 	case "explorer.collapseAll":
 		return first(unless(s.root != "", noFolder),
-			unless(len(s.explorer.Expanded()) > 0, reason{"Nothing to collapse", "No folder is open in the Explorer."}))
+			unless(len(s.explorer.Expanded()) > 0, reason{"Nothing to collapse", "No folder is open in the explorer."}))
 	}
 	return unless(s.root != "", noFolder)
 }
@@ -169,7 +169,7 @@ func (s *Shell) whyNotFile(id string) reason {
 	case "bookmarks.toggle":
 		return unless(doc != nil, reason{"No file to bookmark", "Open a file and put the cursor on the line."})
 	case "bookmarks.next":
-		return unless(len(s.bookmarks) > 0, reason{"No bookmarks", "Toggle Bookmark marks the cursor's line."})
+		return unless(len(s.bookmarks) > 0, reason{"No bookmarks", "“Toggle bookmark” marks the cursor's line."})
 	case "notes.new", "notes.devLog":
 		return unless(s.root != "", reason{"No folder open", "Notes live in a project's notes folder: open a folder first."})
 	case "notes.fromSelection":
@@ -201,7 +201,7 @@ func (s *Shell) whyNotEdit(id string) reason {
 	case "edit.undo":
 		return unless(doc.ed.Buf.CanUndo(), reason{"Nothing to undo", "The file is as it was opened or saved."})
 	case "edit.redo":
-		return unless(doc.ed.Buf.CanRedo(), reason{"Nothing to redo", "Redo brings back what was undone last."})
+		return unless(doc.ed.Buf.CanRedo(), reason{"Nothing to redo", "“Redo” brings back what was undone last."})
 	case "edit.paste":
 		return unless(s.app.Clipboard().Content() != "", reason{"Nothing to paste", "The clipboard holds no text."})
 	}
@@ -214,7 +214,7 @@ func (s *Shell) whyNotView(id string) reason {
 		return reason{}
 	}
 	n, at := len(g.Items), g.SelectedIndex()
-	split := unless(len(s.groups) > 1, reason{"The editor is not split", "Split Editor Right puts a file beside another."})
+	split := unless(len(s.groups) > 1, reason{"The editor is not split", "“Split editor right” puts a file beside another."})
 	switch id {
 	case "view.closeEditor", "view.pinTab", "view.focusEditor":
 		return unless(len(s.allTabs()) > 0, noTab)
@@ -299,39 +299,39 @@ func (s *Shell) whyNotRun(id string) reason {
 	case "build.run":
 		return first(unless(s.root != "", noFolder), unless(!s.buildp.running, reason{"A build is running", "Stop it, or wait for it to end."}))
 	case "run.run", "run.debug":
-		return first(unless(s.root != "", noFolder), unless(!m.starting, reason{"The machine is starting", "Stop QEMU stops it."}))
+		return first(unless(s.root != "", noFolder), unless(!m.starting, reason{"The machine is starting", "“Stop QEMU” stops it."}))
 	case "build.profile", "machine.setup":
 		return unless(s.root != "", noFolder)
 	case "build.stop":
-		return unless(s.buildp.running, reason{"No build is running", "Build starts one."})
+		return unless(s.buildp.running, reason{"No build is running", "“Build” starts one."})
 	case "run.file", "run.debugFile", "run.debugFileTerminal":
 		return unless(doc != nil, reason{"No file to run", "Open a file in the editor first."})
 	case "run.stop":
-		return unless(machine || m.starting, reason{"QEMU is not running", "Run in QEMU starts it."})
+		return unless(machine || m.starting, reason{"QEMU is not running", "“Run in QEMU” starts it."})
 	case "debug.toggleBreakpoint":
 		return unless(doc != nil, reason{"No file in the editor", "A breakpoint is a line of a file open in the editor."})
 	case "debug.continue":
 		return first(unless(host || machine, noDebug),
-			unless(host && s.host.state == hostStopped || !host && m.paused, reason{"It is running already", "Pause stops it."}))
+			unless(host && s.host.state == hostStopped || !host && m.paused, reason{"It is running already", "“Pause” stops it."}))
 	case "debug.pause":
 		return first(unless(host || machine, noDebug),
-			unless(host && s.host.state == hostRunning || !host && !m.paused, reason{"It is paused already", "Continue lets it run."}))
+			unless(host && s.host.state == hostRunning || !host && !m.paused, reason{"It is paused already", "“Continue” lets it run."}))
 	case "debug.stepInstruction", "debug.nextInstruction":
 		return first(unless(host || m.dbg != nil, noDebug), unless(host && s.host.state == hostStopped || !host && m.paused, isRunning))
 	case "debug.stepOut":
 		return first(unless(host || m.dbg != nil, noDebug),
-			unless(host, reason{"No function to step out of", "A machine under QEMU steps by instruction: Step Into and Step Over."}),
+			unless(host, reason{"No function to step out of", "A machine in QEMU steps by instruction: “Step into” and “Step over”."}),
 			unless(s.host.state == hostStopped, isRunning))
 	case "debug.stop":
 		return unless(host || m.dbg != nil, noDebug)
 	case "debug.restart":
-		return unless(s.host.again != nil || m.dbg != nil, reason{"Nothing to restart", "Debug Current File debugs a program, Debug in QEMU a machine."})
+		return unless(s.host.again != nil || m.dbg != nil, reason{"Nothing to restart", "“Debug current file” debugs a program, “Debug in QEMU” a machine."})
 	case "debug.breakpoint":
-		return unless(m.dbg != nil, reason{"No machine is being debugged", "Debug in QEMU starts one with GDB attached."})
+		return unless(m.dbg != nil, reason{"No machine is being debugged", "“Debug in QEMU” starts one with GDB attached."})
 	case "snapshot.capture":
-		return unless(m.dbg != nil && m.paused, reason{"Nothing to capture", "Capture records a machine paused under GDB: Debug in QEMU stops one."})
+		return unless(m.dbg != nil && m.paused, reason{"Nothing to capture", "“Capture” records a machine paused under GDB: “Debug in QEMU” stops one."})
 	case "machine.save":
-		return unless(machine, reason{"QEMU is not running", "Run in QEMU starts a machine whose state can be saved."})
+		return unless(machine, reason{"QEMU is not running", "“Run in QEMU” starts a machine whose state can be saved."})
 	case "inspector.disassembleAs":
 		return unless(s.root != "", noFolder)
 	}
@@ -347,13 +347,13 @@ func (s *Shell) whyNotTerminal(id string) reason {
 	case "terminal.switch", "terminal.rename", "terminal.restart", "terminal.clear", "terminal.close", "terminal.find":
 		return unless(t.current != nil, noSession)
 	case "terminal.next", "terminal.previous":
-		return first(unless(len(t.sessions) > 0, noSession), unless(len(t.sessions) > 1, reason{"No other terminal", "New Terminal starts a second one."}))
+		return first(unless(len(t.sessions) > 0, noSession), unless(len(t.sessions) > 1, reason{"No other terminal", "“New terminal” starts a second one."}))
 	case "terminal.closeExited":
 		return unless(slices.ContainsFunc(t.sessions, func(ts *termSession) bool { return ts.done }), reason{"No terminal has ended", "Every session is still running."})
 	case "terminal.split":
 		return unless(len(t.panes) < 2, reason{"The terminal is split already", "It shows two sessions at most; close one first."})
 	case "terminal.unsplit":
-		return unless(len(t.panes) > 1, reason{"The terminal is not split", "Split Terminal Right shows a second session."})
+		return unless(len(t.panes) > 1, reason{"The terminal is not split", "“Split terminal right” shows a second session."})
 	case "terminal.previousPrompt", "terminal.nextPrompt", "terminal.copyCommand", "terminal.copyOutput", "terminal.rerun",
 		"terminal.collapse", "terminal.sendToProblems":
 		if t.current == nil {

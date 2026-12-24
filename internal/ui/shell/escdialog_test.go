@@ -43,7 +43,7 @@ func TestEscClosesADialogFromAFocusedButton(t *testing.T) {
 	// A form: Esc on its focused Cancel, and on its focused confirm, cancels it.
 	entry := s.newDialogEntry()
 	submitted := 0
-	f := escForm("Rename Terminal", "Rename", "Cancel", []*widget.FormItem{widget.NewFormItem("Name", entry)},
+	f := escForm("Rename terminal", "Rename", "Cancel", []*widget.FormItem{widget.NewFormItem("Name", entry)},
 		func(ok bool) {
 			if ok {
 				submitted++

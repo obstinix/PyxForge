@@ -34,8 +34,8 @@ type sessionRail struct {
 
 func newSessionRail(t *terminalHost) *sessionRail {
 	r := &sessionRail{t: t}
-	r.newBtn = t.s.newCommandButton(icons.Plus, "New Terminal", "terminal.new")
-	r.kinds = kit.NewIconButton(icons.ChevronDown, "New Session of a Kind…", r.kindMenu)
+	r.newBtn = t.s.newCommandButton(icons.Plus, "New terminal", "terminal.new")
+	r.kinds = kit.NewIconButton(icons.ChevronDown, "New terminal in another shell…", r.kindMenu)
 	for _, b := range []*kit.IconButton{r.newBtn, r.kinds} {
 		b.Side = theme.IconButtonSmall
 	}
@@ -142,9 +142,9 @@ func (row *railRow) DragEnd() { row.Click(row, row.Tapped) }
 func (row *railRow) TappedSecondary(e *fyne.PointEvent) {
 	t := row.r.t
 	ts := row.ts
-	split := fyne.NewMenuItem("Split Right", func() { t.splitRight(ts) })
+	split := fyne.NewMenuItem("Split right", func() { t.splitRight(ts) })
 	t.s.grey(split, t.s.whyNot("terminal.split"))
-	exited := fyne.NewMenuItem("Close Exited", t.closeExited)
+	exited := fyne.NewMenuItem("Close ended", t.closeExited)
 	t.s.grey(exited, t.s.whyNot("terminal.closeExited"))
 	m := fyne.NewMenu("",
 		fyne.NewMenuItem("Rename…", func() { t.renameSession(ts) }),

@@ -67,7 +67,7 @@ func (s *Shell) nativeSaveAs(d *nativeDoc, then func()) {
 		write(p)
 	}
 	entry.OnSubmitted = func(string) { submit() }
-	dlg = escForm("Save As", "Save", "Cancel", []*widget.FormItem{widget.NewFormItem("File", entry)},
+	dlg = escForm("Save as", "Save", "Cancel", []*widget.FormItem{widget.NewFormItem("File", entry)},
 		func(ok bool) {
 			if ok {
 				submit()
@@ -102,13 +102,13 @@ func (s *Shell) nativeQuit(quit func()) { s.nativeConfirm(quit) }
 // nativeRename asks for a symbol's new name and renames it through the language server.
 func (s *Shell) nativeRename(d *nativeDoc) {
 	if d.client == nil {
-		s.Notify(notifications.Info, "No language server", "Rename Symbol needs a language server for this file type.")
+		s.Notify(notifications.Info, "No language server", "“Rename symbol” needs a language server for this file type.")
 		return
 	}
 	word := d.ed.Buf.Slice(d.ed.WordAt(d.ed.Cur))
 	entry := s.newDialogEntry()
 	entry.SetText(word)
-	dlg := escForm("Rename Symbol", "Rename", "Cancel", []*widget.FormItem{widget.NewFormItem("New name", entry)},
+	dlg := escForm("Rename symbol", "Rename", "Cancel", []*widget.FormItem{widget.NewFormItem("New name", entry)},
 		func(ok bool) {
 			if ok {
 				s.nat.rename(d, entry.Text)

@@ -48,11 +48,11 @@ func TestExplorerContextMenu(t *testing.T) {
 	for _, it := range s.explorerMenu(mainC, false).Items {
 		labels = append(labels, it.Label)
 	}
-	if got := strings.Join(labels, "|"); got != "Open||New File…|New Folder…||Rename…|Move to "+trashName()+"||Copy Path|Copy Relative Path|"+revealLabel() {
+	if got := strings.Join(labels, "|"); got != "Open||New file…|New folder…||Rename…|Move to "+trashName()+"||Copy path|Copy relative path|"+revealLabel() {
 		t.Errorf("menu items %q", got)
 	}
 	for _, it := range s.explorerMenu(mainC, false).Items {
-		if it.Label == "Copy Relative Path" {
+		if it.Label == "Copy relative path" {
 			it.Action()
 		}
 	}

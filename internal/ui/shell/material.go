@@ -130,7 +130,7 @@ func (m *settingsModal) materialRows(p *settingsPage) []*kit.SettingRow {
 		follow()
 		s.logf("Appearance: low-poly background %s", map[bool]string{true: "on", false: "off"}[on])
 	})
-	lowPoly.Label = "Low-Poly Background"
+	lowPoly.Label = "Low-poly background"
 	wall := kit.NewSwitch(pr.BoolWithFallback(prefWallpaper, true), func(on bool) {
 		pr.SetBool(prefWallpaper, on)
 		s.backdrop.redraw()
@@ -140,7 +140,7 @@ func (m *settingsModal) materialRows(p *settingsPage) []*kit.SettingRow {
 	// background's own settings.
 	follow = func() {
 		glass, facets := theme.GlassOn(), pr.Bool(prefLowPoly)
-		const needsGlass = "Choose Liquid Glass as the Material first"
+		const needsGlass = "Choose Liquid Glass as the material first"
 		blur.Allow(glass, needsGlass)
 		tint.Allow(glass, needsGlass)
 		edge.Allow(glass, needsGlass)
@@ -148,7 +148,7 @@ func (m *settingsModal) materialRows(p *settingsPage) []*kit.SettingRow {
 		lowPoly.Allow(glass, needsGlass)
 		why := needsGlass
 		if glass {
-			why = "Turn on Low-Poly Background first"
+			why = "Turn on the low-poly background first"
 		}
 		amb.Allow(glass && facets, why)
 		drift.Allow(glass && facets, why)
@@ -162,11 +162,11 @@ func (m *settingsModal) materialRows(p *settingsPage) []*kit.SettingRow {
 		m.row(p, prefGlassEdge, "Highlight", "The fine light and shade on the edges of each glass pane.", edge, "glass", "edge", "border"),
 		m.row(p, prefWallpaper, "Wallpaper behind glass", "The glass panels show your desktop through them as frosted glass: the picture's light and dark only, blurred, never its colours, so the theme stays as it is. Text keeps its contrast whatever the picture. Off, or with no picture set, the glass is over the theme's own colour.",
 			wall, "wallpaper", "desktop", "mica", "background", "glass", "transparency"),
-		m.row(p, prefLowPoly, "Low-Poly Background", "A decorative background of soft low-poly facets behind the glass, in the theme's own colour, lighter and darker. It takes the place of the wallpaper. Off by default; it needs Liquid Glass to show.",
+		m.row(p, prefLowPoly, "Low-poly background", "A decorative background of soft low-poly facets behind the glass, in the theme's own colour, lighter and darker. It takes the place of the wallpaper. Off by default; it needs Liquid Glass to show.",
 			lowPoly, "low poly", "background", "backdrop", "geometric", "decorative", "wallpaper"),
 		m.row(p, prefAmbience, "Ambience", "What the low-poly background draws: its facets, nothing, or a picture of your own, shown in light and dark only and blurred the same way.",
 			amb, "background", "backdrop", "facets", "image"),
-		m.row(p, prefAmbienceDrift, "Drift", "The backdrop's facets move very slowly, at most ten times a second, never while PyxForge is in the background or with Reduce Motion on. Off by default.",
+		m.row(p, prefAmbienceDrift, "Drift", "The backdrop's facets move very slowly, at most ten times a second, never while PyxForge is in the background or with “Reduce motion” on. Off by default.",
 			drift, "animation", "motion"),
 		kit.NewSettingRow("Preview", "Glass over a sample of code, as the current setting draws it.", newMaterialPreview(s)),
 	}
@@ -196,7 +196,7 @@ func newMaterialPreview(s *Shell) fyne.CanvasObject {
 		lines.Add(tx)
 	}
 	card := kit.NewGlassFloat(container.NewVBox(
-		kit.NewText("Go to File", kit.Strong, kit.Primary),
+		kit.NewText("Go to file", kit.Strong, kit.Primary),
 		kit.NewPlate(container.NewPadded(kit.NewText("boot.asm  ·  src", kit.Body, kit.Secondary))),
 	))
 	card.Padding = theme.Space3

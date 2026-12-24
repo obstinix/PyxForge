@@ -98,7 +98,7 @@ func (m *settingsModal) termLookRows(p *settingsPage) []*kit.SettingRow {
 		s.syncTermLook()
 	})
 	bright.Label = "Bold as bright"
-	preset := kit.NewButton("Install Prompt Preset…", s.installPromptPreset)
+	preset := kit.NewButton("Install prompt preset…", s.installPromptPreset)
 	card := kit.NewSwitch(pr.Bool(prefTermCard), func(on bool) {
 		pr.SetBool(prefTermCard, on)
 		s.applyTermCard()
@@ -111,7 +111,7 @@ func (m *settingsModal) termLookRows(p *settingsPage) []*kit.SettingRow {
 			card, "card", "rounded", "glass", "rice"),
 		m.row(p, prefTermCursor, "Cursor", "The cursor's shape, in the accent colour: a beam before the character, a block over it, or a line under it.",
 			shape, "caret", "beam", "block", "underline"),
-		m.row(p, prefTermBlink, "Cursor blink", "The cursor fades out and back while the terminal has focus. Never with Reduce Motion on.",
+		m.row(p, prefTermBlink, "Cursor blink", "The cursor fades out and back while the terminal has focus. Never with “Reduce motion” on.",
 			blink, "blink", "caret"),
 		m.row(p, prefTermBoldBright, "Bold as bright", "Bold text in the first eight colours is drawn in their bright versions too, as older terminals did. Off, bold is heavier text in the same colour.",
 			bright, "bold", "colour", "ansi"),

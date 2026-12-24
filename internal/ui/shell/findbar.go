@@ -53,16 +53,16 @@ func (s *Shell) buildFindBar() *findBar {
 	rerun := func(bool) { b.search(false, true) }
 	b.case_ = widget.NewCheck("Match case", rerun)
 	b.word = widget.NewCheck("Whole word", rerun)
-	prev := kit.NewIconButton(icons.ChevronUp, "Previous Match", func() { b.search(true, false) })
-	next := kit.NewIconButton(icons.ChevronDown, "Next Match (Enter)", func() { b.search(false, false) })
-	closeBtn := kit.NewIconButton(icons.X, "Close Find (Esc)", b.close)
+	prev := kit.NewIconButton(icons.ChevronUp, "Previous match", func() { b.search(true, false) })
+	next := kit.NewIconButton(icons.ChevronDown, "Next match (Enter)", func() { b.search(false, false) })
+	closeBtn := kit.NewIconButton(icons.X, "Close find (Esc)", b.close)
 	for _, btn := range []*kit.IconButton{prev, next, closeBtn} {
 		btn.Side = theme.IconButtonField
 	}
 	findRow := container.NewBorder(nil, nil, nil,
 		container.NewHBox(b.count, prev, next, b.case_, b.word, closeBtn), b.find)
 	b.replaceRow = container.NewBorder(nil, nil, nil, container.NewHBox(
-		kit.NewButton("Replace", b.replace), kit.NewButton("Replace All", b.replaceAll)), b.repl)
+		kit.NewButton("Replace", b.replace), kit.NewButton("Replace all", b.replaceAll)), b.repl)
 	b.box = container.NewVBox(container.NewPadded(container.NewVBox(findRow, b.replaceRow)), kit.NewRule(false))
 	b.box.Hide()
 	return b

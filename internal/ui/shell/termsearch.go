@@ -57,9 +57,9 @@ func newTermSearch(t *terminalHost) *termSearch {
 	b.field.OnChanged = func(string) { b.run() }
 	b.count = kit.NewText("", kit.Body, kit.Tertiary)
 	b.match = widget.NewCheck("Match case", func(bool) { b.run() })
-	prev := kit.NewIconButton(icons.ChevronUp, "Previous Match (Shift+Enter)", func() { b.step(-1) })
-	next := kit.NewIconButton(icons.ChevronDown, "Next Match (Enter)", func() { b.step(1) })
-	closeBtn := kit.NewIconButton(icons.X, "Close Find (Esc)", b.close)
+	prev := kit.NewIconButton(icons.ChevronUp, "Previous match (Shift+Enter)", func() { b.step(-1) })
+	next := kit.NewIconButton(icons.ChevronDown, "Next match (Enter)", func() { b.step(1) })
+	closeBtn := kit.NewIconButton(icons.X, "Close find (Esc)", b.close)
 	for _, btn := range []*kit.IconButton{prev, next, closeBtn} {
 		btn.Side = theme.IconButtonField
 	}

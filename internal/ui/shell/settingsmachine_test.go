@@ -44,7 +44,7 @@ func TestMachineSettings(t *testing.T) {
 			t.Errorf("the Machine page does not say %q:\n%s", want, page)
 		}
 	}
-	if findButton(s.settingsUI.scroll.Content, "Set Up Machine…") == nil {
+	if findButton(s.settingsUI.scroll.Content, "Set up machine…") == nil {
 		t.Error("no Set Up Machine… on the Machine page")
 	}
 	if d := s.machineDefaults(); d != (qemu.Defaults{}) {

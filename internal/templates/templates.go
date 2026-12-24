@@ -24,9 +24,9 @@ type Preset struct {
 // Presets are offered in this order; the first is the default.
 var Presets = []Preset{
 	{ID: "empty", Name: "Empty folder", Description: "A folder to fill yourself."},
-	{ID: "boot-sector", Name: "Boot sector (NASM)", Description: "A BIOS boot sector that prints a line and halts: Build, then Run or Debug in QEMU.",
+	{ID: "boot-sector", Name: "Boot sector (NASM)", Description: "A BIOS boot sector that prints a line and halts: build it, then run or debug it in QEMU.",
 		files: sub(examples.BootSector, "boot-sector")},
-	{ID: "c-program", Name: "C program", Description: "hello.c with a build profile for GCC: Build, then Run or Debug Current File.",
+	{ID: "c-program", Name: "C program", Description: "hello.c with a build profile for GCC: build it, then run or debug it.",
 		files: cProgram},
 }
 

@@ -241,7 +241,7 @@ func TestStandaloneFileOffersProjectAndBuildExplainsMissingWorkspace(t *testing.
 func TestFolderPickerIsSingleAndOwnedModal(t *testing.T) {
 	s, _ := newTestShell(t)
 	t.Cleanup(s.Shutdown)
-	s.pickFolder("Open Folder", func(string) {})
+	s.pickFolder("Open folder", func(string) {})
 	s.pickFolder("Open Another Folder", func(string) {})
 	if !s.folderPickerOpen || len(s.modals) != 1 {
 		t.Fatal("folder picker was not guarded as a single modal")

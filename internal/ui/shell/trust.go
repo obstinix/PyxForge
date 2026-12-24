@@ -75,7 +75,7 @@ func (s *Shell) askTrust(dir, action string, commands [][]string, run func()) {
 	list.TextStyle = fyne.TextStyle{Monospace: true}
 	list.Wrapping = fyne.TextWrapBreak
 	note := widget.NewLabel(fmt.Sprintf("Trusting %s lets PyxForge run its builds, machine, files and Git hooks from now on. "+
-		"Settings lists the folders you trust; Revoke Trust for This Folder in the palette undoes it.", dir))
+		"Settings lists the folders you trust; “Revoke trust for this folder” in the palette undoes it.", dir))
 	note.Wrapping = fyne.TextWrapWord
 	trust := newDialogButton(s, "Trust and "+action, func() {
 		d.Hide()
@@ -131,7 +131,7 @@ func (s *Shell) revokeTrust() {
 	}
 	by := s.opts.Trust.TrustedBy(s.root)
 	if by == "" {
-		s.Notify(notifications.Info, "Not trusted", s.root+" isn't trusted: PyxForge asks before running its commands.")
+		s.Notify(notifications.Info, "Not trusted", s.root+" is not trusted: PyxForge asks before running its commands.")
 		return
 	}
 	if err := s.opts.Trust.Revoke(by); err != nil {
@@ -190,7 +190,7 @@ func (s *Shell) refreshTrustSettings() {
 	list, err := s.opts.Trust.List()
 	switch {
 	case err != nil:
-		box.Add(kit.NewText("The list of trusted folders can't be read: "+err.Error(), kit.Body, kit.Warning))
+		box.Add(kit.NewText("The list of trusted folders cannot be read: "+err.Error(), kit.Body, kit.Warning))
 	case len(list) == 0:
 		box.Add(kit.NewText("No folder is trusted yet.", kit.Body, kit.Tertiary))
 	}
@@ -208,7 +208,7 @@ func (s *Shell) refreshTrustSettings() {
 		box.Add(container.NewBorder(nil, nil, nil, revoke, kit.NewText(dir, kit.Mono, kit.Primary)))
 	}
 	if s.root != "" && !s.opts.Trust.Trusted(s.root) {
-		box.Add(container.NewHBox(kit.NewButton("Trust This Folder", s.trustFolder)))
+		box.Add(container.NewHBox(kit.NewButton("Trust this folder", s.trustFolder)))
 	}
 	box.Refresh()
 }

@@ -45,10 +45,10 @@ func (s *Shell) buildSnapshots() *container.TabItem {
 		}
 	}
 	p.out = newOutputView(s, 2000)
-	capture := s.newCommandButton(icons.Camera, "Capture Snapshot", "snapshot.capture")
-	compare := s.newCommandButton(icons.Compare, "Compare Snapshots", "snapshot.compare")
-	save := s.newCommandButton(icons.Save, "Save Machine State", "machine.save")
-	refresh := kit.NewIconButton(icons.Refresh, "Refresh Snapshots", func() {
+	capture := s.newCommandButton(icons.Camera, "Capture snapshot", "snapshot.capture")
+	compare := s.newCommandButton(icons.Compare, "Compare snapshots", "snapshot.compare")
+	save := s.newCommandButton(icons.Save, "Save machine state", "machine.save")
+	refresh := kit.NewIconButton(icons.Refresh, "Refresh snapshots", func() {
 		p.refresh()
 		s.flashStatus(notifications.Info, "Snapshots refreshed")
 	})
@@ -109,7 +109,7 @@ func (p *snapshotPanel) show() {
 	p.diagBox.RemoveAll()
 	p.diagBox.Add(countedTitle("Diagnostic snapshots", len(p.diag)))
 	if len(p.diag) == 0 {
-		p.diagBox.Add(hint("None yet. Capture records registers, flags, code, stack and memory while the machine is paused."))
+		p.diagBox.Add(hint("None yet. “Capture” records registers, flags, code, stack and memory while the machine is paused."))
 	}
 	for _, sn := range p.diag {
 		label := widget.NewLabel(fmt.Sprintf("%s · %s · pc %x", sn.Name, sn.Taken.Local().Format("Jan 2 15:04:05"), sn.PC))
@@ -127,7 +127,7 @@ func (p *snapshotPanel) show() {
 	case p.s.mach.inst == nil:
 		p.machBox.Add(hint("QEMU is not running. Machine states are listed while it runs; set snapshots = true under [qemu] to save them."))
 	case len(p.machine) == 0:
-		p.machBox.Add(hint(fmt.Sprintf("None saved. Save Machine State keeps up to %d, each holding the guest's RAM.", qemu.MaxMachineSnapshots)))
+		p.machBox.Add(hint(fmt.Sprintf("None saved. “Save machine state” keeps up to %d, each holding the guest's RAM.", qemu.MaxMachineSnapshots)))
 	}
 	for _, ms := range p.machine {
 		label := widget.NewLabel(fmt.Sprintf("%s · %s · %s", ms.Tag, ms.Date, ms.VMSize))
@@ -154,7 +154,7 @@ func lowButton(label string, run func()) *kit.Button {
 func (p *snapshotPanel) readNow(done func(*snapshot.Snapshot, error)) {
 	m := p.s.mach
 	if m.dbg == nil || !m.paused {
-		done(nil, fmt.Errorf("the machine is not paused under GDB: Debug in QEMU stops it"))
+		done(nil, fmt.Errorf("the machine is not paused under GDB: “Debug in QEMU” stops it"))
 		return
 	}
 	d, mode, pc, root, cfg := m.dbg, m.mode, m.pc, p.s.root, m.cfg
@@ -192,7 +192,7 @@ func (p *snapshotPanel) readNow(done func(*snapshot.Snapshot, error)) {
 func (p *snapshotPanel) capture() {
 	m := p.s.mach
 	if m.dbg == nil || !m.paused {
-		p.s.Notify(notifications.Info, "Nothing to capture", "Capture records a machine paused under GDB: Debug in QEMU stops one.")
+		p.s.Notify(notifications.Info, "Nothing to capture", "“Capture” records a machine paused under GDB: “Debug in QEMU” stops one.")
 		return
 	}
 	if p.store == nil {
@@ -201,7 +201,7 @@ func (p *snapshotPanel) capture() {
 	}
 	entry := p.s.newDialogEntry()
 	entry.SetText(fmt.Sprintf("at %x", m.pc))
-	d := escForm("Capture Snapshot", "Capture", "Cancel", []*widget.FormItem{widget.NewFormItem("Name", entry)},
+	d := escForm("Capture snapshot", "Capture", "Cancel", []*widget.FormItem{widget.NewFormItem("Name", entry)},
 		func(ok bool) {
 			if ok {
 				p.captureNamed(entry.Text)
@@ -326,7 +326,7 @@ func (p *snapshotPanel) machineOp(what string, op func(ctx context.Context, inst
 func (p *snapshotPanel) saveMachine() {
 	entry := p.s.newDialogEntry()
 	entry.SetPlaceHolder("before-int13")
-	d := escForm("Save Machine State", "Save", "Cancel", []*widget.FormItem{widget.NewFormItem("Name", entry)},
+	d := escForm("Save machine state", "Save", "Cancel", []*widget.FormItem{widget.NewFormItem("Name", entry)},
 		func(ok bool) {
 			if ok {
 				p.saveMachineNamed(entry.Text)
@@ -389,7 +389,7 @@ func (p *snapshotPanel) deleteMachine(name string) {
 // chooseMachine lists the machine states in the palette for an action.
 func (p *snapshotPanel) chooseMachine(title string, run func(string)) {
 	if len(p.machine) == 0 {
-		p.s.Notify(notifications.Info, "No machine states", "Save Machine State saves one while QEMU runs.")
+		p.s.Notify(notifications.Info, "No machine states", "“Save machine state” saves one while QEMU runs.")
 		return
 	}
 	var items []commandpalette.Item

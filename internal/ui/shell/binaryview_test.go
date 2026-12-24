@@ -86,7 +86,7 @@ func TestBinaryFilesAreNotEditedAsText(t *testing.T) {
 
 	// Open as Text shows the binary file in the editor, read-only.
 	s.editors.Select(tab)
-	open := findButton(tab.Content, "Open as Text (Read-Only)")
+	open := findButton(tab.Content, "Open as text (read-only)")
 	if open == nil {
 		t.Fatal("no Open as Text button")
 	}

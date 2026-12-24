@@ -19,7 +19,7 @@ import (
 // references lists every use of the symbol at the cursor (Shift+F12 in the editor).
 func (h *nativeHost) references(d *nativeDoc) {
 	if d.client == nil {
-		h.s.Notify(notifications.Info, "No language server", "Find References needs a language server for this file type.")
+		h.s.Notify(notifications.Info, "No language server", "“Find references” needs a language server for this file type.")
 		return
 	}
 	c, uri := d.client, d.uri
@@ -88,7 +88,7 @@ func symbolName(name, line string) string {
 // indented under the symbol that holds them.
 func (h *nativeHost) symbols(d *nativeDoc) {
 	if d.client == nil {
-		h.s.Notify(notifications.Info, "No language server", "Go to Symbol needs a language server for this file type.")
+		h.s.Notify(notifications.Info, "No language server", "“Go to symbol” needs a language server for this file type.")
 		return
 	}
 	c, uri, path := d.client, d.uri, d.path

@@ -37,7 +37,7 @@ func workspaceName(root string) string {
 	return filepath.Base(root)
 }
 
-func (s *Shell) openFolder() { s.pickFolder("Open Folder", s.openFolderAt) }
+func (s *Shell) openFolder() { s.pickFolder("Open folder", s.openFolderAt) }
 
 // Validate before disturbing the current workspace. Failed selections never enter history.
 // A drive's root or the home folder is asked about first (broadFolder).
@@ -119,7 +119,7 @@ func (s *Shell) replaceWorkspace(root string) {
 		s.win.Canvas().RemoveShortcut(sc)
 	}
 	s.app.Lifecycle().SetOnEnteredForeground(func() {})
-	s.win.SetContent(container.NewCenter(widget.NewLabel("Stopping workspace activity…")))
+	s.win.SetContent(container.NewCenter(widget.NewLabel("Stopping what runs in this folder…")))
 	s.win.Canvas().Unfocus()
 	opts := s.opts
 	opts.window = s.win
@@ -151,9 +151,9 @@ func (s *Shell) confirmWorkspaceChange(change func()) {
 	}
 	work := s.workspaceWork()
 	if len(work) > 0 {
-		s.choose("Stop work and change workspace?",
-			"Changing the workspace stops "+strings.Join(work, ", ")+". This work cannot continue without its current workspace.",
-			choice{label: "Stop and Continue", primary: true, run: func() { s.confirmUnsavedWorkspaceChange(change) }})
+		s.choose("Stop this and open another folder?",
+			"Opening another folder stops "+strings.Join(work, ", ")+". It cannot go on without this folder.",
+			choice{label: "Stop and continue", primary: true, run: func() { s.confirmUnsavedWorkspaceChange(change) }})
 		return
 	}
 	s.confirmUnsavedWorkspaceChange(change)
@@ -223,10 +223,10 @@ func (s *Shell) offerProjectForFile(path string) {
 			}
 			s.projectOffers[root] = true
 			s.choose("Open the file's project?",
-				fmt.Sprintf("%s is in the %s %s. Open that folder as the workspace to enable project tools?",
+				fmt.Sprintf("%s is in the %s %s. Open that folder to use the project's tools?",
 					filepath.Base(abs), filepath.Base(root), kind),
-				choice{label: "Open Project", primary: true, run: func() { s.openFolderAt(root) }},
-				choice{label: "Keep File Only", run: func() {}})
+				choice{label: "Open project", primary: true, run: func() { s.openFolderAt(root) }},
+				choice{label: "Keep file only", run: func() {}})
 		})
 	}()
 }

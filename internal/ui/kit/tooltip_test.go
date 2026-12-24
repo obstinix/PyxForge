@@ -15,14 +15,14 @@ func TestTooltips(t *testing.T) {
 	test.NewTempApp(t)
 	tips := NewTooltips()
 	tips.Delay = 0
-	b := NewIconButton(icons.Refresh, "Reload Explorer", func() {})
+	b := NewIconButton(icons.Refresh, "Reload explorer", func() {})
 	plain := NewIconButton(icons.X, "", func() {})
 	content := container.NewStack(container.NewVBox(b, plain), tips.Layer())
 	w := test.NewTempWindow(t, content)
 	w.Resize(fyne.NewSize(400, 300))
 
 	b.MouseIn(nil)
-	if tips.Text() != "Reload Explorer" {
+	if tips.Text() != "Reload explorer" {
 		t.Fatalf("tooltip %q", tips.Text())
 	}
 	if tips.tip.Position().Y < b.Position().Y+b.Size().Height {
@@ -40,7 +40,7 @@ func TestTooltips(t *testing.T) {
 	// Greyed out, it says why: under the pointer, and at once at a click or a key.
 	b.Allow(false, "no folder is open")
 	b.MouseIn(nil)
-	if tips.Text() != "Reload Explorer: no folder is open" {
+	if tips.Text() != "Reload explorer: no folder is open" {
 		t.Errorf("a greyed-out button's tooltip is %q", tips.Text())
 	}
 	b.MouseOut()
@@ -77,7 +77,7 @@ func TestTooltipsOverDialogs(t *testing.T) {
 	test.NewTempApp(t)
 	tips := NewTooltips()
 	tips.Delay = 0
-	b := NewIconButton(icons.Refresh, "Reload Explorer", func() {})
+	b := NewIconButton(icons.Refresh, "Reload explorer", func() {})
 	w := test.NewTempWindow(t, container.NewStack(container.NewVBox(b), tips.Layer()))
 	w.Resize(fyne.NewSize(400, 300))
 	shut := NewIconButton(icons.X, "Close", func() {})
@@ -96,7 +96,7 @@ func TestTooltipsOverDialogs(t *testing.T) {
 	shut.MouseOut()
 	w.Canvas().Overlays().Remove(dialog)
 	b.MouseIn(nil)
-	if tips.Text() != "Reload Explorer" || len(tips.layer.Objects) != 1 || len(dialog.Objects) != 1 {
+	if tips.Text() != "Reload explorer" || len(tips.layer.Objects) != 1 || len(dialog.Objects) != 1 {
 		t.Error("the tooltip did not come back to the window")
 	}
 }

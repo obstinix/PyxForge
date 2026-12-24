@@ -15,7 +15,7 @@ func (m *machine) runMonitor(line string) {
 	}
 	m.monitor.SetText("")
 	if m.inst == nil || m.inst.QMP == nil {
-		m.qemuOut.AddNow("QEMU is not running: Run or Debug starts it.")
+		m.qemuOut.AddNow("QEMU is not running: “Run in QEMU” starts it.")
 		return
 	}
 	q := m.inst.QMP

@@ -87,7 +87,7 @@ func MapSector(data []byte) SectorMap {
 	regions := head
 	if pad > codeStart {
 		regions = append(regions, Region{Start: codeStart, End: pad, Kind: "code", Label: "Code and data",
-			Detail: "machine code and data are not told apart; the Disasm view decodes these bytes as code"})
+			Detail: "machine code and data are not told apart; the Disassembly panel decodes these bytes as code"})
 	}
 	if codeEnd > pad {
 		regions = append(regions, Region{Start: pad, End: codeEnd, Kind: "padding", Known: true,

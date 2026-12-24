@@ -26,7 +26,7 @@ func (m *machine) machineSummary() fyne.CanvasObject {
 	m.facts = container.New(layout.NewFormLayout())
 	m.reply = widget.NewLabel("")
 	m.reply.TextStyle = fyne.TextStyle{Monospace: true}
-	serial := kit.NewButtonWithIcon("Open the Serial Console", icons.Terminal, m.showSerial)
+	serial := kit.NewButtonWithIcon("Open the serial console", icons.Terminal, m.showSerial)
 	serial.Variant = kit.ButtonGhost
 	m.syncFacts()
 	return container.NewVScroll(container.New(layout.NewCustomPaddedLayout(theme.Space1, theme.Space2, dockInset, dockInset),
@@ -63,7 +63,7 @@ func (m *machine) syncFacts() {
 		add("GDB stub", fmt.Sprintf("port %d, starts paused", q.Debug.GdbPort))
 	}
 	if q.Snapshots {
-		add("Snapshots", "on (qcow2 overlay)")
+		add("Machine states", "saved in a qcow2 overlay")
 	}
 	m.facts.Refresh()
 }
@@ -78,7 +78,7 @@ func (m *machine) showSerial() {
 			return
 		}
 	}
-	m.s.Notify(notifications.Info, "No serial console yet", "Run or Debug in QEMU starts the machine; its serial port opens as a terminal session.")
+	m.s.Notify(notifications.Info, "No serial console yet", "“Run in QEMU” starts the machine; its serial port opens as a terminal session.")
 }
 
 // reset restarts the guest as the reset button would, without restarting QEMU.

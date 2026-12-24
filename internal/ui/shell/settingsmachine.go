@@ -81,7 +81,7 @@ func (m *settingsModal) machinePage() *settingsPage {
 	accelAbout := "None emulates every instruction: it runs everywhere and steps exactly under GDB. " + accelNames[accelHere()] +
 		" runs the guest on the processor, much faster, once it is enabled in the system"
 	if runtime.GOOS == "windows" {
-		accelAbout += " (Windows Features › Windows Hypervisor Platform)"
+		accelAbout += " (Windows Features > Windows Hypervisor Platform)"
 	} else {
 		accelAbout += " (/dev/kvm, the kvm group)"
 	}
@@ -91,11 +91,11 @@ func (m *settingsModal) machinePage() *settingsPage {
 		kit.NewSettingGroup("This project", m.projectMachineRow(p)),
 		kit.NewSettingGroup("Every project",
 			m.row(p, prefMachineAccel, "Accelerator", accelAbout, accel, "qemu", "whpx", "kvm", "hypervisor", "speed", "tcg"),
-			m.row(p, prefMachineDisplay, "QEMU window", "Off, QEMU opens no window: the guest's serial port in the Terminal is its output, as in CI. A project that sets -display or -nographic keeps its own. Applies from the next start of the machine.",
+			m.row(p, prefMachineDisplay, "QEMU window", "Off, QEMU opens no window: the guest's serial port in the terminal is its output, as in CI. A project that sets -display or -nographic keeps its own. Applies from the next start of the machine.",
 				window, "display", "headless", "serial", "nographic"),
 		),
 		kit.NewSettingGroup("Programs",
-			m.row(p, "", "QEMU and GDB", "Which QEMU and GDB PyxForge finds, their versions, and where to choose another copy. The Dependency Manager installs QEMU on Windows.",
+			m.row(p, "", "QEMU and GDB", "Which QEMU and GDB PyxForge finds, their versions, and where to choose another copy. The dependency manager installs QEMU on Windows.",
 				kit.NewButton("Doctor…", s.openDoctor), "path", "gdb", "qemu-system"),
 		),
 	)
@@ -107,16 +107,16 @@ func (m *settingsModal) projectMachineRow(p *settingsPage) *kit.SettingRow {
 	s := m.s
 	if s.root == "" {
 		return m.row(p, "", "No project open", "A project's machine is set in its pyxforge.toml; open a folder to see and change it.",
-			kit.NewButton("Open Folder…", func() { s.closeSettings(); s.openFolder() }), "qemu")
+			kit.NewButton("Open folder…", func() { s.closeSettings(); s.openFolder() }), "qemu")
 	}
-	setup := kit.NewButton("Set Up Machine…", func() { s.closeSettings(); s.mach.setup() })
+	setup := kit.NewButton("Set up machine…", func() { s.closeSettings(); s.mach.setup() })
 	c, err := config.Load(s.root)
 	switch {
 	case err != nil && !isNotFound(err):
 		return m.row(p, "", config.FileName+" has a problem", err.Error(),
 			kit.NewButton("Open "+config.FileName, func() { s.closeSettings(); s.OpenFile(filepath.Join(s.root, config.FileName)) }), "qemu")
 	case err != nil || c.Qemu == nil || (c.Qemu.BootImage == "" && c.Qemu.Kernel == ""):
-		return m.row(p, "", "No machine", filepath.Base(s.root)+" does not boot in QEMU yet. Set Up Machine… writes the [qemu] and [gdb] tables into "+config.FileName+".",
+		return m.row(p, "", "No machine", filepath.Base(s.root)+" does not boot in QEMU yet. “Set up machine…” writes the [qemu] and [gdb] tables into "+config.FileName+".",
 			setup, "qemu", "boot")
 	}
 	q := c.Qemu
@@ -126,10 +126,10 @@ func (m *settingsModal) projectMachineRow(p *settingsPage) *kit.SettingRow {
 	}
 	about := fmt.Sprintf("Boots %s on %s (%s, %s of memory).", boots, q.Executable, q.Machine, q.Memory)
 	if q.Debug.Enabled {
-		about += fmt.Sprintf(" Debug in QEMU starts it paused, GDB on port %d.", q.Debug.GdbPort)
+		about += fmt.Sprintf(" “Debug in QEMU” starts it paused, GDB on port %d.", q.Debug.GdbPort)
 	}
 	if q.Snapshots {
-		about += " Machine snapshots are on."
+		about += " Its state can be saved."
 	}
 	name := c.Project.Name
 	if name == "" {
@@ -149,7 +149,7 @@ var fetchChoices = []struct {
 
 func (m *settingsModal) sourceControlPage() *settingsPage {
 	s := m.s
-	p := &settingsPage{id: "sourceControl", title: "Source Control", icon: icons.GitBranch}
+	p := &settingsPage{id: "sourceControl", title: "Source control", icon: icons.GitBranch}
 	name, email, branch := s.newDialogEntry(), s.newDialogEntry(), s.newDialogEntry()
 	name.SetPlaceHolder("Ada Lovelace")
 	email.SetPlaceHolder("ada@example.com")
@@ -174,7 +174,7 @@ func (m *settingsModal) sourceControlPage() *settingsPage {
 			s.dispatch(func() {
 				if ferr != nil {
 					save.Allow(false, "Git's settings could not be read")
-					s.Notify(notifications.Warning, "Git's settings could not be read", ferr.Error()+". Tools: Doctor… finds or installs Git.")
+					s.Notify(notifications.Warning, "Git's settings could not be read", ferr.Error()+". Run > Doctor… finds or installs it.")
 					return
 				}
 				for k, e := range fields {
@@ -243,16 +243,16 @@ func (m *settingsModal) sourceControlPage() *settingsPage {
 		kit.NewSettingGroup("Identity",
 			m.row(p, "", "Name", "The author of your commits.", field(name), "user.name", "author", "identity"),
 			m.row(p, "", "Email", "Your commits' email. A host's private address (as GitHub's noreply one) keeps yours out of the history.", field(email), "user.email", "author", "identity"),
-			m.row(p, "", "First branch", "What Initialize Repository… and git init name a new repository's first branch; empty is Git's own default.", field(branch), "init.defaultBranch", "main", "master"),
+			m.row(p, "", "First branch", "What “Initialize repository…” and git init name a new repository's first branch; empty is Git's own default.", field(branch), "init.defaultBranch", "main", "master"),
 			m.row(p, "", "Save", "Writes these to Git's own settings (git config --global), so commits from the terminal use them too. An empty field removes the setting.",
 				save, "git config", "global"),
 		),
 		kit.NewSettingGroup("Remotes",
-			m.row(p, prefGitAutoFetch, "Fetch in the background", "Fetches the open repository's remote on this schedule while PyxForge runs, so the Git tab shows how far behind the branch is. It never pulls, merges or asks for a password: a remote that needs one is skipped, and a failure is only written to the Log.",
+			m.row(p, prefGitAutoFetch, "Fetch in the background", "Fetches the open repository's remote on this schedule while PyxForge runs, so the Git panel shows how far behind the branch is. It never pulls, merges or asks for a password: a remote that needs one is skipped, and a failure is only written to the Log panel.",
 				fetch, "auto fetch", "remote", "behind", "schedule"),
 		),
 		kit.NewSettingGroup("Programs",
-			m.row(p, "", "Git", "Which Git PyxForge runs, its version, and where to choose another copy. The Dependency Manager installs MinGit on Windows.",
+			m.row(p, "", "Git", "Which Git PyxForge runs, its version, and where to choose another copy. The dependency manager installs MinGit on Windows.",
 				kit.NewButton("Doctor…", s.openDoctor), "path", "git.exe"),
 		),
 	)

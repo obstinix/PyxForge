@@ -82,8 +82,8 @@ func TestDoctor(t *testing.T) {
 
 	all := strings.Join(texts(dc.body), "\n")
 	for _, want := range []string{
-		"Git", "2.55.0", "(bundled)", "Used for the Git tab",
-		"QEMU (x86-64)", "Install: " + toolchain.Status{Tool: tool("qemu-x86_64")}.Hint(), "Used for Run and Debug",
+		"Git", "2.55.0", "(bundled)", "Used for the Git panel",
+		"QEMU (x86-64)", "Install: " + toolchain.Status{Tool: tool("qemu-x86_64")}.Hint(), "Used for running and debugging",
 		"QEMU (ARM) (optional)", "Choose…",
 	} {
 		if !strings.Contains(all, want) {
@@ -105,13 +105,13 @@ func TestDoctor(t *testing.T) {
 		t.Errorf("settings file: %s, %v", data, err)
 	}
 	all = strings.Join(texts(dc.body), "\n")
-	if !strings.Contains(all, "(set in Doctor)") || !strings.Contains(all, "Use Default") {
+	if !strings.Contains(all, "(set in Doctor)") || !strings.Contains(all, "Use default") {
 		t.Errorf("the chosen path is not shown as set in Doctor:\n%s", all)
 	}
 
 	dc.set(tool("gdb"), "")
 	q.pumpUntil(t, "the check after Use Default", func() bool { return dc.checks == 3 })
-	if len(toolchain.CurrentOverrides()) != 0 || strings.Contains(strings.Join(texts(dc.body), "\n"), "Use Default") {
+	if len(toolchain.CurrentOverrides()) != 0 || strings.Contains(strings.Join(texts(dc.body), "\n"), "Use default") {
 		t.Errorf("Use Default left %v", toolchain.CurrentOverrides())
 	}
 }

@@ -49,8 +49,8 @@ func (v *View) newBar() blockBar {
 		return barAction{icon: icon, label: label, run: run, place: canvas.NewRectangle(nil)}
 	}
 	return blockBar{hover: -1, pressed: -1, actions: []barAction{
-		act(icons.Copy, "Copy Command", v.CopyCommand),
-		act(icons.FileText, "Copy Output", v.CopyOutput),
+		act(icons.Copy, "Copy command", v.CopyCommand),
+		act(icons.FileText, "Copy output", v.CopyOutput),
 		act(icons.Refresh, "Rerun", v.Rerun),
 		act(icons.ChevronDown, "Collapse", v.ToggleCollapse),
 		act(icons.TriangleAlert, "Send to Problems", func(b term.Block) {

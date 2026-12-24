@@ -73,9 +73,9 @@ func (t *terminalHost) noSession() fyne.CanvasObject {
 	if t.s.root != "" {
 		where = workspaceName(t.s.root)
 	}
-	b := kit.NewButton("New Terminal", t.newSession)
+	b := kit.NewButton("New terminal", t.newSession)
 	b.Variant = kit.ButtonCTA
-	words := append(emptyWords("No terminal session", "New Terminal starts a shell in "+where+"."), container.NewCenter(b))
+	words := append(emptyWords("No terminal session", "“New terminal” starts a shell in "+where+"."), container.NewCenter(b))
 	return t.s.newHero(150, 300, false, container.NewVBox(words...))
 }
 
@@ -178,7 +178,7 @@ func (t *terminalHost) newSession() {
 	}
 	ts := &termSession{name: fmt.Sprintf("Shell %d", t.next), kind: kindShell}
 	if err := t.launch(ts); err != nil {
-		t.show(placeholderAction(icons.Terminal, "The shell did not start", err.Error(), "Try Again", t.newSession))
+		t.show(placeholderAction(icons.Terminal, "The shell did not start", err.Error(), "Try again", t.newSession))
 		t.s.logf("Terminal: the shell did not start: %v", err)
 		return
 	}
@@ -334,7 +334,7 @@ func (t *terminalHost) restartSession(ts *termSession) {
 		return
 	}
 	if ts.kind == kindSerial || ts.kind == kindGDB {
-		t.s.Notify(notifications.Info, ts.name+" restarts with the machine", "Run or Debug starts QEMU again.")
+		t.s.Notify(notifications.Info, ts.name+" restarts with the machine", "“Run in QEMU” starts it again.")
 		return
 	}
 	if ts.again != nil {
@@ -348,7 +348,7 @@ func (t *terminalHost) restartSession(ts *termSession) {
 		if ts.argv != nil {
 			t.s.Notify(notifications.Error, "Cannot run "+ts.name, err.Error())
 		} else {
-			t.show(placeholderAction(icons.Terminal, "The shell did not start", err.Error(), "Try Again", t.restart))
+			t.show(placeholderAction(icons.Terminal, "The shell did not start", err.Error(), "Try again", t.restart))
 		}
 		return
 	}
@@ -450,7 +450,7 @@ func (t *terminalHost) renameSession(ts *termSession) {
 	}
 	entry := t.s.newDialogEntry()
 	entry.SetText(ts.name)
-	d := escForm("Rename Terminal", "Rename", "Cancel", []*widget.FormItem{widget.NewFormItem("Name", entry)},
+	d := escForm("Rename terminal", "Rename", "Cancel", []*widget.FormItem{widget.NewFormItem("Name", entry)},
 		func(ok bool) {
 			if ok {
 				t.rename(ts, entry.Text)

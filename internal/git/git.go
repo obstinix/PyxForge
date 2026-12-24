@@ -40,7 +40,7 @@ type Repo struct {
 type HooksPathError struct{ Path string }
 
 func (e *HooksPathError) Error() string {
-	return fmt.Sprintf("this repository's own Git configuration runs hooks from %s (core.hooksPath), and the folder isn't trusted: "+
+	return fmt.Sprintf("this repository's own Git configuration runs hooks from %s (core.hooksPath), and the folder is not trusted: "+
 		"trust it to let PyxForge run them, or do this from a terminal", e.Path)
 }
 

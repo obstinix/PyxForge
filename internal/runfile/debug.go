@@ -18,7 +18,7 @@ import (
 // at its first prompt (Plan.Type).
 
 // ErrNoDebugger means Debug Current File has no debugger for files of this kind.
-var ErrNoDebugger = errors.New("not a file Debug Current File knows how to debug")
+var ErrNoDebugger = errors.New("not a file “Debug current file” knows how to debug")
 
 // Debuggable lists the languages Debug Current File knows, for messages.
 const Debuggable = "C, C++ and Rust (GDB), Python (pdb), JavaScript (node inspect), Go (Delve) and Java (jdb)"

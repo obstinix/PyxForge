@@ -60,7 +60,7 @@ func (s *Shell) runCurrentFile(mode runMode) {
 		}
 		return
 	}
-	s.Notify(notifications.Info, "No file to run", "Open a file in the editor first; Run Current File runs the one shown.")
+	s.Notify(notifications.Info, "No file to run", "Open a file in the editor first; “Run current file” runs the one shown.")
 }
 
 // runFile runs one file by its language, or debugs it.
@@ -80,10 +80,10 @@ func (s *Shell) runFile(path string, mode runMode) {
 	var missing *runfile.MissingError
 	switch {
 	case errors.Is(err, runfile.ErrNoDebugger):
-		s.Notify(notifications.Info, "Cannot debug "+name, "Debug Current File knows "+runfile.Debuggable+". Run Current File runs it.")
+		s.Notify(notifications.Info, "Cannot debug "+name, "“Debug current file” knows "+runfile.Debuggable+". “Run current file” runs it.")
 		return
 	case errors.Is(err, runfile.ErrUnknown):
-		s.Notify(notifications.Info, "Cannot run "+name, "Run Current File knows "+runfile.Known+". A project builds and boots through pyxforge.toml (Run menu).")
+		s.Notify(notifications.Info, "Cannot run "+name, "“Run current file” knows "+runfile.Known+". A project builds and boots through pyxforge.toml (Run menu).")
 		return
 	case errors.As(err, &missing):
 		s.offerTool(missing.Tools[0], missing.Language, missing.Hint)

@@ -219,9 +219,9 @@ func (s *Shell) newEntryIn(dir bool, folder string) {
 			start = filepath.ToSlash(rel) + "/"
 		}
 	}
-	what, verb := "File", "Create File"
+	what, verb := "File", "Create file"
 	if dir {
-		what, verb = "Folder", "Create Folder"
+		what, verb = "Folder", "Create folder"
 	}
 	entry := s.newDialogEntry()
 	entry.SetText(start)

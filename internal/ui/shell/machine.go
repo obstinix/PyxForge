@@ -99,9 +99,9 @@ func (s *Shell) buildMachine() (*container.TabItem, *container.TabItem) {
 	m.run = s.newCommandButton(icons.Play, "Run in QEMU", "run.run")
 	m.debug = s.newCommandButton(icons.Bug, "Debug in QEMU", "run.debug")
 	m.pause = kit.NewIconButton(icons.Pause, "Pause", m.togglePause)
-	m.step = kit.NewIconButton(icons.StepForward, "Step Into", m.stepInstruction)
+	m.step = kit.NewIconButton(icons.StepForward, "Step into", m.stepInstruction)
 	m.stop = s.newCommandButton(icons.Square, "Stop QEMU", "run.stop")
-	m.resetBtn = kit.NewIconButton(icons.Refresh, "Reset the Machine", m.reset)
+	m.resetBtn = kit.NewIconButton(icons.Refresh, "Reset the machine", m.reset)
 	m.controls = container.NewHBox(m.state, layout.NewSpacer(), m.run, m.debug, m.pause, m.step, m.resetBtn, m.stop)
 
 	m.monitor = kit.NewField()
@@ -109,8 +109,8 @@ func (s *Shell) buildMachine() (*container.TabItem, *container.TabItem) {
 	m.monitor.OnSubmitted = m.runMonitor
 	// In a scroll: the dock may be shorter than the message, which must not spill over the bar.
 	m.setupView = container.NewVScroll(placeholderAction(icons.CPU, "No machine set up",
-		"Run and Debug in QEMU boot this project from the [qemu] table of "+config.FileName+".",
-		"Set Up Machine…", m.setup))
+		"“Run in QEMU” and “Debug in QEMU” boot this project from the [qemu] table of "+config.FileName+".",
+		"Set up machine…", m.setup))
 	body := container.NewStack(m.machineSummary(), m.setupView)
 	m.qemuTab = container.NewTabItem("QEMU", container.NewBorder(dockBar(m.controls), dockField(m.monitor), nil, nil, body))
 	m.showSetup()
@@ -145,7 +145,7 @@ func (m *machine) sync() {
 	} else {
 		m.pause.Icon, m.pause.Label = icons.Pause, m.s.withKey("Pause", "debug.pause")
 	}
-	m.step.Label = m.s.withKey("Step Into", "debug.stepInstruction")
+	m.step.Label = m.s.withKey("Step into", "debug.stepInstruction")
 	wait := "QEMU is starting"
 	if m.inst != nil { // while GDB attaches, QEMU must not be resumed behind its back
 		wait = "GDB is attaching"
@@ -207,7 +207,7 @@ func (m *machine) start(debug bool) {
 		m.showTab()
 		m.showSetup()
 		m.s.choose("No machine set up", "This project has no [qemu] table in "+config.FileName+" saying what to boot. Set one up: the file to boot, the QEMU that boots it, and the port GDB connects to.",
-			choice{label: "Set Up Machine…", primary: true, run: m.setupForm})
+			choice{label: "Set up machine…", primary: true, run: m.setupForm})
 		return
 	case err != nil:
 		m.s.choose("Cannot run: "+config.FileName+" has a problem", err.Error(),
@@ -274,17 +274,21 @@ func (m *machine) launch(debug bool) {
 		}
 		opts := qemu.Options{Root: root, Debug: debug, OnOutput: out.AddText, Defaults: defaults}
 		if cfg.Qemu.Snapshots && cfg.Qemu.BootImage != "" {
-			// Boot through the overlay that holds machine snapshots; without it, boot the image.
+			// Boot through the overlay that holds the machine's states; without it, boot the image.
 			dir, err := qemu.OverlayDir(root)
 			if err == nil {
 				var made string
 				opts.Overlay, made, err = qemu.PrepareOverlay(m.life, filepath.Join(root, filepath.FromSlash(cfg.Qemu.BootImage)), dir)
-				if err == nil && made != "" {
-					out.Add("==> New snapshot overlay: " + made + "; earlier machine snapshots no longer apply")
+				switch {
+				case err != nil || made == "":
+				case made == qemu.NewOverlay:
+					out.Add("==> Machine states are saved in " + made)
+				default:
+					out.Add("==> " + made + ": earlier machine states no longer apply")
 				}
 			}
 			if err != nil {
-				out.Add("==> Machine snapshots unavailable: " + err.Error())
+				out.Add("==> Machine states cannot be saved: " + err.Error())
 			}
 		}
 		ctx, cancel := context.WithTimeout(m.life, 20*time.Second)

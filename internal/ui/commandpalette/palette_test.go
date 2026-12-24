@@ -19,7 +19,7 @@ func TestPalette(t *testing.T) {
 	items := []Item{
 		{Title: "Toggle Explorer", Detail: "View", Run: func() { ran = "explorer" }},
 		{Title: "Toggle Inspector", Detail: "View", Run: func() { ran = "inspector" }},
-		{Title: "Change Theme", Detail: "Preferences", Run: func() { ran = "theme" }},
+		{Title: "Change theme", Detail: "Preferences", Run: func() { ran = "theme" }},
 	}
 	p.Show("Run a command", items)
 	if !p.Visible() || len(p.Results()) != 3 || w.Canvas().Focused() != p.entry {

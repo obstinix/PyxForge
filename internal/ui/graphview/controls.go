@@ -63,7 +63,7 @@ const ControlsWidth = 300
 func NewControls(v *View) *Controls {
 	c := &Controls{v: v, sections: map[string]*section{}, Presets: map[string]Settings{}}
 	c.count = kit.NewText("", kit.Label, kit.Secondary)
-	c.collapse = kit.NewIconButton(icons.ChevronDown, "Show Graph Controls", c.toggle)
+	c.collapse = kit.NewIconButton(icons.ChevronDown, "Show graph controls", c.toggle)
 	c.collapse.Side = theme.IconButtonSmall
 	title := kit.NewText("Graph", kit.Strong, kit.Primary)
 	c.head = container.New(layout.NewCustomPaddedLayout(0, 0, theme.Space2, 0),
@@ -87,9 +87,9 @@ func (c *Controls) toggle() {
 	} else {
 		c.scroll.Hide()
 	}
-	c.collapse.Icon, c.collapse.Label = icons.ChevronDown, "Show Graph Controls"
+	c.collapse.Icon, c.collapse.Label = icons.ChevronDown, "Show graph controls"
 	if c.open {
-		c.collapse.Icon, c.collapse.Label = icons.ChevronUp, "Hide Graph Controls"
+		c.collapse.Icon, c.collapse.Label = icons.ChevronUp, "Hide graph controls"
 	}
 	c.collapse.Refresh()
 	c.Float.Refresh()
@@ -201,7 +201,7 @@ func (c *Controls) Rebuild() {
 			q := kit.NewField()
 			q.SetText(s.Groups[gi].Query)
 			q.OnChanged = func(t string) { c.set(func(s *Settings) { s.Groups[gi].Query = t }) }
-			del := kit.NewIconButton(icons.X, "Remove Group", func() {
+			del := kit.NewIconButton(icons.X, "Remove group", func() {
 				c.set(func(s *Settings) { s.Groups = slices.Delete(slices.Clone(s.Groups), gi, gi+1) })
 				c.Rebuild()
 			})
