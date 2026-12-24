@@ -19,14 +19,17 @@ text is kept. Go modules are listed by `go list -m all` and checked by
 | Nord palette | Nord theme | MIT | [`third_party/nord/LICENSE`](../third_party/nord/LICENSE) | `nordtheme/nord` `src/nord.css` |
 | Oxocarbon palette | Oxocarbon theme | MIT | [`third_party/oxocarbon/LICENSE`](../third_party/oxocarbon/LICENSE) | `nyoom-engineering/oxocarbon.nvim` |
 | Nightfox palette | Carbonfox theme | MIT | [`third_party/nightfox/LICENSE`](../third_party/nightfox/LICENSE) | `EdenEast/nightfox.nvim` `palette/carbonfox.lua` |
+| Solarized palette | Solarized Dark, Light themes | MIT | [`third_party/solarized/LICENSE`](../third_party/solarized/LICENSE) | `altercation/solarized` `README.md` |
+| Dracula palette | Dracula theme | MIT | [`third_party/dracula/LICENSE`](../third_party/dracula/LICENSE) | `dracula/spec` `dracula-spec.md` |
+| Ayu palette | Ayu Mirage theme | MIT | [`third_party/ayu/LICENSE`](../third_party/ayu/LICENSE) | `ayu-theme/ayu-colors` `themes/mirage.yaml` |
 
 The compass in characters (`internal/ui/asciiart/compass.png`) is obstinix's own picture, from PyxForge's
 website: `src/assets/art/compass-wide.webp` in
 [pyxforge-distribution](https://github.com/obstinix/pyxforge-distribution). `tools/compassgrid` reduces it to a
 grid of brightness.
 
-The house themes (Smoked Kraft, Ink & Paper, Verdigris Forge, Monochrome) and the contrast themes
-(Pure Black, High Contrast Dark and Light) are PyxForge's own. Community palettes are used as
+The house themes (Pyxis, Engraving, Smoked Kraft, Ink & Paper, Verdigris Forge, Monochrome, VGA and
+Phosphor) and the contrast themes (Pure Black, High Contrast Dark and Light) are PyxForge's own. Community palettes are used as
 their authors publish them, mapped to PyxForge's roles; where a published colour misses PyxForge's
 contrast targets (4.5:1 for text, syntax and status colours), the theme builder moves it toward
 the text's end of the scale, keeping its hue (`internal/ui/theme/build.go`).

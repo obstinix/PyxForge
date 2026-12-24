@@ -16,6 +16,9 @@ const (
 	nord           = "Nord · MIT, Copyright (c) 2016-present Sven Greb"
 	oxocarbon      = "Oxocarbon · MIT, Copyright (c) 2022 Riccardo Mazzarini"
 	nightfox       = "Nightfox (Carbonfox) · MIT, Copyright (c) 2021 James Simpson"
+	dracula        = "Dracula · MIT, Copyright (c) 2023 Dracula Theme"
+	solarized      = "Solarized · MIT, Copyright (c) 2011 Ethan Schoonover"
+	ayu            = "Ayu · MIT, Copyright (c) Konstantin Pschera"
 )
 
 // Contrast themes: the user's accent applies.
@@ -193,3 +196,49 @@ var (
 		accent: "#33b1ff", ansi: [16]string{"#282828", "#ee5396", "#25be6a", "#08bdba", "#78a9ff", "#be95ff", "#33b1ff", "#dfdfe0",
 			"#484848", "#f16da6", "#46c880", "#2dc7c4", "#8cb6ff", "#c8a5ff", "#52bdff", "#e4e4e5"}})
 )
+
+// Dracula, from dracula/spec dracula-spec.md; the surfaces besides the background are its own for VS
+// Code (dracula/visual-studio-code src/dracula.yml).
+var Dracula = build(spec{id: "dracula", name: "Dracula", family: "Dracula", credit: dracula,
+	base: "#282A36", raised: "#21222C", sunken: "#191A21", overlay: "#343746",
+	text: "#F8F8F2", text2: "#C5C6C8", text3: "#6272A4",
+	ok: "#50FA7B", warn: "#FFB86C", err: "#FF5555", info: "#8BE9FD",
+	comment: "#6272A4", keyword: "#FF79C6", typ: "#8BE9FD", fn: "#50FA7B", variable: "#F8F8F2",
+	constant: "#BD93F9", str: "#F1FA8C", number: "#BD93F9", operator: "#FF79C6", attribute: "#50FA7B",
+	accent: "#BD93F9", ansi: [16]string{"#21222C", "#FF5555", "#50FA7B", "#F1FA8C", "#BD93F9", "#FF79C6", "#8BE9FD", "#F8F8F2",
+		"#6272A4", "#FF6E6E", "#69FF94", "#FFFFA5", "#D6ACFF", "#FF92DF", "#A4FFFF", "#FFFFFF"}})
+
+// solarizedTheme is one of the two sides of Solarized: the tones run from the background, and the
+// accents are the same on both.
+func solarizedTheme(id, name string, light bool, base, raised, sunken, overlay, text, text2, text3 string) Palette {
+	return build(spec{id: id, name: name, family: "Solarized", credit: solarized, light: light,
+		base: base, raised: raised, sunken: sunken, overlay: overlay,
+		text: text, text2: text2, text3: text3,
+		ok: "#859900", warn: "#b58900", err: "#dc322f", info: "#268bd2",
+		comment: text3, keyword: "#859900", typ: "#b58900", fn: "#268bd2", variable: text,
+		constant: "#cb4b16", str: "#2aa198", number: "#d33682", operator: "#859900", attribute: "#6c71c4",
+		// The terminal's colours as published, but for bright black, which is the background of the dark
+		// side: what a shell writes in it, a comment or a suggestion, would not be seen.
+		accent: "#268bd2", ansi: [16]string{"#073642", "#dc322f", "#859900", "#b58900", "#268bd2", "#d33682", "#2aa198", "#eee8d5",
+			"#586e75", "#cb4b16", "#586e75", "#657b83", "#839496", "#6c71c4", "#93a1a1", "#fdf6e3"}})
+}
+
+// Solarized, from altercation/solarized README.md; the surfaces it does not name are those of its VS
+// Code themes.
+var (
+	SolarizedDark = solarizedTheme("solarized-dark", "Solarized Dark", false,
+		"#002b36", "#073642", "#00212b", "#073642", "#93a1a1", "#839496", "#586e75")
+	SolarizedLight = solarizedTheme("solarized-light", "Solarized Light", true,
+		"#fdf6e3", "#eee8d5", "#f5edd8", "#eee8d5", "#586e75", "#657b83", "#93a1a1")
+)
+
+// AyuMirage, from ayu-theme/ayu-colors themes/mirage.yaml, with the values ayu-theme/vscode-ayu works
+// out from it; its translucent text laid over its background, a little stronger.
+var AyuMirage = build(spec{id: "ayu-mirage", name: "Ayu Mirage", family: "Ayu", credit: ayu,
+	base: "#242936", raised: "#1f2430", sunken: "#181c26", overlay: "#282e3b",
+	text: "#d7d4cb", text2: "#9fabc1", text3: "#737d8f",
+	ok: "#87d96c", warn: "#ffcc66", err: "#ff6666", info: "#73d0ff",
+	comment: "#6e7c8f", keyword: "#ffa659", typ: "#73d0ff", fn: "#ffcd66", variable: "#d7d4cb",
+	constant: "#dfbfff", str: "#d5ff80", number: "#dfbfff", operator: "#f29e74", attribute: "#d9be98",
+	accent: "#ffcc66", ansi: [16]string{"#171b24", "#f28273", "#87d96c", "#fcca60", "#6acdff", "#ddbbff", "#93e2c8", "#c7c7c7",
+		"#686868", "#f28779", "#d5ff80", "#ffcd66", "#73d0ff", "#dfbfff", "#95e6cb", "#ffffff"}})

@@ -94,10 +94,16 @@ func glassContrastAt(t *testing.T, size fyne.Size) {
 	q.pumpUntil(t, "the file to open", func() bool { return s.activeDoc() != nil })
 	s.Commands().Run("edit.selectAll")
 	drainQueue(q)
+	// The hand-made accents on PyxForge's older themes, and the first on the others, whose accents one
+	// function fits; every accent on every theme when asked, which takes ten minutes.
+	accents, all := theme.HouseAccents, os.Getenv("PYXFORGE_GLASS_ALL") != ""
+	if all {
+		accents = theme.Accents
+	}
 	for _, p := range theme.Palettes {
-		for _, a := range theme.HouseAccents {
-			if p.Fixed != nil && a.ID != theme.HouseAccents[0].ID {
-				continue // a community theme keeps its own accent: the second would repeat the first
+		for i, a := range accents {
+			if p.Fixed != nil && i > 0 && !all {
+				continue
 			}
 			t.Run(p.ID+"-"+a.ID, func(t *testing.T) {
 				s.SetSelection(theme.Selection{PaletteID: p.ID, AccentID: a.ID})

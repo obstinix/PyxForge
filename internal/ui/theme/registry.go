@@ -11,16 +11,19 @@ import (
 const SystemID = "system"
 
 // House are PyxForge's own themes; Palettes lists every selectable theme in menu order: the
-// house themes, the contrast themes, then the community themes by family.
+// house themes, the contrast themes, then the community themes by family, in the order that fills
+// the rows of the theme picker.
 var (
-	House    = []Palette{SmokedKraft, InkPaper, VerdigrisForge, Monochrome}
+	House    = []Palette{Pyxis, Engraving, SmokedKraft, InkPaper, VerdigrisForge, Monochrome, VGA, Phosphor}
 	Palettes = append(append([]Palette{}, House...),
 		PureBlack, HighContrastDark, HighContrastLight,
+		SolarizedDark, SolarizedLight,
 		CatppuccinMocha, CatppuccinMacchiato, CatppuccinFrappe, CatppuccinLatte,
+		Nord,
 		RosePine, RosePineMoon, RosePineDawn,
 		TokyoNight, TokyoNightStorm,
 		KanagawaWave, KanagawaDragon, KanagawaLotus,
-		GruvboxMaterial, Everforest, Nord, Oxocarbon, Carbonfox)
+		Dracula, AyuMirage, GruvboxMaterial, Everforest, Oxocarbon, Carbonfox)
 )
 
 // Accents lists the accents in menu order: the theme's own, the two

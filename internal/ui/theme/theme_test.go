@@ -25,9 +25,9 @@ func everyCombination() []Tokens {
 }
 
 func TestRegistryIsConsistent(t *testing.T) {
-	// Four house themes with both accents, three contrast themes and 17
-	// community themes, each of those with its own accent.
-	if len(House) != 4 || len(Accents) != 9 || len(Palettes) != 24 {
+	// Eight house themes, three contrast themes and 21 community themes, each of those with its
+	// own accent.
+	if len(House) != 8 || len(Accents) != 9 || len(Palettes) != 32 {
 		t.Fatalf("have %d house themes, %d accents, %d themes in all", len(House), len(Accents), len(Palettes))
 	}
 	seen := map[string]bool{}
@@ -212,7 +212,7 @@ func TestPalettesAreDistinct(t *testing.T) {
 	// PyxForge's own and the contrast themes; a community theme is its authors' design.
 	var ours []Palette
 	for _, p := range Palettes {
-		if p.Fixed == nil {
+		if p.Credit == "" {
 			ours = append(ours, p)
 		}
 	}
