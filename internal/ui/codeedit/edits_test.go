@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"fyne.io/fyne/v2"
+	"fyne.io/fyne/v2/canvas"
 	"fyne.io/fyne/v2/driver/desktop"
 	"fyne.io/fyne/v2/test"
 
@@ -92,6 +93,29 @@ func TestMarksFollowTheirLines(t *testing.T) {
 	e.Buf.Delete(Range{Start: Pos{Line: 2}, End: Pos{Line: 3}})
 	if len(e.Marks()) != 0 || len(e.Diagnostics()) != 1 {
 		t.Errorf("after the line went: marks %v, problems %+v", e.Marks(), e.Diagnostics())
+	}
+}
+
+// TestResizeDrawsTheRest: an editor made larger shows the lines and the width it gained at once. It
+// waited for the next change, so a window that was maximized had an empty foot.
+func TestResizeDrawsTheRest(t *testing.T) {
+	test.NewTempApp(t)
+	e, _, _ := open(t, "a.txt", strings.Repeat("line\n", 200))
+	e.Resize(fyne.NewSize(300, 6*e.cellH))
+	e.Resize(fyne.NewSize(900, 30*e.cellH))
+	lines, wide := 0, float32(0)
+	for _, o := range test.WidgetRenderer(e).Objects() {
+		switch o := o.(type) {
+		case *canvas.Text:
+			if o.Text == "line" {
+				lines++
+			}
+		case *canvas.Rectangle:
+			wide = max(wide, o.Position().X+o.Size().Width)
+		}
+	}
+	if lines < 30 || wide < 899 {
+		t.Errorf("%d lines are drawn and the current line ends at %v, want 30 and 900", lines, wide)
 	}
 }
 

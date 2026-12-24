@@ -13,6 +13,7 @@ import (
 )
 
 type renderer struct {
+	laid    fyne.Size
 	e       *Editor
 	bg      *canvas.Rectangle
 	objects []fyne.CanvasObject
@@ -23,6 +24,10 @@ func (r *renderer) Layout(s fyne.Size) {
 	e := r.e
 	e.rows = max(int(s.Height/e.cellH), 1)
 	e.cols = max(int((s.Width-e.gutterWidth())/e.cellW), 1)
+	if s != r.laid { // more or fewer lines, and longer ones, to draw
+		r.laid = s
+		r.Refresh()
+	}
 }
 
 func (r *renderer) MinSize() fyne.Size { return fyne.NewSize(r.e.cellW*24, r.e.cellH*3) }

@@ -668,6 +668,7 @@ func (v *View) CreateRenderer() fyne.WidgetRenderer {
 }
 
 type renderer struct {
+	laid    fyne.Size
 	v       *View
 	bg      *canvas.Rectangle
 	objects []fyne.CanvasObject
@@ -676,6 +677,10 @@ type renderer struct {
 func (r *renderer) Layout(s fyne.Size) {
 	r.bg.Resize(s)
 	r.v.fit(s)
+	if s != r.laid { // what stands at the right follows it, though no column was gained
+		r.laid = s
+		r.Refresh()
+	}
 }
 
 func (r *renderer) MinSize() fyne.Size { return fyne.NewSize(r.v.cellW*10, r.v.cellH*2) }
