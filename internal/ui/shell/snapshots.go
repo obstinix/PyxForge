@@ -54,12 +54,11 @@ func (s *Shell) buildSnapshots() *container.TabItem {
 	})
 	title := kit.NewText("Diagnostic snapshots record a paused machine; machine states restore one", kit.Body, kit.Secondary)
 	title.TextSize = theme.TextSmall
-	bar := kit.Row(theme.TabBarHeight, container.NewHBox(title, layout.NewSpacer(), capture, compare, save, refresh))
-	top := container.NewVBox(container.New(layout.NewCustomPaddedLayout(0, 0, theme.Space2, theme.Space1), bar), kit.NewRule(false))
+	top := dockBar(container.NewHBox(title, layout.NewSpacer(), capture, compare, save, refresh))
 	p.diagBox = container.NewVBox()
 	p.machBox = container.NewVBox()
-	lists := container.NewVScroll(container.New(layout.NewCustomPaddedLayout(theme.Space1, theme.Space1, theme.Space2, theme.Space2),
-		container.NewVBox(p.diagBox, p.machBox)))
+	lists := container.NewVScroll(container.New(layout.NewCustomPaddedLayout(theme.Space1, theme.Space2, dockInset, dockInset),
+		container.New(layout.NewCustomPaddedVBoxLayout(theme.Space2), p.diagBox, p.machBox)))
 	split := newSashSplit(0.55, lists, p.out.Widget())
 	p.tab = container.NewTabItem("Snapshots", container.NewBorder(top, nil, nil, nil, split))
 	p.show()
@@ -108,7 +107,7 @@ func (p *snapshotPanel) refresh() {
 // show lays out both lists with each entry's actions.
 func (p *snapshotPanel) show() {
 	p.diagBox.RemoveAll()
-	p.diagBox.Add(container.NewPadded(kit.Title(fmt.Sprintf("Diagnostic snapshots (%d)", len(p.diag)))))
+	p.diagBox.Add(countedTitle("Diagnostic snapshots", len(p.diag)))
 	if len(p.diag) == 0 {
 		p.diagBox.Add(hint("None yet. Capture records registers, flags, code, stack and memory while the machine is paused."))
 	}
@@ -117,13 +116,13 @@ func (p *snapshotPanel) show() {
 		label.Truncation = fyne.TextTruncateEllipsis
 		cmp := lowButton("Compare", func() { p.compareFrom(sn) })
 		del := lowButton("Delete", func() { p.deleteDiag(sn) })
-		p.diagBox.Add(container.NewBorder(nil, nil, nil, container.NewHBox(cmp, del), label))
+		p.diagBox.Add(container.NewBorder(nil, nil, nil, container.NewHBox(cmp, del), flushText(label)))
 	}
 	if p.s.mach.inst == nil {
 		p.machine = nil
 	}
 	p.machBox.RemoveAll()
-	p.machBox.Add(container.NewPadded(kit.Title(fmt.Sprintf("Machine states (%d)", len(p.machine)))))
+	p.machBox.Add(countedTitle("Machine states", len(p.machine)))
 	switch {
 	case p.s.mach.inst == nil:
 		p.machBox.Add(hint("QEMU is not running. Machine states are listed while it runs; set snapshots = true under [qemu] to save them."))
@@ -135,14 +134,14 @@ func (p *snapshotPanel) show() {
 		label.Truncation = fyne.TextTruncateEllipsis
 		restore := lowButton("Restore", func() { p.restoreMachine(ms.Tag) })
 		del := lowButton("Delete", func() { p.deleteMachine(ms.Tag) })
-		p.machBox.Add(container.NewBorder(nil, nil, nil, container.NewHBox(restore, del), label))
+		p.machBox.Add(container.NewBorder(nil, nil, nil, container.NewHBox(restore, del), flushText(label)))
 	}
 }
 
 func hint(text string) fyne.CanvasObject {
 	l := kit.NewNote(text)
 	l.Wrapping = fyne.TextWrapWord
-	return l
+	return flushText(l)
 }
 
 func lowButton(label string, run func()) *kit.Button {

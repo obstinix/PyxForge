@@ -20,6 +20,7 @@ type Dropdown struct {
 	Options   []string
 	Selected  string
 	Label     string // its accessible name (the setting row's title)
+	Compact   bool   // 24 px high instead of 32: in a bar
 	OnChanged func(string)
 
 	hovered, focused bool
@@ -194,7 +195,11 @@ func (r *dropdownRenderer) MinSize() fyne.Size {
 	for _, o := range r.d.Options {
 		w = max(w, fyne.MeasureText(o, theme.TextBody, fyne.TextStyle{}).Width)
 	}
-	return fyne.NewSize(w+2*theme.Space3+theme.IconSize+theme.Space1, ButtonHeight)
+	h := ButtonHeight
+	if r.d.Compact {
+		h = theme.Space6
+	}
+	return fyne.NewSize(w+2*theme.Space3+theme.IconSize+theme.Space1, h)
 }
 
 func (r *dropdownRenderer) Objects() []fyne.CanvasObject {

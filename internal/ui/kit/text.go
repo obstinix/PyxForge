@@ -17,7 +17,6 @@ type Text struct {
 	Role     Role
 	Face     Face
 	TextSize float32 // 0 means the face's default size
-	Upper    bool    // uppercase, for panel titles and section labels only
 	Align    fyne.TextAlign
 	Fit      bool // shortened with an ellipsis to the width it is given, which it does not ask for
 }
@@ -29,27 +28,15 @@ func NewText(s string, f Face, r Role) *Text {
 	return t
 }
 
-// Title returns an uppercase panel title in the display face, Geist SemiBold (DESIGN_SYSTEM.md §7).
-func Title(s string) *Text {
-	t := NewText(s, Display, Secondary)
-	t.Upper = true
-	t.TextSize = theme.TextSmall
-	return t
-}
+// Title is the heading over a group of rows or controls.
+func Title(s string) *Text { return NewText(s, Label, Secondary) }
 
 // Width is how wide the whole text is.
-func (t *Text) Width() float32 { return t.measure(t.shown()).Width }
+func (t *Text) Width() float32 { return t.measure(t.Text).Width }
 
 func (t *Text) measure(s string) fyne.Size {
 	z, _ := fyne.CurrentApp().Driver().RenderedTextSize(s, t.size(), t.style(), t.Face.font())
 	return z
-}
-
-func (t *Text) shown() string {
-	if t.Upper {
-		return strings.ToUpper(t.Text)
-	}
-	return t.Text
 }
 
 func (t *Text) size() float32 {
@@ -63,7 +50,7 @@ func (t *Text) style() fyne.TextStyle { return fyne.TextStyle{Monospace: t.Face 
 
 // fitted is the text, with its end left out where it does not fit the width.
 func (t *Text) fitted(w float32) string {
-	s := t.shown()
+	s := t.Text
 	if !t.Fit || t.measure(s).Width <= w+0.5 {
 		return s
 	}
@@ -90,7 +77,7 @@ type textRenderer struct {
 }
 
 func (r *textRenderer) Refresh() {
-	r.c.Text = r.t.shown()
+	r.c.Text = r.t.Text
 	if w := r.t.Size().Width; w > 0 {
 		r.c.Text = r.t.fitted(w)
 	}

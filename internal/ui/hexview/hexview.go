@@ -218,7 +218,10 @@ func (v *View) offsetDigits() int {
 	return max(len(fmt.Sprintf("%x", v.Base+uint64(max(v.size-1, 0)))), 8)
 }
 
-func (v *View) xHex() float32  { return v.cellW * float32(v.offsetDigits()+3) }
+// Inset is the space beside the rows.
+const Inset = theme.Space4
+
+func (v *View) xHex() float32  { return Inset + v.cellW*float32(v.offsetDigits()+2) }
 func (v *View) xText() float32 { return v.xHex() + v.cellW*float32(v.hexSpan()+2) }
 
 // widthFor is how wide the view must be to show per bytes a row.
@@ -515,7 +518,7 @@ func (r *renderer) Refresh() {
 				box.StrokeColor, box.StrokeWidth = ring, 1
 			}
 		}
-		text(fmt.Sprintf("%0*x", digits, v.Base+uint64(first)), t.Text.Tertiary, v.cellW, y)
+		text(fmt.Sprintf("%0*x", digits, v.Base+uint64(first)), t.Text.Tertiary, Inset, y)
 		// One text per class for the hex and one for the characters, blanks elsewhere: the
 		// columns stay aligned, and a row costs at most a dozen texts.
 		var hex, chars [nClass][]byte

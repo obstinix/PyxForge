@@ -10,11 +10,13 @@ import (
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/container"
+	"fyne.io/fyne/v2/layout"
 	"fyne.io/fyne/v2/widget"
 	"github.com/obstinix/PyxForge/internal/askpass"
 	"github.com/obstinix/PyxForge/internal/git"
 	"github.com/obstinix/PyxForge/internal/ui/kit"
 	"github.com/obstinix/PyxForge/internal/ui/notifications"
+	"github.com/obstinix/PyxForge/internal/ui/theme"
 )
 
 // The Git tab's work with other repositories and with Git's own state:
@@ -356,7 +358,7 @@ func (g *gitPanel) showOperation(op, message string) {
 	abort := kit.NewButton("Abort", g.abortOperation)
 	cont := kit.NewButton("Continue", g.continueOperation)
 	cont.Variant = kit.ButtonCTA
-	g.banner.Add(container.NewPadded(container.NewBorder(nil, nil, nil, container.NewHBox(abort, cont), label)))
+	g.banner.Add(container.New(layout.NewCustomPaddedLayout(theme.Space1, theme.Space1, dockInset-textPad, theme.Space2), container.NewBorder(nil, nil, nil, container.NewHBox(abort, cont), label)))
 	g.banner.Add(kit.NewRule(false))
 	g.banner.Refresh()
 	if message != "" && strings.TrimSpace(g.message.Text) == "" {

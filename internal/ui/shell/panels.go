@@ -151,20 +151,29 @@ func (l *heroLayout) MinSize(o []fyne.CanvasObject) fyne.Size {
 	return fyne.NewSize(120, o[1].MinSize().Height+2*theme.Space3)
 }
 
-// sidePanel is the inspector's frame. Its surface is the card inside it (sideCard), docked at the
-// window's right or, below DockBreakpoint, floating over the editor; the card's
-// own shadow sets it apart there. One widget, so nothing is re-parented when the window is
-// resized.
+// sidePanel is the inspector's frame, docked at the window's right or, below DockBreakpoint,
+// floating over the editor. One widget, so nothing is re-parented when the window is resized.
 type sidePanel struct {
 	widget.BaseWidget
-	content  fyne.CanvasObject
+	surface  *kit.Float
+	content  fyne.CanvasObject // the surface, in its region
 	floating bool
 }
 
-func newSidePanel(content fyne.CanvasObject) *sidePanel {
-	p := &sidePanel{content: content}
+func newSidePanel(surface *kit.Float, content fyne.CanvasObject) *sidePanel {
+	p := &sidePanel{surface: surface, content: content}
 	p.ExtendBaseWidget(p)
 	return p
+}
+
+// setFloating docks the panel, or lets it float: only then it has round corners and a shadow.
+func (p *sidePanel) setFloating(on bool) {
+	p.floating = on
+	p.surface.Flush, p.surface.Padding = !on, 0
+	if on {
+		p.surface.Padding = theme.Space1
+	}
+	p.surface.Refresh()
 }
 
 func (p *sidePanel) CreateRenderer() fyne.WidgetRenderer {
@@ -206,11 +215,7 @@ func (s *statusItem) SetText(t string) {
 }
 
 func (s *statusItem) CreateRenderer() fyne.WidgetRenderer {
-	row := container.NewHBox(s.text)
-	if s.icon != nil {
-		row.Objects = append([]fyne.CanvasObject{s.icon}, row.Objects...)
-	}
-	r := &statusItemRenderer{s: s, wash: canvas.NewRectangle(color.Transparent), ring: kit.NewFocusRing(), row: row}
+	r := &statusItemRenderer{s: s, wash: canvas.NewRectangle(color.Transparent), ring: kit.NewFocusRing()}
 	r.Refresh()
 	return r
 }
@@ -252,8 +257,11 @@ func (a *statusAction) TypedKey(e *fyne.KeyEvent)      { activateKey(0, e, a.Tap
 type statusItemRenderer struct {
 	s          *statusItem
 	wash, ring *canvas.Rectangle
-	row        *fyne.Container
+	size       fyne.Size
 }
+
+// statusPad is the space beside a status item's icon and words.
+const statusPad = theme.Space2
 
 func (r *statusItemRenderer) Refresh() {
 	r.wash.FillColor = color.Transparent
@@ -265,24 +273,48 @@ func (r *statusItemRenderer) Refresh() {
 	}
 	r.wash.Refresh()
 	kit.StyleFocusRing(r.ring, r.s.focused)
-	r.row.Refresh()
+	if r.s.icon != nil {
+		r.s.icon.Refresh()
+	}
+	r.s.text.Refresh()
+	r.Layout(r.size)
 }
 
 func (r *statusItemRenderer) Layout(s fyne.Size) {
+	r.size = s
 	r.wash.Resize(s)
 	r.ring.Move(fyne.NewPos(1, 1))
 	r.ring.Resize(fyne.NewSize(s.Width-2, s.Height-2))
-	m := r.row.MinSize()
-	r.row.Resize(m)
-	r.row.Move(fyne.NewPos(theme.Space2, (s.Height-m.Height)/2))
+	x := statusPad
+	for _, o := range r.parts() {
+		m := o.MinSize()
+		o.Resize(m)
+		o.Move(fyne.NewPos(x, (s.Height-m.Height)/2))
+		x += m.Width + theme.Space1
+	}
+}
+
+// parts are the icon, if there is one, and the words, if there are any.
+func (r *statusItemRenderer) parts() []fyne.CanvasObject {
+	var out []fyne.CanvasObject
+	if r.s.icon != nil {
+		out = append(out, r.s.icon)
+	}
+	if r.s.text.Text != "" {
+		out = append(out, r.s.text)
+	}
+	return out
 }
 
 func (r *statusItemRenderer) MinSize() fyne.Size {
-	m := r.row.MinSize()
-	return fyne.NewSize(m.Width+2*theme.Space2, theme.StatusBarHeight)
+	w := 2*statusPad - theme.Space1
+	for _, o := range r.parts() {
+		w += o.MinSize().Width + theme.Space1
+	}
+	return fyne.NewSize(w, theme.StatusBarHeight)
 }
 
 func (r *statusItemRenderer) Objects() []fyne.CanvasObject {
-	return []fyne.CanvasObject{r.wash, r.row, r.ring}
+	return append(append([]fyne.CanvasObject{r.wash}, r.parts()...), r.ring)
 }
 func (r *statusItemRenderer) Destroy() {}

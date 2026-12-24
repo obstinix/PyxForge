@@ -7,13 +7,13 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/layout"
-	fynetheme "fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
 	"github.com/obstinix/PyxForge/internal/git"
 	"github.com/obstinix/PyxForge/internal/toolchain"
@@ -68,6 +68,7 @@ type gitPanel struct {
 // gitRow is a group heading or a file in the list.
 type gitRow struct {
 	heading string
+	count   string // how many files the heading is over
 	file    git.File
 	staged  bool // the row is in the Staged group: its action unstages
 }
@@ -93,13 +94,13 @@ func (s *Shell) buildGitPanel() *container.TabItem {
 	g.stopNet.Hide()
 	// The upstream text gives way first; in a panel narrower than the rest, the bar scrolls
 	// sideways rather than cutting buttons off.
-	g.barRow = container.NewBorder(nil, nil, g.branchBtn,
+	g.barRow = container.NewBorder(nil, nil, container.New(layout.NewCustomPaddedLayout(0, 0, -statusPad, 0), g.branchBtn),
 		container.NewHBox(g.fetchBtn, g.pullBtn, g.pushBtn, g.stopNet, stageAll, g.unstageAll, stash, refresh), g.branch)
-	bar := kit.Row(theme.TabBarHeight, container.NewHScroll(g.barRow))
-	g.bar = bar
-	top := container.NewVBox(container.New(layout.NewCustomPaddedLayout(0, 0, theme.Space2, theme.Space1), bar), kit.NewRule(false))
+	g.bar = container.NewHScroll(g.barRow)
+	top := dockBar(g.bar)
 
 	g.list = widget.NewList(func() int { return len(g.rows) }, g.createRow, g.updateRow)
+	g.list.HideSeparators = true
 	g.list.OnSelected = func(i widget.ListItemID) {
 		g.list.UnselectAll()
 		switch {
@@ -114,15 +115,14 @@ func (s *Shell) buildGitPanel() *container.TabItem {
 	g.message = kit.NewMultiLineField()
 	g.message.SetPlaceHolder("Commit message")
 	g.message.Wrapping = fyne.TextWrapWord
-	g.message.SetMinRowsVisible(4)
+	g.message.SetMinRowsVisible(2) // the recent commits show under it in a dock of the usual height
 	g.commit = kit.NewButtonWithIcon("Commit", icons.GitCommit, g.doCommit)
 	g.commit.Variant = kit.ButtonCTA
 	g.commit.Allow(false, nothingStaged)
 	g.history = container.NewVBox()
-	recent := kit.Title("Recent commits")
 	g.stashBox = container.NewVBox()
-	side := container.NewVBox(g.message, g.commit, container.NewPadded(recent), g.history, g.stashBox)
-	right := container.New(layout.NewCustomPaddedLayout(theme.Space2, theme.Space2, theme.Space2, theme.Space2), side)
+	side := container.New(layout.NewCustomPaddedVBoxLayout(theme.Space2), g.message, g.commit, kit.Title("Recent commits"), g.history, g.stashBox)
+	right := container.New(layout.NewCustomPaddedLayout(theme.Space2, theme.Space2, dockInset, dockInset), side)
 
 	g.banner = container.NewVBox()
 	split := newSashSplit(0.62, container.NewBorder(g.banner, nil, nil, nil, g.list), container.NewVScroll(right))
@@ -141,27 +141,29 @@ func (g *gitPanel) createRow() fyne.CanvasObject {
 	where.Truncation = fyne.TextTruncateEllipsis
 	action := kit.NewIconButton(icons.Plus, "", nil)
 	action.Side = 24
-	row := container.NewBorder(nil, nil, container.NewHBox(letter, name), action, where)
-	return container.New(layout.NewCustomPaddedLayout(0, 0, theme.Space2, theme.Space2), row)
+	row := container.NewBorder(nil, nil, container.NewHBox(container.New(&fixedWidth{w: theme.Space3}, letter), name), action, where)
+	return container.New(layout.NewCustomPaddedLayout(0, 0, dockInset, dockInset-theme.Space1), row)
 }
 
 func (g *gitPanel) updateRow(i widget.ListItemID, o fyne.CanvasObject) {
 	row := o.(*fyne.Container).Objects[0].(*fyne.Container)
 	where := row.Objects[0].(*kit.Note)
 	lead := row.Objects[1].(*fyne.Container)
-	letter, name := lead.Objects[0].(*kit.Text), lead.Objects[1].(*kit.Text)
+	box := lead.Objects[0].(*fyne.Container)
+	letter, name := box.Objects[0].(*kit.Text), lead.Objects[1].(*kit.Text)
 	action := row.Objects[2].(*kit.IconButton)
 	r := g.rows[i]
 	if r.heading != "" {
-		letter.SetText("")
-		name.Face, name.Role, name.Upper, name.TextSize = kit.Display, kit.Secondary, true, theme.TextCaption+1
+		box.Hide()
+		name.Face, name.Role = kit.Label, kit.Secondary
 		name.SetText(r.heading)
-		where.SetText("")
+		where.SetText(r.count)
 		action.Hide()
 		row.Refresh()
 		return
 	}
-	name.Face, name.Role, name.Upper, name.TextSize = kit.Body, kit.Primary, false, 0
+	box.Show()
+	name.Face, name.Role = kit.Body, kit.Primary
 	code := r.file.Work
 	if r.staged {
 		code = r.file.Index
@@ -301,7 +303,7 @@ func (g *gitPanel) show(repo *git.Repo, st git.Status, log []string, err error) 
 		if len(files) == 0 {
 			return
 		}
-		g.rows = append(g.rows, gitRow{heading: fmt.Sprintf("%s (%d)", title, len(files))})
+		g.rows = append(g.rows, gitRow{heading: title, count: strconv.Itoa(len(files))})
 		for _, f := range files {
 			g.rows = append(g.rows, gitRow{file: f, staged: staged})
 		}
@@ -356,10 +358,8 @@ func (g *gitPanel) show(repo *git.Repo, st git.Status, log []string, err error) 
 	g.s.syncButtons()
 	g.history.RemoveAll()
 	for _, l := range log {
-		t := widget.NewLabel(l)
-		t.Truncation = fyne.TextTruncateEllipsis // long subjects must not widen the column
-		t.SizeName = fynetheme.SizeNameCaptionText
-		t.TextStyle.Monospace = true
+		t := kit.NewText(l, kit.Mono, kit.Secondary)
+		t.TextSize, t.Fit = theme.TextSmall, true // long subjects must not widen the column
 		g.history.Add(t)
 	}
 	if len(st.Files) == 0 {

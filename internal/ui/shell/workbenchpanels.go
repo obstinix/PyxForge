@@ -30,87 +30,6 @@ import (
 // More panels: Search, Outline, Bookmarks, Breakpoints and
 // Watch. Each has a real empty state that says what will appear and how.
 
-// listRow is one row of a panel's list: a title, a line under it, and an icon.
-type listRow struct {
-	title, detail string
-	icon          icons.Name
-	indent        int // levels in, for a row under another
-}
-
-// rowList is a list of rows; a click runs onTap, and with onRemove each row has a ×.
-type rowList struct {
-	rows     []listRow
-	list     *widget.List
-	empty    fyne.CanvasObject
-	box      *fyne.Container
-	onTap    func(i int)
-	onRemove func(i int)
-}
-
-func newRowList(empty fyne.CanvasObject, onTap, onRemove func(i int)) *rowList {
-	l := &rowList{empty: empty, onTap: onTap, onRemove: onRemove}
-	l.list = widget.NewList(func() int { return len(l.rows) },
-		func() fyne.CanvasObject {
-			title := kit.NewText("", kit.Body, kit.Primary)
-			detail := kit.NewText("", kit.Mono, kit.Tertiary)
-			detail.TextSize = theme.TextSmall
-			icon := kit.NewIcon(icons.File, kit.Secondary)
-			var right fyne.CanvasObject = layout.NewSpacer()
-			if onRemove != nil {
-				right = headerButton(icons.X, "Remove", nil)
-			}
-			return container.NewBorder(nil, nil, container.NewCenter(icon), right, container.New(layout.NewCustomPaddedLayout(0, 0, 0, 0), container.NewVBox(title, detail)))
-		},
-		func(i widget.ListItemID, o fyne.CanvasObject) {
-			c := o.(*fyne.Container)
-			body := c.Objects[0].(*fyne.Container)
-			body.Layout = layout.NewCustomPaddedLayout(0, 0, float32(l.rows[i].indent)*theme.Space3, 0)
-			text := body.Objects[0].(*fyne.Container)
-			text.Objects[0].(*kit.Text).SetText(l.rows[i].title)
-			d := text.Objects[1].(*kit.Text)
-			d.SetText(l.rows[i].detail)
-			if l.rows[i].detail == "" {
-				d.Hide()
-			} else {
-				d.Show()
-			}
-			body.Refresh()
-			ic := c.Objects[1].(*fyne.Container).Objects[0].(*kit.Icon)
-			ic.Name = l.rows[i].icon
-			ic.Refresh()
-			if onRemove != nil {
-				c.Objects[2].(*kit.IconButton).OnTapped = func() { l.onRemove(i) }
-			}
-		})
-	l.list.HideSeparators = true
-	l.list.OnSelected = func(i widget.ListItemID) {
-		l.list.UnselectAll()
-		if l.onTap != nil && i < len(l.rows) {
-			l.onTap(i)
-		}
-	}
-	l.box = container.NewStack(l.list, empty)
-	l.set(nil)
-	return l
-}
-
-// set shows rows, or the empty state when there are none.
-func (l *rowList) set(rows []listRow) {
-	l.rows = rows
-	if len(rows) == 0 {
-		l.list.Hide()
-		l.empty.Show()
-	} else {
-		l.empty.Hide()
-		l.list.Show()
-	}
-	l.list.Refresh()
-}
-
-func inset(o fyne.CanvasObject) fyne.CanvasObject {
-	return container.New(layout.NewCustomPaddedLayout(theme.Space2, theme.Space2, theme.Space2, theme.Space2), o)
-}
-
 func (s *Shell) buildWorkbenchExtras() {
 	s.buildSearchPanel()
 	s.buildOutlinePanel()
@@ -156,9 +75,9 @@ func (s *Shell) buildSearchPanel() {
 		h := sp.hits[i]
 		s.openAt(h.path, h.line-1, h.col)
 	}, nil)
-	top := inset(container.NewVBox(sp.query, container.NewHBox(sp.matchCas, layout.NewSpacer(), sp.status)))
+	top := inset(container.NewVBox(sp.query, container.NewHBox(flushCheck(sp.matchCas), layout.NewSpacer(), sp.status)))
 	s.registerPanel(&panel{id: "search", icon: icons.Search, home: areaLeft,
-		item:   container.NewTabItem("Search", container.NewBorder(top, nil, nil, nil, sp.results.box)),
+		item:   container.NewTabItem("Search", container.New(topFill{}, top, sp.results.box)),
 		onShow: func() { s.win.Canvas().Focus(sp.query) }}, false)
 }
 
@@ -494,7 +413,8 @@ func (s *Shell) buildBreakpointsPanel() {
 	})
 	s.registerPanel(&panel{id: "breakpoints", icon: icons.CircleDot, home: areaRight,
 		item: container.NewTabItem("Breakpoints", s.breakpointList.box), actions: []fyne.CanvasObject{s.breakpointClear},
-		onShow: s.syncBreakpointList}, false)
+		onShow: s.syncBreakpointList, full: s.breakpointList.full}, false)
+	s.breakpointList.resized = s.restack
 	s.syncBreakpointList()
 }
 
@@ -565,7 +485,11 @@ func (s *Shell) buildWatchPanel() {
 			s.refreshWatch()
 		}
 	}
+	top := inset(entry)
 	s.registerPanel(&panel{id: "watch", icon: icons.Eye, home: areaRight, parked: true,
-		item:   container.NewTabItem("Watch", container.NewBorder(inset(entry), nil, nil, nil, s.watchList.box)),
-		onShow: s.refreshWatch}, true)
+		item:   container.NewTabItem("Watch", container.New(topFill{}, top, s.watchList.box)),
+		onShow: s.refreshWatch, full: func() float32 {
+			return top.MinSize().Height + max(s.watchList.full(), s.watchList.empty.MinSize().Height)
+		}}, true)
+	s.watchList.resized = s.restack
 }

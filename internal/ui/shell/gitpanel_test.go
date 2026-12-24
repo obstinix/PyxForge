@@ -34,7 +34,7 @@ func headings(g *gitPanel) []string {
 	var out []string
 	for _, r := range g.rows {
 		if r.heading != "" {
-			out = append(out, r.heading)
+			out = append(out, strings.TrimSpace(r.heading+" "+r.count))
 		}
 	}
 	return out
@@ -61,7 +61,7 @@ func TestGitPanel(t *testing.T) {
 	}
 	g.refresh()
 	q.pumpUntil(t, "the untracked file", func() bool { return g.loaded && !g.running })
-	if got := headings(g); !slices.Equal(got, []string{"Untracked (1)"}) {
+	if got := headings(g); !slices.Equal(got, []string{"Untracked 1"}) {
 		t.Fatalf("groups %v", got)
 	}
 	if !g.commit.Disabled() || s.statusBranch.text.Text != "main · 1 changed" || !strings.Contains(g.branch.Text, "no commits yet") {
@@ -70,7 +70,7 @@ func TestGitPanel(t *testing.T) {
 
 	// Stage it with the row's button, then commit.
 	g.apply("stage", false, []string{"boot.asm"})
-	q.pumpUntil(t, "the staged file", func() bool { return !g.running && slices.Equal(headings(g), []string{"Staged (1)"}) })
+	q.pumpUntil(t, "the staged file", func() bool { return !g.running && slices.Equal(headings(g), []string{"Staged 1"}) })
 	if g.commit.Disabled() || g.commit.Text != "Commit 1 file" {
 		t.Errorf("commit button %q, disabled %v", g.commit.Text, g.commit.Disabled())
 	}
@@ -93,11 +93,11 @@ func TestGitPanel(t *testing.T) {
 		t.Fatal(err)
 	}
 	g.refresh()
-	q.pumpUntil(t, "the change", func() bool { return !g.running && slices.Equal(headings(g), []string{"Changes (1)"}) })
+	q.pumpUntil(t, "the change", func() bool { return !g.running && slices.Equal(headings(g), []string{"Changes 1"}) })
 	g.apply("stage", true, nil)
-	q.pumpUntil(t, "all staged", func() bool { return !g.running && slices.Equal(headings(g), []string{"Staged (1)"}) })
+	q.pumpUntil(t, "all staged", func() bool { return !g.running && slices.Equal(headings(g), []string{"Staged 1"}) })
 	g.apply("unstage", true, nil)
-	q.pumpUntil(t, "all unstaged", func() bool { return !g.running && slices.Equal(headings(g), []string{"Changes (1)"}) })
+	q.pumpUntil(t, "all unstaged", func() bool { return !g.running && slices.Equal(headings(g), []string{"Changes 1"}) })
 }
 
 // TestGitDiffView: selecting a changed file in the Git tab shows it beside the text it is

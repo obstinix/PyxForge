@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/obstinix/PyxForge/internal/ui/kit"
@@ -85,25 +86,25 @@ func (s *Shell) projectDialog(clone bool) {
 	browse := kit.NewButton("Browse…", func() { s.pickFolder("Select Destination", parent.SetText) })
 	items := []*widget.FormItem{widget.NewFormItem("Name", name), widget.NewFormItem("Destination", container.NewBorder(nil, nil, nil, browse, parent))}
 	title, verb := "New Project", "Create"
-	var preset *widget.Select
+	var names []string
+	var preset *kit.Dropdown
 	if clone {
 		title, verb = "Clone Git Repository", "Clone"
 		items = append([]*widget.FormItem{widget.NewFormItem("Repository", remote)}, items...)
 	} else {
-		var names []string
 		for _, p := range templates.Presets {
 			names = append(names, p.Name)
 		}
 		about := widget.NewLabel(templates.Presets[0].Description)
 		about.Wrapping = fyne.TextWrapWord
-		preset = widget.NewSelect(names, func(n string) {
+		preset = kit.NewDropdown(names, names[0], func(n string) {
 			for _, p := range templates.Presets {
 				if p.Name == n {
 					about.SetText(p.Description)
 				}
 			}
 		})
-		preset.SetSelectedIndex(0)
+		preset.Label = "Template"
 		items = append(items, widget.NewFormItem("Template", preset), widget.NewFormItem("", about))
 	}
 	name.Validator = func(v string) error { _, err := projectDestination(parent.Text, v); return err }
@@ -129,7 +130,7 @@ func (s *Shell) projectDialog(clone bool) {
 			s.cloneAt(remote.Text, dest)
 			return
 		}
-		path, err := createProject(parent.Text, name.Text, templates.Presets[max(preset.SelectedIndex(), 0)])
+		path, err := createProject(parent.Text, name.Text, templates.Presets[slices.Index(names, preset.Selected)])
 		if err == nil && s.opts.Trust != nil {
 			// PyxForge wrote every file in it, from its own templates: nothing to ask about.
 			if terr := s.opts.Trust.Trust(path); terr != nil {

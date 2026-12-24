@@ -37,12 +37,14 @@ type debugPanels struct {
 	output                      *outputView
 	outputBox                   *fyne.Container
 	input                       *kit.Field
+	above, below                *fyne.Container   // what stands over the calls and under them
 	session                     fyne.CanvasObject // all of the above
 	body                        *fyne.Container   // session, or why there is none
 
 	vars     *widget.List
 	detail   *kit.Text // the type of the row last chosen
 	varsFull fyne.CanvasObject
+	varsFoot fyne.CanvasObject
 	varsBody *fyne.Container
 	tree     []*varNode
 	shown    []*varNode     // tree as rows
@@ -95,12 +97,18 @@ func (s *Shell) buildDebugPanels() {
 		v.input.SetText("")
 		h.console(line)
 	}
-	pad := func(o fyne.CanvasObject) fyne.CanvasObject {
-		return container.New(layout.NewCustomPaddedLayout(theme.Space1, theme.Space1, theme.Space2, theme.Space2), o)
+	pad := func(top, bottom float32, o fyne.CanvasObject) fyne.CanvasObject {
+		return container.New(layout.NewCustomPaddedLayout(top, bottom, panelInset, panelInset), o)
 	}
-	v.session = container.New(&tall{h: 240, least: true}, container.NewBorder(
-		container.NewVBox(container.New(layout.NewCustomPaddedLayout(theme.Space3, theme.Space1, theme.Space2, theme.Space2), v.state), pad(bar), kit.NewRule(false), pad(v.stackHead)),
-		container.NewVBox(v.outputBox, pad(v.input)), nil, nil, v.stack))
+	rows := func(o ...fyne.CanvasObject) *fyne.Container {
+		return container.New(layout.NewCustomPaddedVBoxLayout(0), o...)
+	}
+	// The buttons' icons begin where the text does, so the buttons themselves begin before it.
+	v.above = rows(pad(theme.Space2, theme.Space1, v.state),
+		container.New(layout.NewCustomPaddedLayout(0, theme.Space1, theme.Space2, theme.Space2), bar), kit.NewRule(false),
+		pad(theme.Space2, theme.Space1, v.stackHead))
+	v.below = rows(v.outputBox, pad(theme.Space1, theme.Space2, v.input))
+	v.session = container.New(debuggerLayout{}, v.above, v.stack, v.below)
 	v.body = container.NewStack(placeholder(icons.Bug, "Nothing is being debugged", debuggerIdle))
 
 	v.vars = widget.NewList(func() int { return len(v.shown) }, newVarRow, v.varRow)
@@ -113,14 +121,56 @@ func (s *Shell) buildDebugPanels() {
 	}
 	v.detail = kit.NewText("", kit.Mono, kit.Tertiary)
 	v.detail.TextSize = theme.TextSmall
-	v.varsFull = container.NewBorder(container.New(&tall{h: theme.Space1}, layout.NewSpacer()), pad(v.detail), nil, nil, v.vars)
+	v.detail.Fit = true
+	v.varsFoot = pad(theme.Space1, theme.Space1, v.detail)
+	v.varsFull = container.NewBorder(container.New(&tall{h: theme.Space1}, layout.NewSpacer()), v.varsFoot, nil, nil, v.vars)
 	v.varsBody = container.NewStack(placeholder(icons.Variable, "No variables", varsIdle))
 
 	s.registerPanel(&panel{id: "debugger", icon: icons.Bug, home: areaRight, host: true,
-		item: container.NewTabItem("Debugger", v.body)}, true)
+		item: container.NewTabItem("Debugger", v.body), full: v.full}, true)
 	s.registerPanel(&panel{id: "variables", icon: icons.Variable, home: areaRight, host: true,
-		item: container.NewTabItem("Variables", v.varsBody)}, true)
+		item: container.NewTabItem("Variables", v.varsBody), full: func() float32 {
+			if len(v.shown) == 0 {
+				return 0
+			}
+			return float32(len(v.shown))*(debugRowH+listGap) + v.varsFoot.MinSize().Height + 2*theme.Space1
+		}}, true)
 	v.sync()
+}
+
+// debugRowH is the height of a call and of a variable.
+const debugRowH float32 = 20
+
+// full is the height that shows the controls, every call and the GDB line, 0 with no session.
+func (v *debugPanels) full() float32 {
+	if len(v.body.Objects) != 1 || v.body.Objects[0] != v.session {
+		return 0
+	}
+	return v.above.MinSize().Height + float32(max(len(v.h.frames), 1))*(debugRowH+listGap) + v.below.MinSize().Height
+}
+
+// debuggerLayout puts the calls between the controls over them and the GDB line, which stands right
+// under the last call, and not at the foot of a panel with room to spare.
+type debuggerLayout struct{}
+
+func (debuggerLayout) Layout(o []fyne.CanvasObject, s fyne.Size) {
+	above, stack, below := o[0], o[1].(*widget.List), o[2]
+	a, b := above.MinSize().Height, below.MinSize().Height
+	h := max(s.Height-a-b, 0)
+	if n := stack.Length(); n > 0 {
+		h = min(h, float32(n)*(debugRowH+listGap))
+	}
+	above.Move(fyne.NewPos(0, 0))
+	above.Resize(fyne.NewSize(s.Width, a))
+	stack.Move(fyne.NewPos(0, a))
+	stack.Resize(fyne.NewSize(s.Width, h))
+	below.Move(fyne.NewPos(0, a+h))
+	below.Resize(fyne.NewSize(s.Width, b))
+}
+
+func (debuggerLayout) MinSize(o []fyne.CanvasObject) fyne.Size {
+	a, b := o[0].MinSize(), o[2].MinSize()
+	return fyne.NewSize(max(a.Width, b.Width), a.Height+b.Height+debugRowH+listGap)
 }
 
 // tall gives its object a height: exactly h, or at least h.
@@ -151,9 +201,7 @@ func (v *debugPanels) swap(box *fyne.Container, o fyne.CanvasObject) {
 	}
 	box.Objects = []fyne.CanvasObject{o}
 	box.Refresh()
-	if a := v.h.s.areas[areaRight]; a != nil && a.body != nil {
-		a.body.Refresh()
-	}
+	v.h.s.restack()
 }
 
 // sync shows the session's state and what can be done in it.
@@ -204,6 +252,8 @@ func (v *debugPanels) sync() {
 		v.vars.Refresh()
 	}
 	v.stack.Refresh()
+	v.session.Refresh()
+	h.s.restack()
 	if h.frame < len(h.frames) {
 		v.stack.ScrollTo(h.frame)
 	}
@@ -273,8 +323,28 @@ func newFrameRow() fyne.CanvasObject {
 	name.TextSize = theme.TextSmall
 	at := kit.NewText("", kit.Mono, kit.Tertiary)
 	at.TextSize = theme.TextSmall
-	return container.New(layout.NewCustomPaddedLayout(0, 0, theme.Space2, theme.Space2),
-		container.NewBorder(nil, nil, container.New(&fixedWidth{w: theme.Space4}, mark), at, name))
+	mark.TextSize, name.Fit = theme.TextSmall, true
+	return container.New(frameLayout{}, name, mark, at)
+}
+
+// frameLayout places a call: its mark in the space before the text, its name, and where it is at the
+// right.
+type frameLayout struct{}
+
+func (frameLayout) Layout(o []fyne.CanvasObject, s fyne.Size) {
+	place := func(o fyne.CanvasObject, x, w float32) {
+		h := o.MinSize().Height
+		o.Move(fyne.NewPos(x, (s.Height-h)/2))
+		o.Resize(fyne.NewSize(max(w, 0), h))
+	}
+	place(o[1], (panelInset-o[1].MinSize().Width)/2, panelInset)
+	w := o[2].MinSize().Width
+	place(o[2], s.Width-panelInset-w, w)
+	place(o[0], panelInset, s.Width-2*panelInset-w-theme.Space2)
+}
+
+func (frameLayout) MinSize([]fyne.CanvasObject) fyne.Size {
+	return fyne.NewSize(2*panelInset+80, debugRowH)
 }
 
 func (v *debugPanels) frameRow(i widget.ListItemID, o fyne.CanvasObject) {
@@ -282,8 +352,8 @@ func (v *debugPanels) frameRow(i widget.ListItemID, o fyne.CanvasObject) {
 		return
 	}
 	f := v.h.frames[i]
-	row := o.(*fyne.Container).Objects[0].(*fyne.Container)
-	name, mark, at := row.Objects[0].(*kit.Text), row.Objects[1].(*fyne.Container).Objects[0].(*kit.Text), row.Objects[2].(*kit.Text)
+	row := o.(*fyne.Container)
+	name, mark, at := row.Objects[0].(*kit.Text), row.Objects[1].(*kit.Text), row.Objects[2].(*kit.Text)
 	mark.SetText("")
 	if i == v.h.frame {
 		mark.SetText("▶")
@@ -377,6 +447,7 @@ func (v *debugPanels) rows() {
 	}
 	add(v.tree)
 	v.vars.Refresh()
+	v.h.s.restack()
 }
 
 // opened is the open rows by path, and how many parts each has read.
@@ -422,8 +493,9 @@ func newVarRow() fyne.CanvasObject {
 	name.TextSize = theme.TextSmall
 	value := kit.NewText("", kit.Mono, kit.Secondary)
 	value.TextSize = theme.TextSmall
+	value.Fit = true
 	left := container.NewHBox(indent, container.New(&fixedWidth{w: theme.Space4}, icon), name, container.New(&fixedWidth{w: theme.Space1}, layout.NewSpacer()))
-	return container.NewStack(tint, container.New(layout.NewCustomPaddedLayout(2, 2, theme.Space1, theme.Space2),
+	return container.New(&tall{h: debugRowH, least: true}, tint, container.New(layout.NewCustomPaddedLayout(0, 0, theme.Space1, panelInset),
 		container.NewBorder(nil, nil, left, nil, value)))
 }
 

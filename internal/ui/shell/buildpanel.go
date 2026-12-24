@@ -12,7 +12,6 @@ import (
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/layout"
-	"fyne.io/fyne/v2/widget"
 	"github.com/obstinix/PyxForge/internal/build"
 	"github.com/obstinix/PyxForge/internal/config"
 	"github.com/obstinix/PyxForge/internal/ui/icons"
@@ -35,7 +34,7 @@ type buildPanel struct {
 	body    *fyne.Container // the output, or a message when there is nothing to build
 	output  fyne.CanvasObject
 	log     *outputView
-	pick    *widget.Select
+	pick    *kit.Dropdown
 	run     *kit.IconButton
 	stop    *kit.IconButton
 	state   *kit.Text
@@ -53,15 +52,13 @@ func (s *Shell) buildBuildPanel() *container.TabItem {
 	s.buildp = b
 	b.log = newOutputView(s, maxBuildLines)
 
-	b.pick = widget.NewSelect(nil, func(v string) { s.app.Preferences().SetString(prefBuildPick, v) })
-	b.pick.PlaceHolder = defaultTargets
+	b.pick = kit.NewDropdown([]string{defaultTargets}, defaultTargets, func(v string) { s.app.Preferences().SetString(prefBuildPick, v) })
+	b.pick.Label, b.pick.Compact = "What to build", true
 	b.run = s.newCommandButton(icons.Play, "Build", "build.run")
 	b.stop = s.newCommandButton(icons.Square, "Stop Build", "build.stop")
 	b.state = kit.NewText("Not built yet", kit.Body, kit.Secondary)
 	b.state.TextSize = theme.TextSmall
-	bar := kit.Row(theme.TabBarHeight, container.NewHBox(b.state, layout.NewSpacer(), b.pick, b.run, b.stop))
-	inset := container.New(layout.NewCustomPaddedLayout(0, 0, theme.Space2, theme.Space1), bar)
-	b.output = container.NewBorder(container.NewVBox(inset, kit.NewRule(false)), nil, nil, nil, b.log.Widget())
+	b.output = container.NewBorder(dockBar(container.NewHBox(b.state, layout.NewSpacer(), b.pick, b.run, b.stop)), nil, nil, nil, b.log.Widget())
 	b.body = container.NewStack(b.output)
 	b.tab = container.NewTabItem("Build", b.body)
 	return b.tab

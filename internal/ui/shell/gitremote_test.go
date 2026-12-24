@@ -11,7 +11,8 @@ import (
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/test"
-	"fyne.io/fyne/v2/widget"
+
+	"github.com/obstinix/PyxForge/internal/ui/kit"
 )
 
 // logged reports whether a log line (notifications are logged too) contains text.
@@ -237,7 +238,7 @@ func TestGitConflictInProgress(t *testing.T) {
 	if findButton(g.banner, "Abort") == nil || !strings.HasPrefix(g.message.Text, "Merge branch 'other'") {
 		t.Errorf("banner %d objects, message %q", len(g.banner.Objects), g.message.Text)
 	}
-	if got := headings(g); !slices.Equal(got, []string{"Conflicts (1)"}) || !s.available("git.abort") {
+	if got := headings(g); !slices.Equal(got, []string{"Conflicts 1"}) || !s.available("git.abort") {
 		t.Errorf("groups %v, abort available %v", got, s.available("git.abort"))
 	}
 	if !g.commit.Disabled() || g.commit.Text != "Resolve 1 conflict first" {
@@ -278,10 +279,10 @@ func TestGitConflictInProgress(t *testing.T) {
 	if s.lastDialog != nil {
 		t.Error("staging a resolved file asked")
 	}
-	q.pumpUntil(t, "the resolved file staged", func() bool { return !g.running && slices.Equal(headings(g), []string{"Staged (1)"}) })
+	q.pumpUntil(t, "the resolved file staged", func() bool { return !g.running && slices.Equal(headings(g), []string{"Staged 1"}) })
 	g.doCommit()
 	q.pumpUntil(t, "the merge commit", func() bool { return !g.running && g.op == "" && len(g.history.Objects) > 0 })
-	if top := g.history.Objects[0].(*widget.Label).Text; !strings.Contains(top, "Merge branch 'other'") {
+	if top := g.history.Objects[0].(*kit.Text).Text; !strings.Contains(top, "Merge branch 'other'") {
 		t.Errorf("history starts with %q", top)
 	}
 
@@ -301,7 +302,7 @@ func TestGitConflictInProgress(t *testing.T) {
 	}
 	write("org 0x9000 ; after main's\n")
 	g.resolve(g.rows[1].file)
-	q.pumpUntil(t, "the rebase's file staged", func() bool { return !g.running && slices.Equal(headings(g), []string{"Staged (1)"}) })
+	q.pumpUntil(t, "the rebase's file staged", func() bool { return !g.running && slices.Equal(headings(g), []string{"Staged 1"}) })
 	test.Tap(cont)
 	q.pumpUntil(t, "the rebase finished", func() bool { return !g.running && g.op == "" && logged(s, "Rebase done") })
 	if got := gitRun(t, root, "log", "-2", "--format=%s"); strings.Join(strings.Fields(got), " ") != "side origin Merge branch 'other'" {
@@ -334,13 +335,13 @@ func TestGitPanelWorkflowWithLFS(t *testing.T) {
 		t.Fatal(err)
 	}
 	g.refresh()
-	q.pumpUntil(t, "the change", func() bool { return g.loaded && !g.running && slices.Equal(headings(g), []string{"Changes (1)"}) })
+	q.pumpUntil(t, "the change", func() bool { return g.loaded && !g.running && slices.Equal(headings(g), []string{"Changes 1"}) })
 	g.apply("stage", false, []string{"disk.img"})
-	q.pumpUntil(t, "the staged change", func() bool { return !g.running && slices.Equal(headings(g), []string{"Staged (1)"}) })
+	q.pumpUntil(t, "the staged change", func() bool { return !g.running && slices.Equal(headings(g), []string{"Staged 1"}) })
 	g.message.SetText("Second image")
 	g.doCommit()
 	q.pumpUntil(t, "the commit", func() bool { return !g.running && slices.Equal(headings(g), []string{"No changes"}) })
-	if top := g.history.Objects[0].(*widget.Label).Text; !strings.HasSuffix(top, "Second image") {
+	if top := g.history.Objects[0].(*kit.Text).Text; !strings.HasSuffix(top, "Second image") {
 		t.Errorf("history starts with %q", top)
 	}
 	if blob := gitRun(t, root, "cat-file", "blob", "HEAD:disk.img"); !strings.HasPrefix(blob, "version https://git-lfs.github.com/spec/v1") {

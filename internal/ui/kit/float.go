@@ -24,6 +24,9 @@ type Float struct {
 	// Glass makes this surface Liquid Glass when that material is chosen. Surfaces that
 	// leave it false stay flat.
 	Glass bool
+	// Flush makes it a panel of the workbench, not a surface that floats: the same glass from edge
+	// to edge, without the round corners and the shadow.
+	Flush bool
 
 	open     float32     // the opening animation's progress, 0…1 (1 when settled)
 	backdrop image.Image // the canvas captured by Refract, in device pixels
@@ -130,23 +133,33 @@ func floatShadow(t theme.Tokens) canvas.Shadow {
 func (r *floatRenderer) Refresh() {
 	if r.g.IsGlass() {
 		t := theme.Current()
+		corner := theme.RadiusOverlay
+		if r.g.Flush {
+			corner = 0
+		}
 		r.blur.Radius = theme.GlassRadius()
-		r.blur.CornerRadius = theme.RadiusOverlay
+		r.blur.CornerRadius = corner
 		tint := t.Float.GlassTint
 		tint.A = uint8(float32(tint.A) * r.g.open)
 		r.tint.FillColor = tint
-		r.tint.CornerRadius = theme.RadiusOverlay
-		sh := floatShadow(t)
-		c := t.Float.Shadow
-		c.A = uint8(float32(c.A) * r.g.open)
-		sh.Color = c
-		r.tint.Shadow = sh
+		r.tint.CornerRadius = corner
+		r.tint.Shadow = canvas.Shadow{}
+		if !r.g.Flush {
+			sh := floatShadow(t)
+			c := t.Float.Shadow
+			c.A = uint8(float32(c.A) * r.g.open)
+			sh.Color = c
+			r.tint.Shadow = sh
+		}
 		r.blur.Refresh()
 		r.tint.Refresh()
 		r.rim.Refresh()
 		r.refract.Refresh()
 	} else {
 		StyleFloat(r.body)
+		if r.g.Flush {
+			r.body.FillColor, r.body.StrokeWidth, r.body.CornerRadius, r.body.Shadow = theme.Current().Surface.Raised, 0, 0, canvas.Shadow{}
+		}
 		r.body.Refresh()
 	}
 	r.Layout(r.g.Size())
@@ -199,9 +212,13 @@ func roundedDist(x, y, w, h, rad float64) float64 {
 
 // drawRim draws the glass's edge: a 1 px dark hairline outermost, for separation, and inside
 // it a 1 px specular line, white at 35 % along the top and left fading to 8 % at the bottom
-// and right. It is the one gradient in the interface.
+// and right. It is the one gradient in the interface. A flush surface has only the specular line: the
+// workbench draws a rule beside it.
 func (r *floatRenderer) drawRim(w, h int) image.Image {
 	pol := int(theme.Current().Polarity)
+	if r.g.Flush {
+		pol += 2
+	}
 	if r.rimImg != nil && r.rimFor == [3]int{w, h, pol} {
 		return r.rimImg
 	}
@@ -210,9 +227,12 @@ func (r *floatRenderer) drawRim(w, h int) image.Image {
 	if sc <= 0 || math.IsInf(sc, 0) {
 		sc = 1
 	}
-	rad := float64(theme.RadiusOverlay) * sc
+	rad, edge := float64(theme.RadiusOverlay)*sc, 1.0 // the hairline's width
+	if r.g.Flush {
+		rad, edge = 0, 0
+	}
 	hairA := 0.45
-	if pol == int(theme.Light) {
+	if theme.Current().Polarity == theme.Light {
 		hairA = 0.16
 	}
 	fw, fh := float64(w), float64(h)
@@ -223,12 +243,12 @@ func (r *floatRenderer) drawRim(w, h int) image.Image {
 			switch {
 			case d > 0:
 				continue
-			case d > -1: // the outer hairline
+			case d > -edge: // the outer hairline
 				c = color.NRGBA{A: uint8(hairA * 255 * math.Min(1, d+1.5))}
-			case d > -2: // the specular line
+			case d > -edge-1: // the specular line
 				t := (float64(x)/fw + float64(y)/fh) / 2
 				a := 0.35 + (0.08-0.35)*t
-				c = color.NRGBA{R: 255, G: 255, B: 255, A: uint8(a * 255 * math.Min(1, d+2.5))}
+				c = color.NRGBA{R: 255, G: 255, B: 255, A: uint8(a * 255 * math.Min(1, d+edge+1.5))}
 			default:
 				continue
 			}

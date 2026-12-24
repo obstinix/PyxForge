@@ -6,12 +6,12 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/container"
-	"fyne.io/fyne/v2/layout"
 	"fyne.io/fyne/v2/widget"
 
 	"github.com/obstinix/PyxForge/internal/config"
@@ -35,7 +35,8 @@ type notesHost struct {
 	waiting  []func()
 
 	backTab  *container.TabItem
-	backBody *fyne.Container
+	back     *rowList
+	backNote *kit.Note // in place of the list when nothing links to the file
 	backFor  string
 
 	previews map[string]*notePreview // by file path
@@ -130,9 +131,10 @@ func (h *notesHost) rel(p string) string {
 
 func (s *Shell) buildBacklinks() *container.TabItem {
 	h := s.notesHost()
-	h.backBody = container.NewVBox()
-	h.backTab = container.NewTabItem("Backlinks", container.NewVScroll(
-		container.New(layout.NewCustomPaddedLayout(theme.Space2, theme.Space2, theme.Space2, theme.Space2), h.backBody)))
+	h.backNote = kit.NewNote("").Align(fyne.TextAlignCenter)
+	h.backNote.Wrapping = fyne.TextWrapWord
+	h.back = newRowList(container.New(&column{max: 360}, h.backNote), nil, nil)
+	h.backTab = container.NewTabItem("Backlinks", h.back.box)
 	return h.backTab
 }
 
@@ -152,59 +154,53 @@ func (h *notesHost) syncBacklinks() {
 	}
 	h.withIndex(func() {
 		h.backFor = rel
-		h.backBody.Objects = h.backlinkRows(rel)
-		h.backBody.Refresh()
+		rows, none := h.backlinkRows(rel)
+		h.backNote.SetText(none)
+		h.back.set(rows)
 	})
 }
 
-func (h *notesHost) backlinkRows(rel string) []fyne.CanvasObject {
-	note := func(text string) fyne.CanvasObject { return kit.NewParagraph(text, kit.Tertiary) }
+// backlinkRows lists what links to a file, and says so in words when nothing does.
+func (h *notesHost) backlinkRows(rel string) ([]listRow, string) {
 	if rel == "" {
-		return []fyne.CanvasObject{note("Open a file of the project to see which notes link to it.")}
+		return nil, "Open a file of the project to see which notes link to it."
 	}
-	var rows []fyne.CanvasObject
-	section := func(title string) {
-		rows = append(rows, kit.NewText(strings.ToUpper(title), kit.Label, kit.Tertiary))
+	var rows []listRow
+	section := func(title string, n int) {
+		rows = append(rows, listRow{title: title, detail: strconv.Itoa(n), heading: true})
 	}
-	row := func(where, context string, open func()) fyne.CanvasObject {
-		b := kit.NewButton(where, open)
-		b.Variant = kit.ButtonGhost
-		return container.NewVBox(container.NewHBox(b), container.New(layout.NewCustomPaddedLayout(0, theme.Space2, theme.Space3, 0),
-			kit.NewParagraph(context, kit.Secondary)))
-	}
-	back := h.idx.Backlinks(rel)
-	section(fmt.Sprintf("Linked from %d", len(back)))
-	if len(back) == 0 {
-		rows = append(rows, note("No note links to "+filepath.Base(rel)+". A [["+filepath.Base(rel)+"]] in a note would."))
-	}
-	for _, b := range back {
-		b := b
-		rows = append(rows, row(fmt.Sprintf("%s:%d", b.Note, b.Line+1), b.Context, func() { h.openAt(b.Note, b.Line) }))
-	}
-	if !strings.HasSuffix(strings.ToLower(rel), ".md") {
-		return rows
-	}
-	mentions := h.idx.UnlinkedMentions(rel)
-	section(fmt.Sprintf("Unlinked mentions %d", len(mentions)))
-	for _, m := range mentions {
-		m := m
-		rows = append(rows, row(fmt.Sprintf("%s (line %d)", m.Name, m.Line+1), m.Context, func() { h.openAt(m.Path, 0) }))
-	}
-	if issues := h.idx.Issues(rel); len(issues) > 0 {
-		section(fmt.Sprintf("Links that lead nowhere %d", len(issues)))
-		for _, b := range issues {
-			b := b
-			why := "nothing has that name"
-			switch {
-			case len(b.To.Ambiguous) > 0:
-				why = "several files have that name: " + strings.Join(b.To.Ambiguous, ", ")
-			case b.To.NoSymbol:
-				why = "no definition of " + b.Link.Symbol + " in " + b.To.Path
-			}
-			rows = append(rows, row(fmt.Sprintf("[[%s]] (line %d)", b.Link.Raw, b.Line+1), why, func() { h.openAt(rel, b.Line) }))
+	if back := h.idx.Backlinks(rel); len(back) > 0 {
+		section("Linked from", len(back))
+		for _, b := range back {
+			rows = append(rows, listRow{title: fmt.Sprintf("%s:%d", b.Note, b.Line+1), detail: b.Context, icon: icons.FileText,
+				tap: func() { h.openAt(b.Note, b.Line) }})
 		}
 	}
-	return rows
+	name := filepath.Base(rel)
+	if strings.HasSuffix(strings.ToLower(rel), ".md") {
+		if mentions := h.idx.UnlinkedMentions(rel); len(mentions) > 0 {
+			section("Mentioned without a link", len(mentions))
+			for _, m := range mentions {
+				rows = append(rows, listRow{title: fmt.Sprintf("%s, line %d", m.Name, m.Line+1), detail: m.Context, icon: icons.FileText,
+					tap: func() { h.openAt(m.Path, 0) }})
+			}
+		}
+		if issues := h.idx.Issues(rel); len(issues) > 0 {
+			section("Links that lead nowhere", len(issues))
+			for _, b := range issues {
+				why := "Nothing has that name"
+				switch {
+				case len(b.To.Ambiguous) > 0:
+					why = "Several files have that name: " + strings.Join(b.To.Ambiguous, ", ")
+				case b.To.NoSymbol:
+					why = "No definition of " + b.Link.Symbol + " in " + b.To.Path
+				}
+				rows = append(rows, listRow{title: fmt.Sprintf("[[%s]], line %d", b.Link.Raw, b.Line+1), detail: why, icon: icons.TriangleAlert,
+					tap: func() { h.openAt(rel, b.Line) }})
+			}
+		}
+	}
+	return rows, "No note links to " + name + ". Write [[" + name + "]] in a note, and it is listed here."
 }
 
 // openAt opens a project file (slash-separated) at a 0-based line.
@@ -536,5 +532,5 @@ func (s *Shell) ShowBacklinks() {
 // BacklinksShown reports whether the Backlinks tab has its content; for tools/snapshot.
 func (s *Shell) BacklinksShown() bool {
 	h := s.notesHost()
-	return h.idx != nil && h.backBody != nil && len(h.backBody.Objects) > 0
+	return h.idx != nil && h.back != nil && h.backNote.Text != ""
 }

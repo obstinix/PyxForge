@@ -3,6 +3,7 @@ package shell
 import (
 	"cmp"
 	"image/color"
+	"math"
 	"slices"
 	"time"
 
@@ -56,6 +57,7 @@ type panel struct {
 	item      *container.TabItem
 	actions   []fyne.CanvasObject // icon buttons for its header
 	onShow    func()              // runs when it comes into view
+	full      func() float32      // the height that shows all of it, 0 for as much as there is; nil: 0
 	where     *area               // nil while parked: in no area until shown
 	open      bool                // in the right sidebar: its section is open
 	// parked panels start in no area unless the project boots in QEMU (the machine's), and
@@ -84,18 +86,18 @@ type area struct {
 	heads   map[*panel]*sectionHead // the right sidebar's section headers, as last built
 }
 
-// sideCard is a sidebar's surface: a card inset from the window's
-// edges on the floating material, as the graph's controls are: frosted glass when glass is on,
-// the flat overlay with its rim when not. The outer margin is the wider; the sash is beside the
-// inner one. collapse is the card's own Hide button, in its header.
-func sideCard(content fyne.CanvasObject, leading bool) fyne.CanvasObject {
-	g := kit.NewGlassFloat(content)
-	g.Padding = theme.Space1
-	l, r := theme.Space2, theme.Space1
-	if !leading {
-		l, r = theme.Space1, theme.Space2
-	}
-	return container.New(layout.NewCustomPaddedLayout(theme.Space2, theme.Space2, l, r), g)
+// sideSurface is a sidebar's surface: glass from edge to edge, as the other panels of the window
+// are, or a flat tone. head stays at the top.
+func sideSurface(head, content fyne.CanvasObject) *kit.Float {
+	g := kit.NewGlassFloat(container.New(topFill{}, head, content))
+	g.Padding, g.Flush = 0, true
+	return g
+}
+
+// panelHeader is a sidebar's header: a row and the rule under it.
+func panelHeader(row fyne.CanvasObject) *fyne.Container {
+	return container.New(layout.NewCustomPaddedVBoxLayout(0),
+		container.New(layout.NewCustomPaddedLayout(0, 0, theme.Space1, 0), kit.Row(panelHeaderHeight, row)), kit.NewRule(false))
 }
 
 // panelHeaderHeight is a panel header's height (one 28 px row).
@@ -148,23 +150,20 @@ func newArea(s *Shell, id areaID) *area {
 			func() { s.activate(regionPanel) }))
 	case areaLeft:
 		a.heading = kit.NewButtonWithIcon("", icons.ChevronDown, func() { s.showMenuAt(a.switchMenu(), a.headingPos()) })
-		a.heading.Variant = kit.ButtonGhost
+		a.heading.Variant = kit.ButtonTitle
 		a.head = container.NewHBox()
 		a.body = container.NewStack()
-		head := container.NewVBox(container.New(layout.NewCustomPaddedLayout(0, 0, theme.Space1, 0),
-			kit.Row(panelHeaderHeight, a.head)), kit.NewRule(false))
-		a.box = newRegionArea(sideCard(container.NewBorder(head, nil, nil, nil, a.body), true),
+		a.box = newRegionArea(sideSurface(panelHeader(a.head), container.New(layout.NewCustomPaddedLayout(theme.Space1, 0, 0, 0), a.body)),
 			func() { s.activate(regionExplorer) })
 	case areaRight:
 		a.body = container.New(&stackLayout{a: a})
 		a.banner = s.newDebugBanner()
 		// The sections scroll as one column when what is open does not fit: nothing overlaps.
 		a.scroll = container.NewVScroll(a.body)
-		head := container.NewVBox(container.New(layout.NewCustomPaddedLayout(0, 0, theme.Space2, 0),
-			kit.Row(panelHeaderHeight, container.NewHBox(panelTitle("Inspector"), layout.NewSpacer(),
-				headerButton(icons.PanelRight, "Hide Inspector", s.ToggleInspector)))), kit.NewRule(false), a.banner)
-		a.box = newSidePanel(newRegionArea(sideCard(container.NewBorder(head, nil, nil, nil, a.scroll), false),
-			func() { s.activate(regionInspector) }))
+		head := container.New(layout.NewCustomPaddedVBoxLayout(0), panelHeader(container.NewHBox(panelTitle("Inspector"), layout.NewSpacer(),
+			headerButton(icons.PanelRight, "Hide Inspector", s.ToggleInspector))), a.banner)
+		surface := sideSurface(head, a.scroll)
+		a.box = newSidePanel(surface, newRegionArea(surface, func() { s.activate(regionInspector) }))
 	}
 	return a
 }
@@ -274,7 +273,8 @@ func (a *area) show(p *panel) {
 	case areaLeft:
 		a.active = p
 		a.heading.SetText(p.title())
-		a.head.Objects = []fyne.CanvasObject{a.heading, layout.NewSpacer()}
+		// The button's own space goes outward, so that its mark stands where the other sidebar's do.
+		a.head.Objects = []fyne.CanvasObject{container.New(layout.NewCustomPaddedLayout(0, 0, -theme.Space2, 0), a.heading), layout.NewSpacer()}
 		a.head.Objects = append(a.head.Objects, p.actions...)
 		a.head.Add(headerButton(icons.Ellipsis, "More Actions for "+p.title(), func() {
 			a.s.showMenuAt(a.s.panelMenu(p), a.headingPos())
@@ -363,18 +363,39 @@ func (a *area) reveal(p *panel) {
 }
 
 // stackLayout lays the right sidebar's sections out: each header a row; an open section showing
-// an empty state as tall as its words; open sections with content sharing what is left.
+// an empty state as tall as its words; open sections with content sharing what is left, none
+// taller than what it has to show.
 type stackLayout struct{ a *area }
+
+// full is the height that shows all of section i, or infinity.
+func (l *stackLayout) full(i int) float32 {
+	if l.a != nil && i/2 < len(l.a.panels) {
+		if p := l.a.panels[i/2]; p.full != nil {
+			if h := p.full(); h > 0 {
+				return h
+			}
+		}
+	}
+	return math.MaxFloat32
+}
+
+// restack lays the right sidebar out again after a section has more or less to show.
+func (s *Shell) restack() {
+	if a := s.areas[areaRight]; a != nil && a.body != nil {
+		a.body.Refresh()
+	}
+}
 
 // sectionMin is the least height an open section with content gets: a few rows of a list.
 const sectionMin = 140
 
 // heights works out each open section's body height for a column h high: a section showing an
-// empty state takes the height of its words, one with content at least sectionMin, and the
-// sections with content share what is left, the shortest first. Nothing overlaps: when the minimums do not fit, the
-// column scrolls (the area wraps the stack in a scroll).
+// empty state takes the height of its words, one with content at least sectionMin or all it has,
+// and the sections with more to show share what is left, the shortest first. Nothing overlaps:
+// when the minimums do not fit, the column scrolls (the area wraps the stack in a scroll).
 func (l *stackLayout) heights(objs []fyne.CanvasObject, h float32) ([]float32, float32) {
 	hs := make([]float32, len(objs))
+	most := make([]float32, len(objs))
 	need := float32(len(objs)/2) * (panelHeaderHeight + 1)
 	var grow []int
 	for i := 1; i < len(objs); i += 2 {
@@ -385,20 +406,37 @@ func (l *stackLayout) heights(objs []fyne.CanvasObject, h float32) ([]float32, f
 		if showsEmptyState(body) {
 			hs[i] = body.MinSize().Height
 		} else {
+			most[i] = l.full(i)
 			hs[i] = max(body.MinSize().Height, sectionMin)
+			if most[i] < sectionMin+listRowH { // all of it, when that is no more than a row extra
+				hs[i] = max(body.MinSize().Height, most[i])
+			}
 			grow = append(grow, i)
 		}
 		need += hs[i]
 	}
-	// What is left goes to the shortest first, until they are level.
-	slices.SortStableFunc(grow, func(a, b int) int { return cmp.Compare(hs[a], hs[b]) })
-	for spare, n := h-need, 1; spare > 0 && n <= len(grow); n++ {
-		add := spare / float32(n)
-		if n < len(grow) {
-			add = min(add, hs[grow[n]]-hs[grow[n-1]])
+	// What is left goes to the shortest first, until they are level or show all they have.
+	for spare := h - need; spare > 0.5; {
+		grow = slices.DeleteFunc(grow, func(i int) bool { return hs[i] >= most[i]-0.5 })
+		if len(grow) == 0 {
+			break
 		}
-		for _, i := range grow[:n] {
-			hs[i] += add
+		low := hs[slices.MinFunc(grow, func(a, b int) int { return cmp.Compare(hs[a], hs[b]) })]
+		next := float32(math.MaxFloat32) // where the lowest stop: at the next section's height, or at all they have
+		n := 0
+		for _, i := range grow {
+			if hs[i] <= low+0.5 {
+				n++
+				next = min(next, most[i])
+			} else {
+				next = min(next, hs[i])
+			}
+		}
+		add := min(spare/float32(n), next-low)
+		for _, i := range grow {
+			if hs[i] <= low+0.5 {
+				hs[i] += add
+			}
 		}
 		spare -= add * float32(n)
 	}
@@ -527,8 +565,7 @@ func (s *Shell) sectionHead(p *panel) *sectionHead {
 	}))
 	h.bg = canvas.NewRectangle(color.Transparent)
 	h.bg.CornerRadius = theme.RadiusControl
-	h.box = container.NewVBox(container.NewStack(h.bg, container.New(layout.NewCustomPaddedLayout(0, 0, theme.Space1, 0),
-		kit.Row(panelHeaderHeight, row))), kit.NewRule(false))
+	h.box = container.NewStack(h.bg, panelHeader(row))
 	h.ExtendBaseWidget(h)
 	return h
 }

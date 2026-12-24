@@ -47,7 +47,7 @@ func (s *Shell) buildProblems() *container.TabItem {
 			msg.Truncation = fyne.TextTruncateEllipsis
 			msg.SizeName = fynetheme.SizeNameText
 			row := container.NewBorder(nil, nil, container.NewHBox(icon, where), nil, msg)
-			return container.New(layout.NewCustomPaddedLayout(0, 0, theme.Space2, theme.Space2), row)
+			return container.New(layout.NewCustomPaddedLayout(0, 0, dockInset, dockInset), row)
 		},
 		func(i widget.ListItemID, o fyne.CanvasObject) {
 			p := s.problems[i]
@@ -68,6 +68,7 @@ func (s *Shell) buildProblems() *container.TabItem {
 			row.Refresh()
 		},
 	)
+	s.problemList.HideSeparators = true
 	s.problemList.OnSelected = func(i widget.ListItemID) {
 		s.problemList.UnselectAll()
 		s.goToProblem(i)
@@ -78,9 +79,7 @@ func (s *Shell) buildProblems() *container.TabItem {
 	s.problemSummary.TextSize = theme.TextSmall
 	prev := s.newCommandButton(icons.ChevronUp, "Previous Problem", "problems.previous")
 	next := s.newCommandButton(icons.ChevronDown, "Next Problem", "problems.next")
-	bar := kit.Row(theme.TabBarHeight, container.NewHBox(s.problemSummary, layout.NewSpacer(), prev, next))
-	top := container.NewVBox(container.New(layout.NewCustomPaddedLayout(0, 0, theme.Space2, theme.Space1), bar), kit.NewRule(false))
-	s.problemView = container.NewBorder(top, nil, nil, nil, s.problemList)
+	s.problemView = container.NewBorder(dockBar(container.NewHBox(s.problemSummary, layout.NewSpacer(), prev, next)), nil, nil, nil, s.problemList)
 	s.problemsTab = container.NewTabItem("Problems", container.NewStack(s.problemsEmpty, s.problemView))
 	s.problemView.Hide()
 	s.problemAt = -1

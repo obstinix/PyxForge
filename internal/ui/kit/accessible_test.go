@@ -27,8 +27,7 @@ func TestAccessibleNames(t *testing.T) {
 		t.Errorf("disabled button: %q", b.AccessibilityLabel())
 	}
 	title := NewText("Explorer", Label, Tertiary)
-	title.Upper = true
-	if title.AccessibilityLabel() != "EXPLORER" || title.AccessibilityRole() != fyne.AccessibleRoleText {
+	if title.AccessibilityLabel() != "Explorer" || title.AccessibilityRole() != fyne.AccessibleRoleText {
 		t.Errorf("text: %q %q", title.AccessibilityLabel(), title.AccessibilityRole())
 	}
 	tabs := NewTabs(container.NewTabItem("boot.asm", NewText("a", Body, Primary)), container.NewTabItem("main.c", NewText("b", Body, Primary)))

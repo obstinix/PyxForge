@@ -13,11 +13,7 @@ import (
 // (tools/snapshot, scenario kit-gallery). States are set directly rather than by pointer, so
 // one still image shows them all.
 func NewGallery() fyne.CanvasObject {
-	heading := func(s string) fyne.CanvasObject {
-		t := NewText(s, Label, Tertiary)
-		t.Upper = true
-		return t
-	}
+	heading := func(s string) fyne.CanvasObject { return Title(s) }
 	cell := func(o fyne.CanvasObject) fyne.CanvasObject { return container.NewCenter(o) }
 	states := []string{"Normal", "Hover", "Focus", "Pressed", "Disabled"}
 

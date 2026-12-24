@@ -1,8 +1,6 @@
 package kit
 
 import (
-	"strings"
-
 	"fyne.io/fyne/v2"
 )
 
@@ -32,9 +30,6 @@ func (b *IconButton) AccessibilityRole() fyne.AccessibleRole { return fyne.Acces
 
 // AccessibilityLabel is the text as shown.
 func (t *Text) AccessibilityLabel() string {
-	if t.Upper {
-		return strings.ToUpper(t.Text)
-	}
 	return t.Text
 }
 

@@ -103,8 +103,6 @@ func (s *Shell) buildMachine() (*container.TabItem, *container.TabItem) {
 	m.stop = s.newCommandButton(icons.Square, "Stop QEMU", "run.stop")
 	m.resetBtn = kit.NewIconButton(icons.Refresh, "Reset the Machine", m.reset)
 	m.controls = container.NewHBox(m.state, layout.NewSpacer(), m.run, m.debug, m.pause, m.step, m.resetBtn, m.stop)
-	bar := kit.Row(theme.TabBarHeight, m.controls)
-	top := container.NewVBox(container.New(layout.NewCustomPaddedLayout(0, 0, theme.Space2, theme.Space1), bar), kit.NewRule(false))
 
 	m.monitor = kit.NewField()
 	m.monitor.SetPlaceHolder("QEMU monitor command, such as info registers or x /16xb 0x7c00")
@@ -114,13 +112,13 @@ func (s *Shell) buildMachine() (*container.TabItem, *container.TabItem) {
 		"Run and Debug in QEMU boot this project from the [qemu] table of "+config.FileName+".",
 		"Set Up Machine…", m.setup))
 	body := container.NewStack(m.machineSummary(), m.setupView)
-	m.qemuTab = container.NewTabItem("QEMU", container.NewBorder(top, container.NewPadded(m.monitor), nil, nil, body))
+	m.qemuTab = container.NewTabItem("QEMU", container.NewBorder(dockBar(m.controls), dockField(m.monitor), nil, nil, body))
 	m.showSetup()
 
 	m.gdbInput = kit.NewField()
 	m.gdbInput.SetPlaceHolder("GDB command, such as info registers, x/8i $pc or break *0x7c10")
 	m.gdbInput.OnSubmitted = m.runGDB
-	m.gdbTab = container.NewTabItem("GDB", container.NewBorder(nil, container.NewPadded(m.gdbInput), nil, nil, m.gdbOut.Widget()))
+	m.gdbTab = container.NewTabItem("GDB", container.NewBorder(nil, dockField(m.gdbInput), nil, nil, m.gdbOut.Widget()))
 	m.sync()
 	return m.qemuTab, m.gdbTab
 }

@@ -318,7 +318,7 @@ func (g *gitPanel) showStashes() {
 	if len(g.stashes) == 0 {
 		return
 	}
-	g.stashBox.Add(container.NewPadded(kit.Title(fmt.Sprintf("Stashes (%d)", len(g.stashes)))))
+	g.stashBox.Add(countedTitle("Stashes", len(g.stashes)))
 	for _, st := range g.stashes {
 		label := widget.NewLabel(st.Message)
 		label.Truncation = fyne.TextTruncateEllipsis
@@ -329,6 +329,6 @@ func (g *gitPanel) showStashes() {
 		for _, b := range []*kit.Button{apply, pop, drop} {
 			b.Variant = kit.ButtonGhost
 		}
-		g.stashBox.Add(container.NewBorder(nil, nil, nil, container.NewHBox(apply, pop, drop), label))
+		g.stashBox.Add(container.NewBorder(nil, nil, nil, container.NewHBox(apply, pop, drop), flushText(label)))
 	}
 }

@@ -103,18 +103,22 @@ func TestBacklinksPanel(t *testing.T) {
 	s.OpenFile(filepath.Join(root, "boot", "boot.asm"))
 	s.ShowBacklinks()
 	h := s.notesHost()
-	q.pumpUntil(t, "the index", func() bool { return h.idx != nil && len(h.backBody.Objects) > 0 })
-	got := strings.Join(texts(h.backBody), "|")
-	if !strings.Contains(got, "LINKED FROM 1") || !strings.Contains(got, "notes/boot-hang.md:3") {
+	q.pumpUntil(t, "the index", func() bool { return h.idx != nil && len(h.back.rows) > 0 })
+	listed := func() string {
+		var out []string
+		for _, r := range h.back.rows {
+			out = append(out, r.title+" "+r.detail)
+		}
+		return strings.Join(out, "|")
+	}
+	got := listed()
+	if !strings.Contains(got, "Linked from 1") || !strings.Contains(got, "notes/boot-hang.md:3") {
 		t.Fatalf("boot.asm's backlinks: %s", got)
 	}
 	note := filepath.Join(root, "notes", "boot-hang.md")
 	s.OpenFile(note)
-	got = strings.Join(texts(h.backBody), "|")
-	if !strings.Contains(got, "UNLINKED MENTIONS 0") && !strings.Contains(got, "UNLINKED MENTIONS") {
-		t.Errorf("no mentions section: %s", got)
-	}
-	if !strings.Contains(got, "LINKS THAT LEAD NOWHERE 2") || !strings.Contains(got, "[[util.c]] (line 3)") {
+	got = listed()
+	if !strings.Contains(got, "Links that lead nowhere 2") || !strings.Contains(got, "[[util.c]], line 3 Several files") {
 		t.Errorf("issues: %s", got)
 	}
 	if is := h.idx.Issues("notes/boot-hang.md"); len(is) != 2 || len(is[0].To.Ambiguous) != 2 || !is[1].To.Missing {
@@ -123,8 +127,8 @@ func TestBacklinksPanel(t *testing.T) {
 	// boot.asm is renamed on disk: the note's link to it leads nowhere until the note changes.
 	os.Rename(filepath.Join(root, "boot", "boot.asm"), filepath.Join(root, "boot", "stage1.asm"))
 	s.explorer.OnFilesChanged([]string{filepath.Join(root, "boot", "boot.asm"), filepath.Join(root, "boot", "stage1.asm")})
-	got = strings.Join(texts(h.backBody), "|")
-	if !strings.Contains(got, "LINKS THAT LEAD NOWHERE 3") {
+	got = listed()
+	if !strings.Contains(got, "Links that lead nowhere 3") {
 		t.Errorf("after the rename: %s", got)
 	}
 	// A deleted note's links go.

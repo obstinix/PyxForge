@@ -28,8 +28,7 @@ func (s *Shell) buildWorkbenchPanels() {
 	save := kit.NewButtonWithIcon("Save Current Layout…", icons.Save, s.saveLayoutAs)
 	reset := kit.NewButtonWithIcon("Reset Layout", icons.Refresh, s.resetLayout)
 	body := container.NewBorder(
-		container.New(layout.NewCustomPaddedLayout(theme.Space2, theme.Space2, theme.Space2, theme.Space2),
-			container.NewVBox(save, reset)),
+		inset(container.New(layout.NewCustomPaddedVBoxLayout(theme.Space2), save, reset)),
 		nil, nil, nil, container.NewVScroll(s.layoutList))
 	s.registerPanel(&panel{id: "layouts", icon: icons.LayoutDashboard, home: areaLeft,
 		item: container.NewTabItem("Layouts", body), onShow: s.syncLayoutList}, true)
@@ -53,7 +52,7 @@ func (s *Shell) syncLayoutList() {
 	names := slices.Sorted(maps.Keys(s.savedLayouts()))
 	if len(names) == 0 {
 		note := kit.NewParagraph("No saved layouts. Arrange the panels, then Save Current Layout.", kit.Tertiary)
-		s.layoutList.Add(container.NewPadded(note))
+		s.layoutList.Add(inset(flushText(note)))
 	}
 	for _, name := range names {
 		apply := kit.NewButton(name, func() { s.useLayout(name) })

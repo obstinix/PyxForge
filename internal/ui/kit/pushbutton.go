@@ -26,6 +26,9 @@ const (
 	// ButtonIcon is a square ghost button showing only its icon; Text is its tooltip and
 	// accessible name.
 	ButtonIcon
+	// ButtonTitle is a panel's title that opens a menu: the title's face, no fill until the
+	// pointer is on it.
+	ButtonTitle
 )
 
 // ButtonState is what the pointer and keyboard are doing to a button.
@@ -62,8 +65,11 @@ func ButtonColors(t theme.Tokens, v Variant, st ButtonState) (fill, text, outlin
 			// ones) keeps the label at 4.5:1, which Accent.Active does not with Crimson on dark.
 			fill = theme.Over(t.State.Pressed, t.Accent.Primary)
 		}
-	case ButtonGhost, ButtonIcon:
+	case ButtonGhost, ButtonIcon, ButtonTitle:
 		fill, text = clear, t.Text.Secondary
+		if v == ButtonTitle {
+			text = t.Text.Primary
+		}
 		switch st {
 		case StateHover:
 			fill, text = t.State.Hover, t.Text.Primary
@@ -248,6 +254,9 @@ type buttonRenderer struct {
 }
 
 func (r *buttonRenderer) height() float32 {
+	if r.b.Variant == ButtonTitle {
+		return theme.Space6
+	}
 	if r.b.Compact {
 		return ButtonHeightCompact
 	}
@@ -271,7 +280,7 @@ func (r *buttonRenderer) Refresh() {
 	}
 	r.label.Color, r.label.TextSize = text, theme.TextBody
 	r.label.FontSource = theme.FontUI
-	if b.Variant == ButtonCTA {
+	if b.Variant == ButtonCTA || b.Variant == ButtonTitle {
 		r.label.FontSource = theme.FontUIStrong
 	}
 	r.icon.Hidden = b.Icon == ""
@@ -324,7 +333,11 @@ func (r *buttonRenderer) MinSize() fyne.Size {
 	if r.b.Variant == ButtonIcon {
 		return fyne.NewSquareSize(h)
 	}
-	return fyne.NewSize(r.contentWidth()+2*theme.Space3, h)
+	pad := theme.Space3
+	if r.b.Variant == ButtonTitle {
+		pad = theme.Space2
+	}
+	return fyne.NewSize(r.contentWidth()+2*pad, h)
 }
 
 func (r *buttonRenderer) Objects() []fyne.CanvasObject {

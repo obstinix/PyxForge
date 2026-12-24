@@ -190,7 +190,7 @@ func (s *Shell) buildLocalGraph() *container.TabItem {
 	h.localDepth = kit.NewSlider("Depth", 1, 3, 1, 1, func(float64) { h.localFor = ""; h.syncLocal() })
 	h.localNote = kit.NewNote("Open a file to see what it links to.").Align(fyne.TextAlignCenter)
 	h.localNote.Wrapping = fyne.TextWrapWord // the sidebar may be narrower than the note
-	top := container.New(layout.NewCustomPaddedLayout(theme.Space1, theme.Space1, theme.Space2, theme.Space2), h.localDepth)
+	top := container.New(layout.NewCustomPaddedLayout(theme.Space1, theme.Space1, panelInset, panelInset), h.localDepth)
 	h.localTab = container.NewTabItem("Graph", container.NewBorder(top, nil, nil, nil, container.NewStack(h.local,
 		container.New(&column{max: 360}, h.localNote))))
 	return h.localTab

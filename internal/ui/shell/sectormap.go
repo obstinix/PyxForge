@@ -150,18 +150,27 @@ type mapView struct {
 	body   *fyne.Container
 	frame  fyne.CanvasObject
 	empty  fyne.CanvasObject
-	head   *kit.Text
+	head   *kit.Note
+	top    *fyne.Container // the summary and the grid
 	grid   *sectorGrid
 	legend *widget.List
 	m      inspect.SectorMap
 	onSeek func(offset int)
 }
 
+// full is the height of the grid and all regions, 0 while there is no boot sector.
+func (v *mapView) full() float32 {
+	if len(v.body.Objects) == 0 || v.body.Objects[0] != v.frame {
+		return 0
+	}
+	return v.top.MinSize().Height + float32(len(v.m.Regions))*(v.legend.CreateItem().MinSize().Height+listGap)
+}
+
 func newMapView(onSeek func(int)) *mapView {
 	v := &mapView{onSeek: onSeek}
 	v.empty = placeholder(icons.Binary, "No boot sector", "Shown for a raw [qemu] boot_image once it is built.")
-	v.head = kit.NewText("", kit.Body, kit.Secondary)
-	v.head.TextSize = theme.TextSmall
+	v.head = kit.NewNote("").Small()
+	v.head.Wrapping = fyne.TextWrapWord
 	v.grid = newSectorGrid(onSeek)
 	v.legend = widget.NewList(func() int { return len(v.m.Regions) },
 		func() fyne.CanvasObject {
@@ -170,14 +179,15 @@ func newMapView(onSeek func(int)) *mapView {
 			sw.CornerRadius = 2
 			where := kit.NewText("", kit.Mono, kit.Tertiary)
 			where.TextSize = theme.TextSmall
-			label := widget.NewLabel("")
-			label.Truncation = fyne.TextTruncateEllipsis
-			return container.NewBorder(nil, nil, container.NewHBox(container.NewCenter(sw), where), nil, label)
+			label := kit.NewText("", kit.Body, kit.Primary)
+			label.TextSize, label.Fit = theme.TextSmall, true
+			return container.New(layout.NewCustomPaddedLayout(2, 2, panelInset, panelInset),
+				container.NewBorder(nil, nil, container.NewHBox(container.NewCenter(sw), where, container.New(&fixedWidth{w: theme.Space1}, layout.NewSpacer())), nil, label))
 		},
 		func(i widget.ListItemID, o fyne.CanvasObject) {
 			reg := v.m.Regions[i]
-			row := o.(*fyne.Container)
-			label := row.Objects[0].(*widget.Label)
+			row := o.(*fyne.Container).Objects[0].(*fyne.Container)
+			label := row.Objects[0].(*kit.Text)
 			lead := row.Objects[1].(*fyne.Container)
 			sw := lead.Objects[0].(*fyne.Container).Objects[0].(*canvas.Rectangle)
 			where := lead.Objects[1].(*kit.Text)
@@ -197,10 +207,10 @@ func newMapView(onSeek func(int)) *mapView {
 			v.onSeek(v.m.Regions[i].Start)
 		}
 	}
-	top := container.NewVBox(
-		container.New(layout.NewCustomPaddedLayout(theme.Space1, theme.Space1, theme.Space2, theme.Space2), v.head),
-		container.New(layout.NewCustomPaddedLayout(0, theme.Space2, theme.Space2, theme.Space2), container.New(gridHeight{v.grid}, v.grid)))
-	v.frame = container.NewBorder(top, nil, nil, nil, v.legend)
+	v.top = container.New(topFill{}, container.New(layout.NewCustomPaddedLayout(theme.Space1, theme.Space1, panelInset, panelInset), flushText(v.head)),
+		container.New(layout.NewCustomPaddedLayout(0, theme.Space2, panelInset, panelInset), container.New(gridHeight{v.grid}, v.grid)))
+	v.legend.HideSeparators = true
+	v.frame = container.New(topFill{}, v.top, v.legend)
 	v.body = container.NewStack(v.empty)
 	return v
 }

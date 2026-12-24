@@ -225,9 +225,7 @@ func (g *SettingGroup) CreateRenderer() fyne.WidgetRenderer {
 	r.rows = container.New(layout.NewCustomPaddedVBoxLayout(0), items...)
 	parts := []fyne.CanvasObject{}
 	if g.Heading != "" {
-		h := NewText(g.Heading, Label, Tertiary)
-		h.Upper = true
-		parts = append(parts, container.New(layout.NewCustomPaddedLayout(0, theme.Space1, theme.Space1, 0), h))
+		parts = append(parts, container.New(layout.NewCustomPaddedLayout(0, theme.Space1, theme.Space1, 0), Title(g.Heading)))
 	}
 	parts = append(parts, container.NewStack(r.card, r.rows))
 	r.body = container.New(layout.NewCustomPaddedVBoxLayout(theme.Space2), parts...)

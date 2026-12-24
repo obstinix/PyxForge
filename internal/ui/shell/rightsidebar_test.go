@@ -1,13 +1,16 @@
 package shell
 
 import (
-	"fyne.io/fyne/v2/canvas"
-	"fyne.io/fyne/v2/container"
+	"path/filepath"
+	"strings"
 	"testing"
 
 	"fyne.io/fyne/v2"
+	"fyne.io/fyne/v2/canvas"
+	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/test"
 
+	"github.com/obstinix/PyxForge/internal/ui/icons"
 	"github.com/obstinix/PyxForge/internal/ui/kit"
 )
 
@@ -132,6 +135,68 @@ func TestSectionsShareTheSidebar(t *testing.T) {
 		hs, _ := (&stackLayout{}).heights(objs, heads+c.free)
 		if hs[1] != c.tall || hs[3] != c.short {
 			t.Errorf("%v free: heights %v and %v, want %v and %v", c.free, hs[1], hs[3], c.tall, c.short)
+		}
+	}
+}
+
+// TestSectionsTakeWhatTheyNeed: a section is no taller than what it has to show, however much room the
+// sidebar has, and it grows with its rows; what follows moves up to it.
+func TestSectionsTakeWhatTheyNeed(t *testing.T) {
+	s, root := newTestShell(t)
+	s.win.Resize(fyne.NewSize(1440, 1200))
+	s.setBreakpoints([]Breakpoint{{File: filepath.Join(root, "a.c"), Lines: []int{1}}})
+	s.showPanel("breakpoints")
+	body := s.panels["breakpoints"].item.Content
+	if h := body.Size().Height; h != listRowH+listGap {
+		t.Errorf("one breakpoint takes %v, want %v", h, listRowH+listGap)
+	}
+	s.setBreakpoints([]Breakpoint{{File: filepath.Join(root, "a.c"), Lines: []int{1, 2, 3}}})
+	if h := body.Size().Height; h != 3*(listRowH+listGap) {
+		t.Errorf("three breakpoints take %v, want %v", h, 3*(listRowH+listGap))
+	}
+	a := s.areas[areaRight]
+	y := float32(0)
+	for i, o := range a.body.Objects {
+		if !o.Visible() {
+			continue
+		}
+		if o.Position().Y != y {
+			t.Errorf("object %d of the sidebar is at %v, the one before ends at %v", i, o.Position().Y, y)
+		}
+		y += o.Size().Height
+		if i%2 == 0 && o.Size().Height != panelHeaderHeight+1 {
+			t.Errorf("a section's title is %v high", o.Size().Height)
+		}
+	}
+}
+
+// TestPanelRowsLineUp: in every list of the panels the icons begin under the mark of the panel's
+// title, a row's end is as far from the other edge, and long words are cut with an ellipsis.
+func TestPanelRowsLineUp(t *testing.T) {
+	test.NewTempApp(t)
+	for _, remove := range []func(int){nil, func(int) {}} {
+		l := newRowList(canvas.NewRectangle(nil), nil, remove)
+		c := l.create().(*fyne.Container)
+		l.rows = []listRow{{title: strings.Repeat("long ", 40), detail: strings.Repeat("words ", 40), icon: icons.File}, {title: "Linked from", detail: "3", heading: true}}
+		for i := range l.rows {
+			l.update(i, c)
+			c.Resize(fyne.NewSize(240, listRowH))
+			title, detail := c.Objects[1].(*kit.Text), c.Objects[2].(*kit.Text)
+			first := c.Objects[0]
+			if l.rows[i].heading {
+				first = title
+			}
+			if x := first.Position().X; x != panelInset {
+				t.Errorf("row %d begins at %v", i, x)
+			}
+			for _, o := range []*kit.Text{title, detail} {
+				if end := o.Position().X + o.Size().Width; end > 240-panelInset {
+					t.Errorf("row %d: %q ends at %v of 240", i, o.Text[:5], end)
+				}
+			}
+			if shown := test.WidgetRenderer(title).Objects()[0].(*canvas.Text).Text; !l.rows[i].heading && !strings.HasSuffix(shown, "…") {
+				t.Errorf("the long title is not cut: %q", shown)
+			}
 		}
 	}
 }

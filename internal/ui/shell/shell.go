@@ -477,7 +477,7 @@ func (s *Shell) build() *fyne.Container {
 	s.applyFilePrefs() // the hidden folders, the folder limit and the large-file limits
 	explorerBody := s.explorer.Widget()
 	if s.root == "" {
-		explorerBody = container.NewCenter(container.NewVBox(kit.Title("No Folder Open"), kit.NewButton("Open Folder", s.openFolder)))
+		explorerBody = container.NewCenter(container.NewVBox(kit.NewText("No folder is open", kit.Strong, kit.Secondary), kit.NewButton("Open Folder", s.openFolder)))
 	}
 	// Clear of the focus ring, which crossed the first row.
 	s.explorerFrame = kit.NewFocusFrame(container.New(layout.NewCustomPaddedLayout(theme.Space1, theme.Space1, 0, 0), explorerBody))
@@ -547,12 +547,10 @@ func (s *Shell) build() *fyne.Container {
 	// The sizes are kept at least at each minimum: 0 means "the default", not "as small as can be".
 	objs[objExplorerRule] = sash(true, func(d float32) { s.bench.explorerW = max(minExplorer, s.bench.laidExplorer+d) },
 		func() { s.bench.explorerW = 0 })
-	objs[objExplorerRule].(*kit.Sash).Quiet = true // the sidebars are cards: no rule fences them
 	objs[objDockRule] = sash(false, func(d float32) { s.bench.dockH = max(minDock, s.bench.laidDock-d) },
 		func() { s.bench.dockH = 0 })
 	objs[objInspectorRule] = sash(true, func(d float32) { s.bench.inspectorW = max(minInspector, s.bench.laidIns-d) },
 		func() { s.bench.inspectorW = 0 })
-	objs[objInspectorRule].(*kit.Sash).Quiet = true
 	objs[objStatusRule] = kit.NewRule(false)
 	objs[objStatus] = s.buildStatus()
 	s.tips = kit.NewTooltips()
@@ -573,11 +571,10 @@ func (s *Shell) buildDock() fyne.CanvasObject {
 	}}
 	s.logList.Length = func() int { return len(s.logLines) }
 	s.logList.CreateItem = func() fyne.CanvasObject {
-		t := kit.NewText("", kit.Mono, kit.Secondary)
-		t.TextSize = theme.TextSmall
-		// Inset clear of the focus ring, on the same 8 px edge as the panel headers.
-		return container.New(layout.NewCustomPaddedLayout(0, 0, theme.Space2, theme.Space2), t)
+		row, _ := dockLine()
+		return row
 	}
+	s.logList.HideSeparators = true
 	s.logList.UpdateItem = func(i widget.ListItemID, o fyne.CanvasObject) {
 		o.(*fyne.Container).Objects[0].(*kit.Text).SetText(s.logLines[i])
 	}
@@ -643,6 +640,12 @@ func (s *Shell) buildInspector() {
 		s.forge.backFor = ""
 		s.forge.syncBacklinks()
 	}, false)
+	v := s.mviews
+	for id, full := range map[string]func() float32{"registers": v.regs.full, "hex": v.hex.full, "map": v.sector.full,
+		"disasm": v.disasm.full, "stack": v.stack.full, "backlinks": s.forge.back.full} {
+		s.panels[id].full = full
+	}
+	s.forge.back.resized = s.restack
 }
 
 func (s *Shell) buildStatus() fyne.CanvasObject {

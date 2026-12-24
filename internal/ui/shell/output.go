@@ -6,11 +6,8 @@ import (
 	"sync/atomic"
 
 	"fyne.io/fyne/v2"
-	"fyne.io/fyne/v2/container"
-	"fyne.io/fyne/v2/layout"
 	"fyne.io/fyne/v2/widget"
 	"github.com/obstinix/PyxForge/internal/ui/kit"
-	"github.com/obstinix/PyxForge/internal/ui/theme"
 )
 
 // outputView is a scrolling list of output lines from a process (a build, QEMU's serial port,
@@ -54,9 +51,8 @@ func newOutputView(s *Shell, maxLines int) *outputView {
 	}}
 	o.list.Length = func() int { return len(o.lines) }
 	o.list.CreateItem = func() fyne.CanvasObject {
-		t := kit.NewText("", kit.Mono, kit.Secondary)
-		t.TextSize = theme.TextSmall
-		return container.New(layout.NewCustomPaddedLayout(0, 0, theme.Space2, theme.Space2), t)
+		row, _ := dockLine()
+		return row
 	}
 	o.list.UpdateItem = func(i widget.ListItemID, c fyne.CanvasObject) {
 		t := c.(*fyne.Container).Objects[0].(*kit.Text)

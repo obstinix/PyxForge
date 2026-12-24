@@ -87,8 +87,7 @@ func (l *workbench) Layout(o []fyne.CanvasObject, s fyne.Size) {
 		if l.onBreakpoint != nil {
 			l.onBreakpoint(floating)
 		}
-		l.inspector.floating = floating
-		l.inspector.Refresh()
+		l.inspector.setFloating(floating)
 	}
 	explorerOn, dockOn, inspectorOn := l.shown(areaLeft), l.shown(areaBottom), l.shown(areaRight)
 	show := func(i int, x, y, w, h float32) {
@@ -170,11 +169,13 @@ func (l *workbench) MinSize([]fyne.CanvasObject) fyne.Size {
 }
 
 // topFill puts its first object across the top at its own height and gives the second the
-// rest, with nothing between them: the menu bar over the workbench. A border layout leaves the
-// theme's padding there, a strip where the backdrop would show bare.
+// rest, with nothing between them: the menu bar over the workbench, a panel's head over what it
+// shows. A border layout leaves the theme's padding there, a strip where the backdrop would show
+// bare.
 type topFill struct{}
 
 func (topFill) Layout(o []fyne.CanvasObject, s fyne.Size) {
+	o[0].Resize(fyne.NewSize(s.Width, o[0].MinSize().Height)) // wrapped text has its height at this width
 	h := o[0].MinSize().Height
 	o[0].Move(fyne.NewPos(0, 0))
 	o[0].Resize(fyne.NewSize(s.Width, h))

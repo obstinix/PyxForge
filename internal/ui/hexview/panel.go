@@ -67,8 +67,11 @@ func NewPanel(v *View) *Panel {
 	p.status, p.ints, p.wide, p.wide64 = small(kit.Secondary), small(kit.Primary), small(kit.Primary), small(kit.Primary)
 	p.floats, p.float64, p.insn = small(kit.Primary), small(kit.Primary), small(kit.Primary)
 	fields := container.New(layout.NewGridLayout(2), p.goTo, p.find)
-	head := container.NewVBox(container.NewPadded(fields), container.New(layout.NewCustomPaddedLayout(0, 0, theme.Space2, theme.Space2), p.status))
-	strip := container.New(layout.NewCustomPaddedLayout(theme.Space1, theme.Space2, theme.Space2, theme.Space2),
+	side := func(top, bottom float32, o fyne.CanvasObject) fyne.CanvasObject {
+		return container.New(layout.NewCustomPaddedLayout(top, bottom, Inset, Inset), o)
+	}
+	head := container.New(layout.NewCustomPaddedVBoxLayout(0), side(theme.Space1, theme.Space1, fields), side(0, theme.Space1, p.status))
+	strip := side(theme.Space1, theme.Space2,
 		container.NewVBox(p.ints, p.wide, p.wide64, p.floats, p.float64, p.insn))
 	p.box = container.NewBorder(head, nil, nil, nil, container.New(&stripLayout{v: v}, v, strip))
 	p.sync()
@@ -87,7 +90,7 @@ func (l *stripLayout) Layout(objs []fyne.CanvasObject, s fyne.Size) {
 	sm := strip.MinSize()
 	// Beside the bytes the strip has one width, for its longest usual line, so neither moves
 	// nor is cut as the cursor passes other values.
-	beside := max(sm.Width, stripChars*l.v.cellW+2*theme.Space2)
+	beside := max(sm.Width, stripChars*l.v.cellW+2*Inset)
 	if full := l.v.widthFor(Width); s.Width >= full+beside {
 		strip.Show()
 		sm.Width = beside

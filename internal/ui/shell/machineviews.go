@@ -73,10 +73,12 @@ type rowsView struct {
 	body *fyne.Container
 	list *widget.List
 	rows []row
-	// swapped is told when the rows take the message's place, or the other way: they need
-	// different heights, so what holds the view lays it out again.
+	rowH float32
+	top  *fyne.Container // what stands above the rows
+	// swapped is told when the rows take the message's place, or the other way, and when their
+	// number changes: they need different heights, so what holds the view lays it out again.
 	swapped func()
-	head    *kit.Text // a summary line above the rows
+	head    *kit.Note // a summary above the rows
 	// onTap, when set, runs for a click on a row (Registers: copy the value).
 	onTap  func(row)
 	fadeAt time.Time // when the changed rows' tint began
@@ -87,30 +89,26 @@ type rowsView struct {
 
 func newRowsView(empty fyne.CanvasObject, nameWidth float32, top fyne.CanvasObject) *rowsView {
 	v := &rowsView{empty: empty}
-	v.head = kit.NewText("", kit.Body, kit.Secondary)
-	v.head.TextSize = theme.TextSmall
+	v.head = kit.NewNote("").Small()
+	v.head.Wrapping = fyne.TextWrapWord
 	v.list = widget.NewList(func() int { return len(v.rows) },
 		func() fyne.CanvasObject {
 			mark := kit.NewText("", kit.Mono, kit.Accent)
 			name := kit.NewText("", kit.Mono, kit.Tertiary)
-			name.TextSize = theme.TextSmall
 			value := kit.NewText("", kit.Mono, kit.Primary)
-			value.TextSize = theme.TextSmall
+			for _, t := range []*kit.Text{mark, name, value} {
+				t.TextSize = theme.TextSmall
+			}
+			value.Fit = true
 			tint := canvas.NewRectangle(color.Transparent)
 			tint.CornerRadius = theme.RadiusControl
-			left := container.NewHBox(mark, container.New(&fixedWidth{w: nameWidth}, name))
-			return container.NewStack(tint, container.New(layout.NewCustomPaddedLayout(0, 0, theme.Space1, theme.Space2),
-				container.NewBorder(nil, nil, left, nil, value)))
+			return container.New(&valueRow{nameWidth: nameWidth}, tint, mark, name, value)
 		},
 		func(i widget.ListItemID, o fyne.CanvasObject) {
 			r := v.rows[i]
-			st := o.(*fyne.Container)
-			tint := st.Objects[0].(*canvas.Rectangle)
-			b := st.Objects[1].(*fyne.Container).Objects[0].(*fyne.Container)
-			value := b.Objects[0].(*kit.Text)
-			left := b.Objects[1].(*fyne.Container)
-			mark := left.Objects[0].(*kit.Text)
-			name := left.Objects[1].(*fyne.Container).Objects[0].(*kit.Text)
+			c := o.(*fyne.Container)
+			tint := c.Objects[0].(*canvas.Rectangle)
+			mark, name, value := c.Objects[1].(*kit.Text), c.Objects[2].(*kit.Text), c.Objects[3].(*kit.Text)
 			if r.mark {
 				mark.SetText("▶")
 			} else {
@@ -142,18 +140,29 @@ func newRowsView(empty fyne.CanvasObject, nameWidth float32, top fyne.CanvasObje
 			v.onTap(v.rows[i])
 		}
 	}
-	parts := []fyne.CanvasObject{container.New(layout.NewCustomPaddedLayout(theme.Space1, theme.Space1, theme.Space2, theme.Space2), v.head)}
+	head := container.New(layout.NewCustomPaddedLayout(theme.Space1, theme.Space1, panelInset, panelInset), flushText(v.head))
 	if top != nil {
-		parts = append([]fyne.CanvasObject{top}, parts...)
+		head = container.New(topFill{}, top, head)
 	}
-	v.frame = container.NewBorder(container.NewVBox(parts...), nil, nil, nil, v.list)
+	v.top, v.rowH = head, v.list.CreateItem().MinSize().Height
+	v.frame = container.New(topFill{}, head, v.list)
 	v.body = container.NewStack(empty)
 	return v
 }
 
+// full is the height of the summary and all rows, 0 while the message shows.
+func (v *rowsView) full() float32 {
+	if len(v.rows) == 0 {
+		return 0
+	}
+	return v.top.MinSize().Height + float32(len(v.rows))*(v.rowH+listGap)
+}
+
 // set shows rows under a summary; with no rows the message returns.
 func (v *rowsView) set(head string, rows []row) {
-	v.rows, v.head.Text = rows, head
+	before := len(v.rows)
+	v.rows = rows
+	v.head.SetText(head)
 	if slices.ContainsFunc(rows, func(r row) bool { return r.changed }) {
 		v.fadeAt = time.Now()
 		if v.fade != nil {
@@ -164,14 +173,14 @@ func (v *rowsView) set(head string, rows []row) {
 			v.fade.Start()
 		}
 	}
-	v.head.Refresh()
 	v.list.Refresh()
 	if len(v.body.Objects) != 1 || v.body.Objects[0] != v.frame {
 		v.body.Objects = []fyne.CanvasObject{v.frame}
 		v.body.Refresh()
-		if v.swapped != nil {
-			v.swapped()
-		}
+		before = -1
+	}
+	if v.swapped != nil && len(rows) != before {
+		v.swapped()
 	}
 }
 
@@ -187,7 +196,7 @@ func (v *rowsView) clear() {
 	}
 }
 
-// fixedWidth gives its one object a fixed width, so register names line up.
+// fixedWidth gives its one object a fixed width.
 type fixedWidth struct{ w float32 }
 
 func (l *fixedWidth) Layout(objs []fyne.CanvasObject, s fyne.Size) {
@@ -196,6 +205,30 @@ func (l *fixedWidth) Layout(objs []fyne.CanvasObject, s fyne.Size) {
 
 func (l *fixedWidth) MinSize(objs []fyne.CanvasObject) fyne.Size {
 	return fyne.NewSize(l.w, objs[0].MinSize().Height)
+}
+
+// valueRow places a row's tint, its mark, in the space before the text, its name, whose width is
+// fixed so that the values line up, and its value.
+type valueRow struct{ nameWidth float32 }
+
+func (l *valueRow) Layout(o []fyne.CanvasObject, s fyne.Size) {
+	o[0].Resize(s)
+	place := func(o fyne.CanvasObject, x, w float32) {
+		h := o.MinSize().Height
+		o.Move(fyne.NewPos(x, (s.Height-h)/2))
+		o.Resize(fyne.NewSize(max(w, 0), h))
+	}
+	place(o[1], (panelInset-o[1].MinSize().Width)/2, panelInset)
+	x := panelInset
+	place(o[2], x, l.nameWidth)
+	if l.nameWidth > 0 {
+		x += l.nameWidth + theme.Space1
+	}
+	place(o[3], x, s.Width-panelInset-x)
+}
+
+func (l *valueRow) MinSize(o []fyne.CanvasObject) fyne.Size {
+	return fyne.NewSize(2*panelInset+l.nameWidth, o[3].MinSize().Height)
 }
 
 func (s *Shell) buildMachineViews() []*container.TabItem {
@@ -231,11 +264,7 @@ func (s *Shell) buildMachineViews() []*container.TabItem {
 	v.memBody = container.NewStack(v.memEmpty)
 	v.stack = newRowsView(noSession(icons.ListTree, "No call stack"), 28, nil)
 	for _, r := range []*rowsView{v.regs, v.flags, v.hex, v.disasm, v.stack} {
-		r.swapped = func() {
-			if a := s.areas[areaRight]; a != nil && a.body != nil {
-				a.body.Refresh()
-			}
-		}
+		r.swapped = s.restack
 	}
 	return []*container.TabItem{
 		container.NewTabItem("Registers", v.regs.body),
@@ -508,7 +537,7 @@ func (v *machineViews) apply(snap machineRead, pc uint64) {
 	}
 	v.memHead.SetText(fmt.Sprintf("Stack at 0x%x", snap.memAt))
 	if len(v.memBody.Objects) != 1 || v.memBody.Objects[0] == v.memEmpty {
-		head := container.New(layout.NewCustomPaddedLayout(theme.Space1, 0, theme.Space2, theme.Space2),
+		head := container.New(layout.NewCustomPaddedLayout(theme.Space1, 0, dockInset, dockInset),
 			container.NewBorder(nil, nil, nil, v.memFollow, container.NewVBox(layout.NewSpacer(), v.memHead, layout.NewSpacer())))
 		v.memBody.Objects = []fyne.CanvasObject{container.NewBorder(head, nil, nil, nil, v.memPanel.Widget())}
 		v.memBody.Refresh()

@@ -242,7 +242,8 @@ func (m *machine) setupFormFrom(from *machineDraft) {
 	})
 	image.ActionItem = browse
 	machineEntry := widget.NewSelectEntry([]string{"pc", "q35", "isapc", "virt"})
-	arch := widget.NewSelect(config.ValidGdbArchitectures, nil)
+	arch := kit.NewDropdown(config.ValidGdbArchitectures, "", nil)
+	arch.Label = "Architecture"
 	qemuSel := widget.NewSelectEntry(systems)
 	qemuSel.OnChanged = func(v string) {
 		mach, a := defaultsFor(v)

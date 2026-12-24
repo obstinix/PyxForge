@@ -323,12 +323,12 @@ func TestStandaloneFileAndWorkspaceCloseUnsaved(t *testing.T) {
 }
 
 // findSelect finds a drop-down under o.
-func findSelect(o fyne.CanvasObject) *widget.Select {
+func findSelect(o fyne.CanvasObject) *kit.Dropdown {
 	if o == nil || !o.Visible() {
 		return nil
 	}
 	switch w := o.(type) {
-	case *widget.Select:
+	case *kit.Dropdown:
 		return w
 	case *fyne.Container:
 		for _, c := range w.Objects {

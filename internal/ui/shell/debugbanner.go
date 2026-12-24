@@ -21,9 +21,9 @@ func (s *Shell) newDebugBanner() *fyne.Container {
 	start := kit.NewButton("Debug in QEMU", func() { s.mach.start(true) })
 	start.Variant = kit.ButtonCTA
 	// The words above the button: side by side they do not fit the sidebar at its least width.
-	row := container.New(layout.NewCustomPaddedLayout(theme.Space2, theme.Space2, theme.Space2, theme.Space2),
-		container.NewVBox(container.NewHBox(kit.NewIcon(icons.Bug, kit.Secondary), title), start))
-	b := container.NewVBox(row, kit.NewRule(false))
+	row := inset(container.New(layout.NewCustomPaddedVBoxLayout(theme.Space2),
+		container.NewHBox(kit.NewIcon(icons.Bug, kit.Secondary), title), start))
+	b := container.New(layout.NewCustomPaddedVBoxLayout(0), row, kit.NewRule(false))
 	b.Hide()
 	return b
 }

@@ -29,7 +29,7 @@ func (m *machine) machineSummary() fyne.CanvasObject {
 	serial := kit.NewButtonWithIcon("Open the Serial Console", icons.Terminal, m.showSerial)
 	serial.Variant = kit.ButtonGhost
 	m.syncFacts()
-	return container.NewVScroll(container.New(layout.NewCustomPaddedLayout(theme.Space2, theme.Space2, theme.Space3, theme.Space3),
+	return container.NewVScroll(container.New(layout.NewCustomPaddedLayout(theme.Space1, theme.Space2, dockInset, dockInset),
 		container.NewVBox(m.facts, container.NewHBox(serial), m.reply)))
 }
 
@@ -51,7 +51,7 @@ func (m *machine) syncFacts() {
 		key := kit.NewText(k, kit.Body, kit.Tertiary)
 		val := kit.NewText(v, kit.Mono, kit.Primary)
 		val.TextSize = theme.TextSmall
-		m.facts.Add(key)
+		m.facts.Add(container.New(layout.NewCustomPaddedLayout(0, 0, 0, theme.Space3), key))
 		m.facts.Add(val)
 	}
 	add("Emulator", q.Executable)
