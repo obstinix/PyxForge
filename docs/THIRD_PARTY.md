@@ -20,6 +20,11 @@ text is kept. Go modules are listed by `go list -m all` and checked by
 | Oxocarbon palette | Oxocarbon theme | MIT | [`third_party/oxocarbon/LICENSE`](../third_party/oxocarbon/LICENSE) | `nyoom-engineering/oxocarbon.nvim` |
 | Nightfox palette | Carbonfox theme | MIT | [`third_party/nightfox/LICENSE`](../third_party/nightfox/LICENSE) | `EdenEast/nightfox.nvim` `palette/carbonfox.lua` |
 
+The compass in characters (`internal/ui/asciiart/compass.png`) is obstinix's own picture, from PyxForge's
+website: `src/assets/art/compass-wide.webp` in
+[pyxforge-distribution](https://github.com/obstinix/pyxforge-distribution). `tools/compassgrid` reduces it to a
+grid of brightness.
+
 The house themes (Smoked Kraft, Ink & Paper, Verdigris Forge, Monochrome) and the contrast themes
 (Pure Black, High Contrast Dark and Light) are PyxForge's own. Community palettes are used as
 their authors publish them, mapped to PyxForge's roles; where a published colour misses PyxForge's

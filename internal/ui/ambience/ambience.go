@@ -60,6 +60,23 @@ func Room(tk theme.Tokens, light bool) color.NRGBA { return room(tk, light, 0.5,
 // of the way to where text would lose contrast, so its colour shows through the panes.
 func WallpaperRoom(tk theme.Tokens, light bool) color.NRGBA { return room(tk, light, 0.8, 48, 70) }
 
+// Grounds are the colours a pane of a surface can come to: the surface itself, and with the glass
+// on, the surface over the darkest and the lightest backdrop there can be. What is drawn on a pane
+// is checked against each of them.
+func Grounds(tk theme.Tokens, surface color.NRGBA) []color.NRGBA {
+	if !theme.GlassOn() {
+		return []color.NRGBA{surface}
+	}
+	light := tk.Polarity == theme.Light
+	limit := WallpaperRoom(tk, light)
+	other := grey(max(0, greyLevel(tk.Surface.Base)-48)) // a shaded part of the picture
+	if light {
+		other = grey(min(255, greyLevel(tk.Surface.Base)+70))
+	}
+	pane := theme.Pane(surface)
+	return []color.NRGBA{theme.Over(pane, limit), theme.Over(pane, other)}
+}
+
 // room goes frac of the way from the base to where text would lose contrast, at most mostDark
 // grey levels on a dark theme and mostLight on a light one.
 func room(tk theme.Tokens, light bool, frac float64, mostDark, mostLight int) color.NRGBA {
