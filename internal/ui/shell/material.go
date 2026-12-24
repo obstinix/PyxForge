@@ -7,6 +7,7 @@ import (
 	"fyne.io/fyne/v2/canvas"
 	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/dialog"
+	"fyne.io/fyne/v2/layout"
 	"fyne.io/fyne/v2/storage"
 
 	"github.com/obstinix/PyxForge/internal/ui/ambience"
@@ -92,6 +93,9 @@ func (m *settingsModal) materialRows(p *settingsPage) []*kit.SettingRow {
 		pr.SetFloat(prefGlassEdge, v)
 		s.applyGlassLook()
 	})
+	for _, sl := range []*kit.Slider{blur, tint, edge} {
+		sl.Bare = true
+	}
 	names := []string{}
 	for _, a := range ambience.Presets {
 		names = append(names, a.Name)
@@ -176,7 +180,7 @@ func newMaterialPreview(s *Shell) fyne.CanvasObject {
 		text string
 		c    color.NRGBA
 	}{
-		{"; boot sector: print a greeting over the serial port", t.Syntax.Comment},
+		{"; print a greeting over the serial port", t.Syntax.Comment},
 		{"start:  mov si, greeting", t.Syntax.Keyword},
 		{"        call serial_puts", t.Syntax.Function},
 		{"        jmp $", t.Syntax.Keyword},
@@ -184,11 +188,11 @@ func newMaterialPreview(s *Shell) fyne.CanvasObject {
 		{"times 510-($-$$) db 0", t.Syntax.Number},
 		{"dw 0xaa55", t.Syntax.Constant},
 	}
-	lines := container.NewVBox()
+	lines := container.New(layout.NewCustomPaddedVBoxLayout(2))
 	for _, l := range code {
 		tx := canvas.NewText(l.text, l.c)
 		tx.TextStyle.Monospace = true
-		tx.TextSize = theme.TextCode
+		tx.TextSize = theme.TextSmall
 		lines.Add(tx)
 	}
 	card := kit.NewGlassFloat(container.NewVBox(
@@ -200,7 +204,7 @@ func newMaterialPreview(s *Shell) fyne.CanvasObject {
 	bg := kit.NewSurface(kit.Base, nil)
 	frame := canvas.NewRectangle(color.Transparent)
 	frame.StrokeColor, frame.StrokeWidth, frame.CornerRadius = t.Border.Hairline, 1, theme.RadiusPanel
-	preview := container.NewStack(bg, container.NewPadded(lines), floating, frame)
+	preview := container.NewStack(bg, container.New(layout.NewCustomPaddedLayout(theme.Space2, theme.Space2, theme.Space3, theme.Space3), lines), floating, frame)
 	s.onAppearance(func() {
 		card.Refresh()
 		bg.Refresh()

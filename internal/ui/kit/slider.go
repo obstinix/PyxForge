@@ -20,6 +20,9 @@ type Slider struct {
 	Min, Max, Step float64
 	Value          float64
 	Decimals       int // digits after the point in the value shown
+	// Bare leaves the label out and puts the value beside the track: in a settings row, whose title
+	// is the label.
+	Bare bool
 	// Format, if set, names the value shown instead (Subtle, Normal, Strong).
 	Format    func(float64) string
 	OnChanged func(float64)
@@ -91,13 +94,30 @@ func (s *Slider) fraction() float64 {
 }
 
 // trackY is where the track's centre is, below the label line.
-func (s *Slider) trackY() float32 { return sliderLabelH + sliderKnob/2 + theme.Space1 }
+func (s *Slider) trackY() float32 {
+	if s.Bare {
+		return theme.Space3
+	}
+	return sliderLabelH + sliderKnob/2 + theme.Space1
+}
+
+// trackW is how far the knob's centre travels.
+func (s *Slider) trackW() float32 {
+	w := s.Size().Width - sliderKnob
+	if s.Bare {
+		w -= bareValueW + theme.Space2
+	}
+	return max(w, 0)
+}
+
+// bareValueW is the room for the value beside a bare slider's track.
+const bareValueW float32 = 48
 
 func (s *Slider) setFromX(x float32) {
 	if s.closed(s, "") {
 		return
 	}
-	w := s.Size().Width - sliderKnob
+	w := s.trackW()
 	if w <= 0 {
 		return
 	}
@@ -106,7 +126,7 @@ func (s *Slider) setFromX(x float32) {
 }
 
 func (s *Slider) Tapped(e *fyne.PointEvent) {
-	if e.Position.Y >= sliderLabelH {
+	if s.Bare || e.Position.Y >= sliderLabelH {
 		s.setFromX(e.Position.X)
 	}
 }
@@ -208,14 +228,18 @@ func (r *sliderRenderer) Layout(sz fyne.Size) {
 	lm := r.label.MinSize()
 	r.label.Move(fyne.NewPos(0, (sliderLabelH-lm.Height)/2))
 	r.label.Resize(fyne.NewSize(max(sz.Width-r.value.MinSize().Width-theme.Space2, 0), lm.Height))
+	r.label.Hidden = s.Bare
 	vm := r.value.MinSize()
-	r.value.Move(fyne.NewPos(sz.Width-vm.Width, (sliderLabelH-vm.Height)/2))
-	r.value.Resize(vm)
 	y := s.trackY()
-	w := sz.Width - sliderKnob
+	r.value.Move(fyne.NewPos(sz.Width-vm.Width, (sliderLabelH-vm.Height)/2))
+	if s.Bare {
+		r.value.Move(fyne.NewPos(sz.Width-vm.Width, y-vm.Height/2))
+	}
+	r.value.Resize(vm)
+	w := s.trackW()
 	r.track.Move(fyne.NewPos(sliderKnob/2, y-sliderTrack/2))
-	r.track.Resize(fyne.NewSize(max(w, 0), sliderTrack))
-	kx := sliderKnob/2 + float32(s.fraction())*max(w, 0)
+	r.track.Resize(fyne.NewSize(w, sliderTrack))
+	kx := sliderKnob/2 + float32(s.fraction())*w
 	r.fill.Move(r.track.Position())
 	r.fill.Resize(fyne.NewSize(kx-sliderKnob/2, sliderTrack))
 	r.knob.Move(fyne.NewPos(kx-sliderKnob/2, y-sliderKnob/2))
@@ -225,6 +249,9 @@ func (r *sliderRenderer) Layout(sz fyne.Size) {
 }
 
 func (r *sliderRenderer) MinSize() fyne.Size {
+	if r.s.Bare {
+		return fyne.NewSize(bareValueW+4*sliderKnob, 2*r.s.trackY())
+	}
 	return fyne.NewSize(r.label.MinSize().Width+r.value.MinSize().Width+theme.Space4, r.s.trackY()+sliderKnob/2+theme.Space1)
 }
 
