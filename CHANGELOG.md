@@ -2,6 +2,36 @@
 
 Versions follow [Semantic Versioning](https://semver.org).
 
+## 3.2.0-beta.1 (unreleased)
+
+A refinement of 3.1: a new face, keys and buttons that always answer, and faults put right. Run the installer
+over any earlier version; your settings, layouts, projects and toolchains are kept.
+
+### New
+
+- A new logo: one block that reads as a P from the left and as an F from the right. PyxForge builds it from its
+  thirty bricks while it starts, and it is ready sooner than 3.1 was.
+- A new Welcome page. On a first visit it offers Boot your first sector, an example project that three keys
+  build, boot and debug.
+- A ship's compass drawn in characters behind the Welcome page and, small and quiet, where nothing is open.
+  Settings › Appearance › ASCII artwork turns it off.
+- What cannot be done now is greyed out and says why, in the menus, the command palette and the toolbars.
+- When a program is missing, PyxForge names it and offers to install it.
+- The menus work with the keyboard alone: arrows, Enter and Esc.
+
+### Fixed
+
+- Keyboard shortcuts work wherever the cursor is. In the Explorer, in Search and in every other text field of a
+  panel they did nothing. With a dialog open they wait: Ctrl+W used to close the file behind Settings.
+- Pause in the Debugger panel pauses the program, and Stop Debugging and Restart Debugging act on a machine in
+  QEMU too.
+- Tooltips show in dialogs and in Settings, and name the key a command has after you changed it.
+- An open diff follows a stage, a commit and a save.
+- The Outline names the local labels of assembly files.
+- A panel of the right sidebar that you show is scrolled into view.
+- The keys in the menus can be read.
+- Settings that need Liquid Glass are greyed out on Flat, where they changed nothing.
+
 ## 3.1.0-beta.3 (2026-12-23)
 
 The Beta of PyxForge 3.1, rewritten from the ground up as a native program. It replaces the 3.0 previews and
