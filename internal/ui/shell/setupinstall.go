@@ -120,7 +120,7 @@ func (w *setupWizard) toolRow(st toolchain.Status, offered map[string]bool) fyne
 	s := w.s
 	title := kit.NewText(st.Tool.Label, kit.Strong, kit.Primary)
 	feature := kit.NewText(st.Tool.Feature, kit.Body, kit.Tertiary)
-	feature.TextSize = theme.TextSmall
+	feature.TextSize, feature.Fit = theme.TextSmall, true
 	text := container.NewVBox(title, feature)
 	if st.Found() {
 		return container.NewBorder(nil, nil, container.NewCenter(kit.NewIcon(icons.CircleCheck, kit.Success)),
@@ -160,9 +160,7 @@ func (w *setupWizard) toolRow(st toolchain.Status, offered map[string]bool) fyne
 				s.installToolchain(p)
 				w.render()
 			})
-			b.Variant = kit.ButtonCTA
 			action = b
-			feature.SetText(st.Tool.Feature + ". Into PyxForge's own folder; PATH is not changed.")
 		}
 		return container.NewBorder(nil, nil, icon, action, text)
 	}
@@ -176,16 +174,14 @@ func (w *setupWizard) toolRow(st toolchain.Status, offered map[string]bool) fyne
 		if _, err := lookInstaller(prog); err != nil {
 			action = kit.NewText("needs "+prog, kit.Mono, kit.Warning)
 		} else {
-			b := kit.NewButton("Install", func() { s.runInstall(st, cmd) })
-			b.Variant = kit.ButtonCTA
-			action = b
+			action = kit.NewButton("Install", func() { s.runInstall(st, cmd) })
 		}
 		c := kit.NewText(cmd, kit.Mono, kit.Secondary)
-		c.TextSize = theme.TextSmall
+		c.TextSize, c.Fit = theme.TextSmall, true
 		text.Add(c)
 	case hint != "":
 		action = kit.NewText(missing, kit.Mono, kit.Tertiary)
-		text.Add(kit.NewParagraph(strings.ToUpper(hint[:1])+hint[1:]+".", kit.Secondary))
+		text.Add(para(strings.ToUpper(hint[:1])+hint[1:]+".", kit.Secondary))
 	default:
 		action = kit.NewText(missing, kit.Mono, kit.Tertiary)
 	}
@@ -233,7 +229,7 @@ func (w *setupWizard) stepAside() {
 	w.aside = true
 	w.d.Hide()
 	w.s.showDockItem(w.s.term.tab)
-	w.s.Notify(notifications.Info, "Setup Wizard", "Installing in the terminal. Setup comes back when it ends; Help > Setup Wizard… brings it back now.")
+	w.s.Notify(notifications.Info, "Setup wizard", "Installing in the terminal. Setup comes back when it ends; Help > Setup wizard… brings it back now.")
 }
 
 // comeBack shows the wizard again where it was.

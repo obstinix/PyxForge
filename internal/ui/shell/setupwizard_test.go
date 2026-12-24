@@ -95,7 +95,7 @@ func TestSetupWizard(t *testing.T) {
 	if c == nil || !c.Checked {
 		t.Fatalf("the missing NASM's toolchain is not offered, checked: %q", page())
 	}
-	install := findButton(w.body, "Install Selected")
+	install := findButton(w.body, "Install selected")
 	if install == nil || install.Disabled() {
 		t.Fatal("no enabled Install Selected")
 	}
@@ -105,7 +105,7 @@ func TestSetupWizard(t *testing.T) {
 		t.Errorf("after the install the step says:\n%s", p)
 	}
 	test.Tap(w.next) // First project
-	if findButton(w.body, "New Project…") == nil || findButton(w.body, "Open Folder…") == nil || w.next.Text != "Finish" {
+	if findButton(w.body, "New project…") == nil || findButton(w.body, "Open folder…") == nil || w.next.Text != "Finish" {
 		t.Fatalf("the last step offers %q, next is %q", page(), w.next.Text)
 	}
 	test.Tap(w.next)
@@ -118,7 +118,7 @@ func TestSetupWizard(t *testing.T) {
 		t.Error("the wizard opened again after it was finished")
 	}
 	if !s.Commands().Run("help.setup") || s.setup == nil {
-		t.Error("Help > Setup Wizard… does not open it")
+		t.Error("Help > Setup wizard… does not open it")
 	}
 }
 

@@ -76,6 +76,7 @@ type setupWizard struct {
 	profile devProfile
 	picks   map[string]bool // managed packages chosen to install, by ID
 	touched bool            // the user changed the picks: profile changes no longer reset them
+	main    bool            // the step on view has a main button of its own
 	aside   bool            // hidden while an install runs in the terminal
 	scroll  *container.Scroll
 }
@@ -98,17 +99,18 @@ func (s *Shell) openSetupWizard() {
 	w.back = kit.NewButton("Back", func() { w.go_(w.step - 1) })
 	w.next = kit.NewButton("Next", func() { w.go_(w.step + 1) })
 	w.next.Variant = kit.ButtonCTA
-	skip := kit.NewButton("Skip Setup", w.finish)
+	skip := kit.NewButton("Skip setup", w.finish)
 	// The steps keep one width: long lines wrap or shorten instead of widening the dialog,
 	// which moved its buttons from step to step.
 	scroll := container.NewVScroll(container.New(&wizardWidth{w: wizardBodyWidth}, w.body))
 	scroll.SetMinSize(fyne.NewSize(wizardBodyWidth, 400))
 	w.scroll = scroll
-	head := container.NewVBox(container.NewBorder(nil, nil,
-		container.New(layout.NewCustomPaddedLayout(0, 0, theme.Space2, 0), container.NewCenter(w.title)), nil, w.count), kit.NewRule(false))
+	head := container.NewVBox(container.NewBorder(nil, nil, container.NewCenter(w.title), nil,
+		container.New(layout.NewCustomPaddedLayout(0, 0, 0, -textPad), w.count)), kit.NewRule(false))
 	foot := container.NewVBox(kit.NewRule(false), container.NewHBox(skip, layout.NewSpacer(), w.back, w.next))
-	content := container.NewBorder(head, foot, nil, nil, scroll)
-	w.d = newPyxDialog("Set Up PyxForge", content, s.win)
+	// The scroll starts left of the text, so that it does not cut the ring round a radio button.
+	content := container.NewBorder(head, foot, nil, nil, container.New(layout.NewCustomPaddedLayout(0, 0, -textPad, 0), scroll))
+	w.d = newPyxDialog("Set up PyxForge", content, s.win)
 	w.d.Resize(fyne.NewSize(760, 560))
 	w.show()
 	w.render()
@@ -146,8 +148,12 @@ func (w *setupWizard) go_(i int) {
 	w.scroll.ScrollToTop() // a new step starts at its top, not where the last one was scrolled
 }
 
-// wizardBodyWidth is the width of the wizard's steps.
-const wizardBodyWidth = 680
+// wizardBodyWidth is the width of the wizard's steps, and tickText where the text of a flush check box
+// starts.
+const (
+	wizardBodyWidth = 680
+	tickText        = 20
+)
 
 // wizardWidth lays its one object out at the width the wizard has, and asks no more than that:
 // the steps' long lines shorten or wrap rather than widen the dialog.
@@ -180,6 +186,7 @@ func (w *setupWizard) render() {
 	if w.step == len(setupSteps)-1 {
 		w.next.SetText("Finish")
 	}
+	w.main = false
 	var c fyne.CanvasObject
 	switch w.step {
 	case 0:
@@ -193,8 +200,20 @@ func (w *setupWizard) render() {
 	default:
 		c = w.project()
 	}
-	w.body.Objects = []fyne.CanvasObject{container.New(layout.NewCustomPaddedLayout(theme.Space2, theme.Space2, 0, theme.Space2), c)}
+	// One main button on a step: its own when it has one, else the one that goes on.
+	w.next.Variant = kit.ButtonCTA
+	if w.main {
+		w.next.Variant = kit.ButtonDefault
+	}
+	w.next.Refresh()
+	w.body.Objects = []fyne.CanvasObject{container.New(layout.NewCustomPaddedLayout(theme.Space4, theme.Space2, textPad, theme.Space2), c)}
 	w.body.Refresh()
+}
+
+// wizardRows are the parts of a step, one below the other, all from the edge its rules and buttons
+// start at.
+func wizardRows(o ...fyne.CanvasObject) *fyne.Container {
+	return container.New(layout.NewCustomPaddedVBoxLayout(theme.Space3), o...)
 }
 
 // wizardFact is a value in the welcome step, shortened with an ellipsis when it is long.
@@ -207,9 +226,8 @@ func wizardFact(p string) fyne.CanvasObject {
 
 // wizardChecking is a step that waits for the tool check: what it is doing, over a thin bar.
 func wizardChecking() fyne.CanvasObject {
-	return container.NewVBox(para("Checking which tools are on this computer…", kit.Secondary),
-		container.New(layout.NewCustomPaddedLayout(0, 0, theme.Space2, theme.Space2),
-			container.New(thinBar{}, widget.NewProgressBarInfinite())))
+	return wizardRows(para("Checking which tools are on this computer…", kit.Secondary),
+		container.New(thinBar{}, widget.NewProgressBarInfinite()))
 }
 
 // thinBar draws a progress bar 4 points tall; Fyne's is as tall as a button.
@@ -223,7 +241,7 @@ func (thinBar) Layout(objs []fyne.CanvasObject, s fyne.Size) {
 func (thinBar) MinSize([]fyne.CanvasObject) fyne.Size { return fyne.NewSize(0, theme.Space1) }
 
 func para(text string, role kit.Role) fyne.CanvasObject {
-	return kit.NewParagraph(text, role)
+	return flushText(kit.NewParagraph(text, role))
 }
 
 func (w *setupWizard) welcome() fyne.CanvasObject {
@@ -238,10 +256,10 @@ func (w *setupWizard) welcome() fyne.CanvasObject {
 		kit.NewNote("Settings"), wizardFact(filepath.Join(settings, "PyxForge")),
 		kit.NewNote("Toolchains"), wizardFact(toolsDir),
 	)
-	return container.NewVBox(
+	return wizardRows(
 		para("PyxForge edits, builds, runs and debugs your code in one window. Its editor and terminal need nothing else; compilers, debuggers, QEMU and language servers each add a feature when they are installed.", kit.Primary),
 		para("This takes a minute: say what you will build, see which tools are already here, install the missing ones PyxForge can manage, and open a first project. Nothing is downloaded unless you choose it, and nothing outside PyxForge's own folder changes.", kit.Secondary),
-		widget.NewSeparator(), facts)
+		kit.NewRule(false), container.New(layout.NewCustomPaddedLayout(-textPad, 0, -textPad, 0), facts))
 }
 
 func (w *setupWizard) profiles() fyne.CanvasObject {
@@ -266,9 +284,9 @@ func (w *setupWizard) profiles() fyne.CanvasObject {
 			}
 		}
 	}
-	return container.NewVBox(
-		para("Choose the work you do most. It decides which tools the next steps check and suggest; you can install anything else later from Run > Dependency Manager…", kit.Secondary),
-		r, about)
+	return wizardRows(
+		para("Choose the work you do most. It decides which tools the next steps check and suggest; you can install anything else later from Run > Dependency manager…", kit.Secondary),
+		container.New(layout.NewCustomPaddedLayout(0, 0, 2-textPad, 0), r), flushText(about))
 }
 
 // wanted are the profile's tools as the last check found them.
@@ -286,7 +304,7 @@ func (w *setupWizard) tools() fyne.CanvasObject {
 	if len(w.s.tools) == 0 {
 		return wizardChecking()
 	}
-	box := container.NewVBox(para("What "+w.profile.name+" uses, as PyxForge finds it now. A missing tool can be installed from here; Tools: Doctor… shows every tool and lets you point at one by hand.", kit.Secondary))
+	box := wizardRows(para("What "+w.profile.name+" uses, as PyxForge finds it now. What is missing can be installed from here; PyxForge keeps what it installs in its own folder and does not change your PATH. Run > Doctor… shows every tool and lets you point at one by hand.", kit.Secondary))
 	offered := map[string]bool{} // toolchains whose Install is already on the page
 	found := 0
 	for _, st := range w.wanted() {
@@ -296,7 +314,7 @@ func (w *setupWizard) tools() fyne.CanvasObject {
 		box.Add(w.toolRow(st, offered))
 	}
 	head := kit.NewText(fmt.Sprintf("%d of %d found", found, len(w.wanted())), kit.Label, kit.Secondary)
-	again := kit.NewButton("Check Again", func() { w.s.checkTools(false) })
+	again := kit.NewButton("Check again", func() { w.s.checkTools(false) })
 	again.Variant = kit.ButtonGhost
 	box.Objects = slices.Insert(box.Objects, 1, fyne.CanvasObject(container.NewBorder(nil, nil, head, again)))
 	return box
@@ -322,7 +340,7 @@ func (w *setupWizard) install() fyne.CanvasObject {
 	if len(s.tools) == 0 {
 		return wizardChecking()
 	}
-	box := container.NewVBox()
+	box := wizardRows()
 	offered := map[string]bool{} // toolchains whose Install is already on the page
 	cands := w.candidates()
 	m, merr := s.toolchainManager()
@@ -358,14 +376,14 @@ func (w *setupWizard) install() fyne.CanvasObject {
 			default:
 				c := widget.NewCheck(label, func(on bool) { w.picks[p.ID] = on; w.touched = true })
 				c.SetChecked(w.picks[p.ID])
-				row = container.NewVBox(c, para(p.About, kit.Tertiary))
+				row = container.New(layout.NewCustomPaddedVBoxLayout(0), flushCheck(c), container.New(layout.NewCustomPaddedLayout(0, 0, tickText, 0), para(p.About, kit.Tertiary)))
 				if w.picks[p.ID] {
 					total += p.Size
 				}
 			}
 			box.Add(row)
 		}
-		start := kit.NewButton("Install Selected", func() {
+		start := kit.NewButton("Install selected", func() {
 			for _, p := range cands {
 				if w.picks[p.ID] && s.depInstalls[p.ID] == nil && m.Status(p).State != managed.Installed {
 					s.installToolchain(p)
@@ -374,6 +392,7 @@ func (w *setupWizard) install() fyne.CanvasObject {
 			w.render()
 		})
 		start.Variant = kit.ButtonCTA
+		w.main = total > 0
 		start.Allow(total > 0, "Tick what to install first")
 		box.Add(container.NewHBox(start, kit.NewText(fmt.Sprintf("%.0f MB to download", float64(total)/1e6), kit.Body, kit.Tertiary)))
 		box.Add(para("Installs go on in the background; you can carry on and finish setup meanwhile.", kit.Tertiary))
@@ -388,9 +407,9 @@ func (w *setupWizard) install() fyne.CanvasObject {
 	}
 	if len(rest) > 0 {
 		if len(box.Objects) > 0 {
-			box.Add(widget.NewSeparator())
+			box.Add(kit.NewRule(false))
 		}
-		box.Add(para("These come from their own installers. Install runs the command shown in a terminal of its own, where you can answer its questions; the tools are checked again when it ends.", kit.Secondary))
+		box.Add(para("These come from their own installers. “Install” runs the command shown in a terminal of its own, where you can answer its questions; the tools are checked again when it ends.", kit.Secondary))
 		for _, st := range rest {
 			box.Add(w.toolRow(st, offered))
 		}
@@ -400,14 +419,14 @@ func (w *setupWizard) install() fyne.CanvasObject {
 			kit.NewText("Everything "+w.profile.name+" uses is already here.", kit.Strong, kit.Primary)))
 	}
 	if more := w.others(); len(more) > 0 {
-		box.Add(widget.NewSeparator())
-		box.Add(kit.NewText("For other work", kit.Label, kit.Secondary))
+		box.Add(kit.NewRule(false))
+		box.Add(kit.Title("For other work"))
 		box.Add(para("Missing tools the other kinds of work use, that PyxForge can install for you.", kit.Tertiary))
 		for _, st := range more {
 			box.Add(w.toolRow(st, offered))
 		}
 	}
-	again := kit.NewButton("Check Again", func() { s.checkTools(false) })
+	again := kit.NewButton("Check again", func() { s.checkTools(false) })
 	again.Variant = kit.ButtonGhost
 	box.Add(container.NewHBox(again))
 	return box
@@ -415,11 +434,12 @@ func (w *setupWizard) install() fyne.CanvasObject {
 
 func (w *setupWizard) project() fyne.CanvasObject {
 	s := w.s
-	open := kit.NewButton("Open Folder…", func() { w.finish(); s.openFolder() })
-	create := kit.NewButton("New Project…", func() { w.finish(); s.newProject() })
+	open := kit.NewButton("Open folder…", func() { w.finish(); s.openFolder() })
+	create := kit.NewButton("New project…", func() { w.finish(); s.newProject() })
 	create.Variant = kit.ButtonCTA
-	return container.NewVBox(
+	w.main = true
+	return wizardRows(
 		para("Open the folder you work in, or start a project from a preset: an empty folder, a boot sector that builds and boots in QEMU, or a C program. Each comes with a pyxforge.toml that builds as it is.", kit.Secondary),
 		container.NewHBox(create, open),
-		para("Or press Finish and open one later from File. Help > Setup Wizard… brings this back any time.", kit.Tertiary))
+		para("Or press “Finish” and open one later from the File menu. Help > Setup wizard… brings this back any time.", kit.Tertiary))
 }
