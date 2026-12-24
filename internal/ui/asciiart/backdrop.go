@@ -106,6 +106,11 @@ func (r *backdropRenderer) Layout(fyne.Size)   { r.b.ask() }
 func (r *backdropRenderer) MinSize() fyne.Size { return fyne.Size{} }
 func (r *backdropRenderer) Refresh()           { r.b.ask() }
 func (r *backdropRenderer) Objects() []fyne.CanvasObject {
+	// A page that was laid out before its window had it could not be printed then: its scale was not
+	// known. It is asked for here, where the window draws it.
+	if r.b.asked == (request{}) {
+		r.b.ask()
+	}
 	if r.b.sheet == nil {
 		return nil
 	}

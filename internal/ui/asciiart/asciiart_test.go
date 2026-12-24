@@ -228,6 +228,33 @@ func TestBackdrop(t *testing.T) {
 	}
 }
 
+// TestBackdropShownLater: a page that got its size before a window had it, as the Welcome page does
+// when PyxForge starts, is printed once the window draws it.
+func TestBackdropShownLater(t *testing.T) {
+	test.NewTempApp(t)
+	b := NewBackdrop(View{X: 0.7, Y: 0.5})
+	queue := make(chan func(), 64)
+	b.Dispatch = func(f func()) { queue <- f }
+	b.Resize(fyne.NewSize(640, 420))
+	r := test.WidgetRenderer(b)
+	for len(queue) > 0 {
+		<-queue
+	}
+	b.asked, b.gen = request{}, b.gen+1 // laid out with no window: Fyne's test driver always has one
+	r.Objects()                         // as the window does when it draws it
+	for end := time.After(10 * time.Second); b.sheet == nil; {
+		select {
+		case f := <-queue:
+			f()
+		case <-end:
+			t.Fatal("the page is not printed")
+		}
+	}
+	if len(r.Objects()) == 0 {
+		t.Error("there is no page")
+	}
+}
+
 // TestBlock: the block stands as the logo does, turns once when told to and ends as it was; where
 // nothing may move it stays.
 func TestBlock(t *testing.T) {
