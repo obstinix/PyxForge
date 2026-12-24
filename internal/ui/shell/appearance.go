@@ -64,7 +64,29 @@ func ReduceMotion(a fyne.App) bool { return a.Preferences().Bool(PrefReduceMotio
 // ASCIIArt reports whether pictures made of characters are shown (Settings > Appearance).
 func ASCIIArt(a fyne.App) bool { return a.Preferences().BoolWithFallback(prefASCIIArt, true) }
 
+// settleTheme gives an install that never chose a theme the one it keeps: a new one theme.Default, one
+// that an older PyxForge has run in what it had there, the system's light or dark. It is saved, for
+// after the first start the two cannot be told apart.
+func settleTheme(p fyne.Preferences) {
+	if p.String(prefPalette) != "" {
+		return
+	}
+	id := theme.Default.PaletteID
+	if usedBefore(p) {
+		id = theme.SystemID
+	}
+	p.SetString(prefPalette, id)
+}
+
+// usedBefore reports whether PyxForge has saved anything here: every start saves whether the ribbon
+// shows names, and the first keeps what the setup guide and the open folders were.
+func usedBefore(p fyne.Preferences) bool {
+	return p.BoolWithFallback(prefRibbonLabels, true) == p.BoolWithFallback(prefRibbonLabels, false) ||
+		p.Bool(prefSetupDone) || len(p.StringList(prefRecentFolders)) > 0 || p.String(prefAccent) != ""
+}
+
 func loadSelection(p fyne.Preferences) theme.Selection {
+	settleTheme(p)
 	p.RemoveValue("appearance.glass") // the retired glass setting
 	if c, ok := parseHex(p.String(prefAccentCustom)); ok {
 		theme.SetCustomAccent(c)
@@ -87,6 +109,9 @@ func (s *Shell) themeLabel() string {
 	name := t.Name
 	if s.sel.PaletteID == theme.SystemID {
 		name = "System (" + t.Name + ")"
+	}
+	if t.AccentName == t.Name { // the theme's own
+		return name
 	}
 	return name + " · " + t.AccentName
 }

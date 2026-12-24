@@ -5,7 +5,35 @@ import (
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/canvas"
+	"fyne.io/fyne/v2/test"
+
+	"github.com/obstinix/PyxForge/internal/ui/theme"
 )
+
+// TestWhoStartsInPyxis: a new install starts in Pyxis and stays there; one that 3.1 has run in, and
+// whose user never chose a theme, keeps the system's light or dark; a theme that was chosen stays.
+func TestWhoStartsInPyxis(t *testing.T) {
+	for _, c := range []struct {
+		name   string
+		before func(p fyne.Preferences)
+		want   string
+	}{
+		{"a new install", func(fyne.Preferences) {}, theme.Pyxis.ID},
+		{"3.1, started once", func(p fyne.Preferences) { p.SetBool(prefRibbonLabels, false) }, theme.SystemID},
+		{"3.1 with a project", func(p fyne.Preferences) { p.SetStringList(prefRecentFolders, []string{"/src"}) }, theme.SystemID},
+		{"a chosen theme", func(p fyne.Preferences) { p.SetString(prefPalette, theme.Nord.ID); p.SetBool(prefRibbonLabels, true) }, theme.Nord.ID},
+		{"System, chosen", func(p fyne.Preferences) { p.SetString(prefPalette, theme.SystemID) }, theme.SystemID},
+	} {
+		p := test.NewTempApp(t).Preferences()
+		c.before(p)
+		for start := 1; start <= 2; start++ {
+			if got := loadSelection(p); got.PaletteID != c.want || got.AccentID != theme.ThemeAccent.ID {
+				t.Errorf("%s, start %d: %+v, want %s", c.name, start, got, c.want)
+			}
+			p.SetBool(prefRibbonLabels, false) // as every start does
+		}
+	}
+}
 
 // TestFamilyFlow: the cards fill the width in even columns; a family that fits beside the one before
 // it stands there, one that does not begins a row, and none overlap at any width.

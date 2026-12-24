@@ -63,8 +63,8 @@ func seeded(id, name, c string) Accent {
 	return Accent{ID: id, Name: name, Seed: col, Dark: AccentSet{Primary: col}, Light: AccentSet{Primary: col}}
 }
 
-// Default is used when no preference is stored.
-var Default = Selection{PaletteID: SystemID, AccentID: ThemeAccent.ID}
+// Default is what a new install starts in, and what is used when no preference is stored.
+var Default = Selection{PaletteID: Pyxis.ID, AccentID: ThemeAccent.ID}
 
 // Selection is what the user picks in Settings → Appearance and what gets persisted.
 type Selection struct {

@@ -231,8 +231,16 @@ func TestPalettesAreDistinct(t *testing.T) {
 	}
 }
 
+// TestNewInstallStartsInPyxis: the website's colours, exactly.
+func TestNewInstallStartsInPyxis(t *testing.T) {
+	tk := Default.Tokens(fynetheme.VariantLight)
+	if tk.ID != Pyxis.ID || tk.Surface.Base != hex("#000000") || tk.Text.Primary != hex("#e9e1d3") || tk.Accent.Primary != hex("#ec5f74") {
+		t.Errorf("a new install has %s: %v on %v, accent %v", tk.Name, tk.Text.Primary, tk.Surface.Base, tk.Accent.Primary)
+	}
+}
+
 // TestAccents: the theme's own accent is the default, Crimson for
-// PyxForge's themes and a community theme's own colour for it; every accent, preset or custom,
+// PyxForge's older themes and the theme's own colour for the others; every accent, preset or custom,
 // keeps its contrast in every theme: the accent as text on the surfaces, the text on the accent,
 // and text over the selection; the hand-made accents are unchanged on PyxForge's themes; an
 // accent changes no colour but the accent's.

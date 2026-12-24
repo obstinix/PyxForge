@@ -65,7 +65,7 @@ func (s *Shell) confirmReset() {
 		s.Notify(notifications.Success, "Appearance reset", s.themeLabel())
 	}
 	d := escConfirm("Reset appearance",
-		"Return to the System theme and the Crimson accent?",
+		"Return to "+theme.Pyxis.Name+", the theme a new PyxForge starts in, with its own accent?",
 		func(ok bool) {
 			if ok {
 				reset()
