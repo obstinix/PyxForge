@@ -6,13 +6,9 @@ import (
 	"sync/atomic"
 	"time"
 
-	"fyne.io/fyne/v2"
-	"fyne.io/fyne/v2/container"
-	"fyne.io/fyne/v2/widget"
 	"github.com/obstinix/PyxForge/internal/pty"
 	"github.com/obstinix/PyxForge/internal/term"
 	"github.com/obstinix/PyxForge/internal/ui/icons"
-	"github.com/obstinix/PyxForge/internal/ui/kit"
 	"github.com/obstinix/PyxForge/internal/ui/termview"
 	"github.com/obstinix/PyxForge/internal/vt"
 )
@@ -68,9 +64,11 @@ type termSession struct {
 	shell      *pty.Shell // the shell, when not the one Settings chose
 	blocks     bool       // the shell loaded PyxForge's integration: its commands are blocks
 	redraw     atomic.Bool
-	lastDraw   atomic.Int64     // when it was last redrawn, in Unix nanoseconds
-	plainShell bool             // a shell that cannot be integrated (cmd.exe) while blocks are on
-	named      bool             // the user named it: its pill shows that name
+	lastDraw   atomic.Int64 // when it was last redrawn, in Unix nanoseconds
+	plainShell bool         // a shell that cannot be integrated (cmd.exe) while blocks are on
+	named      bool         // the user named it: the list shows that name
+	title      string       // the name shown, and the mark it is from
+	titleSeq   uint64
 	onEnd      func(status int) // runs when its program exits (the setup wizard's installs)
 
 	// A debugged program's session runs GDB, which PyxForge speaks to over pipes, on the
@@ -114,25 +112,14 @@ func sessionState(ts *termSession) string {
 	if !ts.done {
 		return "running"
 	}
-	s := fmt.Sprintf("exit %d", ts.status)
+	s := "ended"
+	if ts.status != -1 { // not known
+		s = term.ExitWords(ts.status)
+	}
 	if !ts.start.IsZero() && !ts.end.IsZero() {
 		s += " · " + termview.FormatDuration(ts.end.Sub(ts.start))
 	}
 	return s
-}
-
-// exitStrip is the line above an ended session's output: how it ended, and Restart. The note
-// wraps between the icon and the button, so a long status never pushes Restart out of a narrow
-// panel.
-func exitStrip(text string, failed bool, restart func()) fyne.CanvasObject {
-	role := kit.Secondary
-	if failed {
-		role = kit.Warning
-	}
-	note := widget.NewLabel(text)
-	note.Wrapping = fyne.TextWrapWord
-	return container.NewBorder(nil, kit.NewRule(false), kit.NewIcon(icons.Terminal, role),
-		container.NewVBox(kit.NewButton("Restart", restart)), note)
 }
 
 // exitDescription says how a session's shell or program (who) ended, naming the Windows

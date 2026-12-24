@@ -1,6 +1,7 @@
 package term
 
 import (
+	"fmt"
 	"strings"
 	"time"
 
@@ -16,6 +17,7 @@ type Block struct {
 	Exit       int       // its exit status; -1 while it runs or when the shell gave none
 	Running    bool
 	PromptLine int    // the absolute line its prompt starts on
+	TypedLine  int    // and the one the command starts on, the last of a prompt of several lines
 	Output     [2]int // its output's absolute lines, [first, end)
 	Seq        uint64 // the sequence number of the block's prompt mark: stable while it is kept
 }
@@ -33,6 +35,21 @@ func (b Block) Duration() time.Duration {
 
 // Failed reports a command that ended with a non-zero status.
 func (b Block) Failed() bool { return !b.Running && b.Exit > 0 }
+
+// ExitWords is an exit status in a word or two. Windows gives a program that crashed, or that was
+// stopped with Ctrl+C, a number of ten digits.
+func ExitWords(status int) string {
+	switch u := uint32(status); {
+	case u == 0xC000013A:
+		return "stopped"
+	case u>>28 == 0xC:
+		return "crashed"
+	case int32(u) < -0xffff:
+		return fmt.Sprintf("exit 0x%08X", u)
+	default:
+		return fmt.Sprintf("exit %d", int32(u))
+	}
+}
 
 // Lines is the block's absolute lines, [prompt, end of output).
 func (b Block) Lines() [2]int { return [2]int{b.PromptLine, b.Output[1]} }
@@ -64,10 +81,10 @@ func Blocks(sc *vt.Screen) []Block {
 				cur.End = m.Time
 			}
 			finish()
-			cur = &Block{PromptLine: m.At.Line, Cwd: m.Cwd, Exit: -1, Running: true, Seq: m.Seq}
+			cur = &Block{PromptLine: m.At.Line, TypedLine: m.At.Line, Cwd: m.Cwd, Exit: -1, Running: true, Seq: m.Seq}
 		case vt.MarkCommand:
 			if cur != nil {
-				cmdAt, haveCmd = m.At, true
+				cmdAt, haveCmd, cur.TypedLine = m.At, true, m.At.Line
 			}
 		case vt.MarkOutput:
 			if cur == nil {

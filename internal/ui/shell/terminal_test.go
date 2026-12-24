@@ -10,6 +10,7 @@ import (
 	"fyne.io/fyne/v2/canvas"
 	"fyne.io/fyne/v2/test"
 	"github.com/obstinix/PyxForge/internal/proc"
+	"github.com/obstinix/PyxForge/internal/ui/icons"
 	"github.com/obstinix/PyxForge/internal/ui/termview"
 	"github.com/obstinix/PyxForge/internal/ui/theme"
 )
@@ -138,11 +139,11 @@ func TestTerminalSessions(t *testing.T) {
 	q.pumpUntil(t, "the last shell to end", func() bool { return !proc.Alive(pid) })
 }
 
-// TestExitStripFitsANarrowPanel: the longest exit status wraps, and Restart stays whole and
+// TestEndedStripFitsANarrowPanel: the longest exit status wraps, and Restart stays whole and
 // inside a panel at the editor's narrowest.
-func TestExitStripFitsANarrowPanel(t *testing.T) {
+func TestEndedStripFitsANarrowPanel(t *testing.T) {
 	test.NewTempApp(t)
-	strip := exitStrip(exitDescription("The shell", int(int32(-1073741510)))+".", true, func() {})
+	strip := endedStrip(icons.Terminal, "Shell 1", exitDescription("The shell", int(int32(-1073741510)))+".", true, func() {}).object()
 	w := test.NewWindow(strip)
 	defer w.Close()
 	w.Resize(fyne.NewSize(minEditorW, 200))

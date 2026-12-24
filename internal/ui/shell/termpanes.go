@@ -6,6 +6,7 @@ import (
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/container"
 	"github.com/obstinix/PyxForge/internal/term"
+	"github.com/obstinix/PyxForge/internal/ui/kit"
 	"github.com/obstinix/PyxForge/internal/ui/notifications"
 	"github.com/obstinix/PyxForge/internal/ui/termview"
 )
@@ -15,7 +16,8 @@ type termPane struct {
 	h       *terminalHost
 	view    *termview.View
 	session *termSession
-	box     *fyne.Container // a line about the session (exited, read only) above the view
+	strip   *paneStrip // the line above the view, or nil
+	box     *fyne.Container
 }
 
 // addPane makes a pane with its own view.
@@ -51,7 +53,7 @@ func (t *terminalHost) addPane() *termPane {
 	v.ResolveLink = s.resolveTerminalLink
 	v.OnOpenLink = func(path string, line, col int) { s.openAt(path, max(line-1, 0), max(col-1, 0)) }
 	v.OnSendToProblems = func(b term.Block, out string) { s.sendBlockToProblems(b, out) }
-	p.box = container.NewBorder(nil, nil, nil, nil, v)
+	p.box = container.New(&paneLayout{p: p}, v)
 	t.panes = append(t.panes, p)
 	if len(t.panes) == 1 {
 		t.view = v
@@ -70,10 +72,12 @@ func (t *terminalHost) activate(p *termPane) {
 	t.rail.refresh()
 }
 
-// markPanes tells each pane whether it is in a split and whether it is the active one.
+// markPanes marks the active pane of two.
 func (t *terminalHost) markPanes() {
 	for i, p := range t.panes {
-		p.view.SetSplit(len(t.panes) > 1, i == t.active)
+		if p.strip != nil {
+			p.strip.setActive(len(t.panes) > 1 && i == t.active, t.s.active == regionPanel)
+		}
 	}
 }
 
@@ -157,45 +161,56 @@ func (l *terminalLayout) MinSize(objs []fyne.CanvasObject) fyne.Size {
 	return fyne.NewSize(railNarrow+120, max(objs[0].MinSize().Height, objs[2].MinSize().Height))
 }
 
-// splitLayout puts two panes side by side with a sash between them.
+// splitLayout puts two panes side by side with a sash between them, and gives their strips one
+// height, so that their text starts on the same line.
 type splitLayout struct{ t *terminalHost }
 
 func (l *splitLayout) Layout(objs []fyne.CanvasObject, s fyne.Size) {
 	left := float32(int(s.Width * l.t.split))
-	objs[0].Move(fyne.NewPos(0, 0))
-	objs[0].Resize(fyne.NewSize(left, s.Height))
-	objs[1].Move(fyne.NewPos(left, 0))
-	objs[1].Resize(fyne.NewSize(1, s.Height))
-	objs[2].Move(fyne.NewPos(left+1, 0))
-	objs[2].Resize(fyne.NewSize(s.Width-left-1, s.Height))
+	widths := []float32{left, s.Width - left - 1}
+	least := float32(0)
+	for i, p := range l.t.panes {
+		if p.strip != nil {
+			p.strip.least = 0
+			least = max(least, p.strip.heightAt(widths[i]))
+		}
+	}
+	for i, p := range l.t.panes {
+		if p.strip != nil {
+			p.strip.least = least
+		}
+		objs[i].Move(fyne.NewPos(float32(i)*(left+1), 0))
+		objs[i].Resize(fyne.NewSize(widths[i], s.Height))
+		p.box.Layout.Layout(p.box.Objects, p.box.Size()) // the size may be the same, and the strip's height not
+	}
+	objs[2].Move(fyne.NewPos(left-sashHalfWidth, 0))
+	objs[2].Resize(fyne.NewSize(kit.SashGrip, s.Height))
 }
 
 func (l *splitLayout) MinSize(objs []fyne.CanvasObject) fyne.Size {
-	return fyne.NewSize(objs[0].MinSize().Width+objs[2].MinSize().Width+1, objs[0].MinSize().Height)
+	a, b := objs[0].MinSize(), objs[1].MinSize()
+	return fyne.NewSize(a.Width+b.Width+1, max(a.Height, b.Height))
 }
 
-// borderTop lays out a pane: its line (if any) on top, the view under it.
-type borderTop struct{ top fyne.CanvasObject }
+// paneLayout lays out a pane: its strip, if any, and the view under it.
+type paneLayout struct{ p *termPane }
 
-func layoutBorderTop(top fyne.CanvasObject) fyne.Layout { return &borderTop{top: top} }
-
-func (l *borderTop) Layout(objs []fyne.CanvasObject, s fyne.Size) {
+func (l *paneLayout) Layout(_ []fyne.CanvasObject, s fyne.Size) {
 	y := float32(0)
-	if l.top != nil {
-		h := l.top.MinSize().Height
-		l.top.Move(fyne.NewPos(0, 0))
-		l.top.Resize(fyne.NewSize(s.Width, h))
-		y = h
+	if st := l.p.strip; st != nil {
+		y = st.heightAt(s.Width)
+		st.box.Move(fyne.NewPos(0, 0))
+		st.box.Resize(fyne.NewSize(s.Width, y))
 	}
-	objs[0].Move(fyne.NewPos(0, y))
-	objs[0].Resize(fyne.NewSize(s.Width, s.Height-y))
+	l.p.view.Move(fyne.NewPos(0, y))
+	l.p.view.Resize(fyne.NewSize(s.Width, max(s.Height-y, 0)))
 }
 
-func (l *borderTop) MinSize(objs []fyne.CanvasObject) fyne.Size {
-	ms := objs[0].MinSize()
-	if l.top != nil {
-		ms.Height += l.top.MinSize().Height
-		ms.Width = max(ms.Width, l.top.MinSize().Width)
+func (l *paneLayout) MinSize([]fyne.CanvasObject) fyne.Size {
+	ms := l.p.view.MinSize()
+	if st := l.p.strip; st != nil {
+		m := st.box.MinSize()
+		ms = fyne.NewSize(max(ms.Width, m.Width), ms.Height+m.Height)
 	}
 	return ms
 }

@@ -28,6 +28,9 @@ func (s *Shell) activate(r region) {
 	for reg, bar := range s.regionBars {
 		bar.SetAccent(reg == r)
 	}
+	if s.term != nil {
+		s.term.markPanes()
+	}
 }
 
 // regionTabs registers a region's tab bar, so its active tab takes the accent only while the

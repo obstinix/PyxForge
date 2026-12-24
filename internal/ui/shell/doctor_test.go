@@ -26,6 +26,8 @@ func texts(o fyne.CanvasObject) []string {
 			out = append(out, w.Text)
 		case *widget.Label:
 			out = append(out, w.Text)
+		case *widget.RichText:
+			out = append(out, w.String())
 		case *kit.Button:
 			out = append(out, w.Text)
 		case *dialogButton:

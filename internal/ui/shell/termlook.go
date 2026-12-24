@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/canvas"
@@ -145,9 +146,8 @@ func (t *terminalHost) sessionIcon(ts *termSession) icons.Name {
 	return profileIcon(t.s.terminalShell())
 }
 
-// sessionTitle is what a session's pill says: the name the user gave it; else, for a shell
-// with command blocks, the program running in it or the name of the folder it is in; else its
-// own name.
+// sessionTitle is a session's name in the list and over its pane: the one the user gave it; else, for
+// a shell with command blocks, the program running in it or the folder it is in; else its own.
 func (t *terminalHost) sessionTitle(ts *termSession) string {
 	if ts.named || ts.kind != kindShell || !ts.blocks || ts.screen == nil && ts.t == nil {
 		return ts.name
@@ -157,17 +157,51 @@ func (t *terminalHost) sessionTitle(ts *termSession) string {
 		return ts.name
 	}
 	last := bl[len(bl)-1]
-	if last.Running {
-		if f := strings.Fields(last.Command); len(f) > 0 {
-			return filepath.Base(f[0])
+	if f := strings.Fields(last.Command); last.Running && last.Duration() >= aMoment && len(f) > 0 {
+		return filepath.Base(f[0])
+	}
+	dir := ts.Screen().Cwd()
+	switch base := filepath.Base(dir); {
+	case dir == "":
+		return ts.name
+	case len(base) < 2: // the root of a drive or of the system
+		return dir
+	default:
+		return base
+	}
+}
+
+// aMoment is how long a program runs before its session is called by its name: the name of a shorter
+// one would only flash.
+const aMoment = 500 * time.Millisecond
+
+// retitle renames a session, after its output changed, when its shell is in another folder or runs
+// another program.
+func (t *terminalHost) retitle(ts *termSession) {
+	seq := ts.Screen().MarkSeq()
+	if seq == ts.titleSeq {
+		return
+	}
+	ts.titleSeq = seq
+	t.showTitle(ts)
+	if ts.blocks {
+		time.AfterFunc(aMoment, func() { t.s.dispatch(func() { t.showTitle(ts) }) })
+	}
+}
+
+func (t *terminalHost) showTitle(ts *termSession) {
+	title := t.sessionTitle(ts)
+	if title == ts.title {
+		return
+	}
+	ts.title = title
+	t.rail.refresh()
+	for _, p := range t.panes {
+		if p.session == ts && p.strip != nil && p.strip.title.Text != "" {
+			p.strip.title.Text = title
+			p.box.Refresh()
 		}
 	}
-	for i := len(bl) - 1; i >= 0; i-- {
-		if bl[i].Cwd != "" {
-			return filepath.Base(bl[i].Cwd)
-		}
-	}
-	return ts.name
 }
 
 // toggleTerminal is Ctrl+`: the terminal shown and focused hides the dock and returns to the

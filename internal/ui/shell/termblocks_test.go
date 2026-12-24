@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/test"
@@ -99,6 +100,39 @@ func TestSessionRail(t *testing.T) {
 	tm.rail.rows[1].Tapped(&fyne.PointEvent{})
 	if tm.current != b {
 		t.Error("tapping a row did not show its session")
+	}
+}
+
+// TestSessionTitleFollows: a session is called by the folder its shell is in and, after a moment, by
+// the program that runs in it, in the list and over its pane, as soon as either changes.
+func TestSessionTitleFollows(t *testing.T) {
+	s, _ := newTestShell(t)
+	tm := s.term
+	a := &termSession{name: "Shell 1", screen: newScreen(), blocks: true}
+	tm.sessions = append(tm.sessions, a, &termSession{name: "Shell 2", screen: newScreen()})
+	tm.showSession(a)
+	tm.splitRight(nil)
+	at := time.Now().Add(-time.Hour)
+	old := vt.Clock
+	defer func() { vt.Clock = old }()
+	vt.Clock = func() time.Time { return at }
+	for _, c := range []struct{ out, want string }{
+		{"\x1b]133;A\x07$ \x1b]133;B\x07", "Shell 1"},
+		{"make -j8\r\n\x1b]133;C\x07", "make"},
+		{"\x1b]133;D;0\x07\x1b]7;file://h/C:/src/kernel\x07\x1b]133;A\x07$ \x1b]133;B\x07", "kernel"},
+		{"cd ..\r\n\x1b]133;C\x07\x1b]133;D;0\x07\x1b]7;file://h/C:/src\x07\x1b]133;A\x07$ \x1b]133;B\x07", "src"},
+	} {
+		a.screen.Write([]byte(c.out))
+		tm.retitle(a)
+		strip := tm.panes[0].strip
+		if got := tm.sessionTitle(a); got != c.want || a.title != "" && a.title != c.want || strip == nil || strip.title.Text != c.want {
+			t.Errorf("after %q: called %q, shown as %q, over the pane %+v, want %q", c.out, got, a.title, strip.title.Text, c.want)
+		}
+	}
+	at = time.Now()
+	a.screen.Write([]byte("ls\r\n\x1b]133;C\x07"))
+	if got := tm.sessionTitle(a); got != "src" {
+		t.Errorf("a program that has just started already names the session: %q", got)
 	}
 }
 

@@ -150,6 +150,7 @@ func (t *terminalHost) launch(ts *termSession) error {
 							p.view.Refresh()
 						}
 					}
+					t.retitle(ts)
 				})
 			}
 			if wait := frame - time.Duration(time.Now().UnixNano()-ts.lastDraw.Load()); wait > 0 {
@@ -497,8 +498,7 @@ func (t *terminalHost) chooseSession() {
 	t.s.palette.Show("Switch to a terminal", items)
 }
 
-// sync shows the panes, each its session with a line above it when there is something to say
-// (it ended; it is read only; its shell has no command blocks), and the rail.
+// sync shows the panes, each its session and the strip above it, and the rail.
 func (t *terminalHost) sync() {
 	t.rail.refresh()
 	if t.current == nil && len(t.sessions) == 0 {
@@ -506,67 +506,25 @@ func (t *terminalHost) sync() {
 		return
 	}
 	var shown []fyne.CanvasObject
-	for i, p := range t.panes {
+	for _, p := range t.panes {
 		ts := p.session
 		p.view.SetCursorShown(ts != nil && ts.running() && (ts.t != nil || ts.sendInput))
-		var top fyne.CanvasObject
-		switch {
-		case ts == nil:
-		case ts.done:
-			// The output stays, under a line saying how it ended.
-			why, failed := ts.ending()
-			top = container.NewPadded(exitStrip(why+".", failed, func() { t.restartSession(ts) }))
-		case ts.kind == kindSerial || ts.kind == kindGDB:
-			top = container.NewPadded(t.inputStrip(ts))
-		case ts.plainShell && !t.s.noBlocksNoted:
-			top = container.NewPadded(t.noBlocksStrip())
-		}
+		p.strip = t.stripFor(ts)
 		p.box.Objects = []fyne.CanvasObject{p.view}
-		if top != nil {
-			p.box.Objects = []fyne.CanvasObject{p.view, top}
-			p.box.Layout = layoutBorderTop(top)
-		} else {
-			p.box.Layout = layoutBorderTop(nil)
+		if p.strip != nil {
+			p.box.Objects = append(p.box.Objects, p.strip.object())
 		}
 		p.box.Refresh()
-		if i > 0 {
-			shown = append(shown, kit.NewSash(true, func(dx float32) { t.dragSplit(dx) }))
-		}
 		shown = append(shown, p.box)
 	}
 	t.markPanes()
 	if len(t.panes) == 1 {
 		t.show(t.panes[0].box)
 	} else {
-		t.show(container.New(&splitLayout{t: t}, shown...))
+		sash := kit.NewSash(true, func(dx float32) { t.dragSplit(dx) })
+		sash.OnReset = func() { t.split = 0.5; t.body.Refresh() }
+		t.show(container.New(&splitLayout{t: t}, append(shown, sash)...)) // over the panes: its grip is wider than its rule
 	}
-}
-
-// inputStrip is the line above a serial or GDB session: read only, or sending what is typed.
-func (t *terminalHost) inputStrip(ts *termSession) fyne.CanvasObject {
-	note := kit.NewText("Read only: Send input types into "+ts.kind.label()+".", kit.Body, kit.Secondary)
-	if ts.sendInput {
-		note.SetText("What you type goes to " + ts.kind.label() + ".")
-	}
-	sw := kit.NewSwitch(ts.sendInput, func(on bool) {
-		ts.sendInput = on
-		t.sync()
-		t.focus()
-	})
-	sw.Label = "Send input"
-	return container.NewBorder(nil, kit.NewRule(false), kit.NewIcon(ts.kind.icon(), kit.Secondary),
-		container.NewHBox(kit.NewText("Send input", kit.Body, kit.Secondary), sw), note)
-}
-
-// noBlocksStrip is the one line saying why a cmd.exe session has no command blocks.
-func (t *terminalHost) noBlocksStrip() fyne.CanvasObject {
-	note := kit.NewText("Command blocks need PowerShell, bash, zsh or fish.", kit.Body, kit.Secondary)
-	open := kit.NewButton("Terminal settings", func() { t.s.openSettingsAt("terminal") })
-	open.Variant = kit.ButtonGhost
-	dismiss := kit.NewIconButton(icons.X, "Dismiss", func() { t.s.noBlocksNoted = true; t.sync() })
-	dismiss.Side = 24
-	return container.NewBorder(nil, kit.NewRule(false), kit.NewIcon(icons.Info, kit.Secondary),
-		container.NewHBox(open, dismiss), note)
 }
 
 // closed records a program's exit; its output stays on view under a line saying how it ended
