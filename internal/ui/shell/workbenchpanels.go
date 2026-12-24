@@ -310,8 +310,14 @@ func (s *Shell) syncOutline() {
 			syms, err := client.DocumentSymbols(ctx, uri)
 			cancel()
 			if err == nil {
+				lines := strings.Split(text, "\n")
 				for _, sy := range syms {
-					items = append(items, outlineItem{name: sy.Name, kind: lsp.KindName(sy.Kind), line: sy.Selection.Start.Line, depth: sy.Depth})
+					at := sy.Selection.Start.Line
+					name := sy.Name
+					if at < len(lines) {
+						name = symbolName(name, lines[at])
+					}
+					items = append(items, outlineItem{name: name, kind: lsp.KindName(sy.Kind), line: at, depth: sy.Depth})
 				}
 			}
 		}

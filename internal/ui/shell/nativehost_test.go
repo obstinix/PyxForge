@@ -242,3 +242,15 @@ func rendered(e *codeedit.Editor) []string {
 	}
 	return out
 }
+
+// TestSymbolName: a symbol the server leaves without a name, as asm-lsp does NASM's local labels, is
+// called by its line.
+func TestSymbolName(t *testing.T) {
+	for _, c := range []struct{ name, line, want string }{
+		{"start", "start:", "start"}, {"", ".next:\r", ".next"}, {" ", "  .wait: jmp .wait", ".wait"}, {"", "", ""},
+	} {
+		if got := symbolName(c.name, c.line); got != c.want {
+			t.Errorf("symbolName(%q, %q) = %q, not %q", c.name, c.line, got, c.want)
+		}
+	}
+}

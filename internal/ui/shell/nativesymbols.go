@@ -74,6 +74,16 @@ func (h *nativeHost) locationItems(locs []lsp.Location, c *lsp.Client) []command
 	return items
 }
 
+// symbolName is a symbol's name, or its line where the server gives none: asm-lsp does so for
+// NASM's local labels (.next:).
+func symbolName(name, line string) string {
+	if strings.TrimSpace(name) != "" {
+		return name
+	}
+	line, _, _ = strings.Cut(strings.TrimSpace(line), ":")
+	return line
+}
+
 // symbols lists the document's symbols (Go to Symbol in File, Ctrl+Shift+O); nested ones are
 // indented under the symbol that holds them.
 func (h *nativeHost) symbols(d *nativeDoc) {
@@ -99,7 +109,7 @@ func (h *nativeHost) symbols(d *nativeDoc) {
 					detail += " · " + s.Detail
 				}
 				items = append(items, commandpalette.Item{
-					Title: strings.Repeat("  ", s.Depth) + s.Name, Detail: fmt.Sprintf("%s · line %d", detail, at.Line+1),
+					Title: strings.Repeat("  ", s.Depth) + symbolName(s.Name, d.ed.Buf.LineText(at.Line)), Detail: fmt.Sprintf("%s · line %d", detail, at.Line+1),
 					Icon: icons.ListTree, Run: func() { h.goTo(path, at, c) },
 				})
 			}
