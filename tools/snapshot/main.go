@@ -40,6 +40,26 @@ type scenario struct {
 // scenarioRoots are workspaces for scenarios that do not show -root, by scenario name.
 var scenarioRoots = map[string]string{}
 
+// demoHome gives the render a home folder of its own, and returns the projects in it. A picture for
+// others shows no folder of this machine: PyxForge writes the home folder as ~.
+func demoHome() ([]string, error) {
+	home := filepath.Join(os.TempDir(), "pyxforge-snapshot-home")
+	var projects []string
+	for _, name := range []string{"tinykernel", "boot-sector", "c-program"} {
+		dir := filepath.Join(home, "Projects", name)
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			return nil, err
+		}
+		projects = append(projects, dir)
+	}
+	for _, v := range []string{"USERPROFILE", "HOME"} {
+		if err := os.Setenv(v, home); err != nil {
+			return nil, err
+		}
+	}
+	return projects, nil
+}
+
 func main() {
 	out := flag.String("out", filepath.Join("dist", "renders"), "folder for the PNG files")
 	rootFlag := flag.String("root", ".", "workspace shown in the explorer")
@@ -64,6 +84,10 @@ func main() {
 		fail(err)
 	}
 	os.Setenv("GIT_CONFIG_GLOBAL", gitconfig)
+	projects, err := demoHome()
+	if err != nil {
+		fail(err)
+	}
 
 	wide, mid, narrow := fyne.NewSize(1440, 900), fyne.NewSize(1280, 800), fyne.NewSize(1024, 640)
 	openReadme := func(s *shell.Shell, root string) { s.OpenFile(filepath.Join(root, "README.md")) }
@@ -441,8 +465,8 @@ func main() {
 			scenarioRoots["welcome-"+id+"-1440"] = ""
 			scenarios = append(scenarios,
 				scenario{"welcome-" + id + "-1440", sel(p, a), wide, func(s *shell.Shell, _ string) {
-					s.App().Preferences().SetStringList("recent.folders", []string{root, filepath.Join(root, "gone-project")})
-					s.App().Preferences().SetStringList("recent.pinned", []string{root})
+					s.App().Preferences().SetStringList("recent.folders", []string{projects[0], filepath.Join(filepath.Dir(projects[0]), "gone-project")})
+					s.App().Preferences().SetStringList("recent.pinned", projects[:1])
 					s.Commands().Run("help.welcome")
 				}},
 				scenario{"hexview-" + id + "-1440", sel(p, a), wide, func(s *shell.Shell, _ string) {
@@ -479,7 +503,7 @@ func main() {
 		scenarios = append(scenarios, scenario{v.name, sel(v.p, theme.ThemeAccent), v.size, func(s *shell.Shell, _ string) {
 			s.SetMaterial(!v.flat, 1)
 			if !v.first {
-				s.App().Preferences().SetStringList("recent.folders", []string{root, filepath.Join(root, "examples", "boot-sector"), filepath.Join(root, "internal", "templates", "c-program")})
+				s.App().Preferences().SetStringList("recent.folders", projects)
 			}
 			s.Commands().Run("help.welcome")
 		}})
@@ -561,7 +585,7 @@ func main() {
 
 	scenarioRoots["readme-welcome-1440"] = ""
 	scenarios = append(scenarios, scenario{"readme-welcome-1440", sel(sk, theme.Crimson), wide, func(s *shell.Shell, _ string) {
-		s.App().Preferences().SetStringList("recent.folders", []string{root, filepath.Join(root, "examples", "boot-sector"), filepath.Join(root, "internal", "templates", "c-program")})
+		s.App().Preferences().SetStringList("recent.folders", projects)
 		s.Commands().Run("help.welcome")
 	}})
 	// The README's screenshots: three theme and ambience combinations, the workbench
