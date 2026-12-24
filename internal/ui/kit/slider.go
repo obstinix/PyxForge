@@ -126,7 +126,9 @@ func (s *Slider) TypedKey(e *fyne.KeyEvent) { s.key(e.Name, 1) }
 func (s *Slider) TypedShortcut(sc fyne.Shortcut) {
 	if c, ok := sc.(*desktop.CustomShortcut); ok && c.Modifier == fyne.KeyModifierShift {
 		s.key(c.KeyName, 10)
+		return
 	}
+	Chord(sc)
 }
 
 func (s *Slider) key(k fyne.KeyName, times float64) {

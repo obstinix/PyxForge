@@ -108,11 +108,14 @@ func (s *Shell) stopEditor() {
 	}
 }
 
-// runChord runs the shell command bound to a shortcut, for keys the editor hands back.
+// runChord runs the command bound to a shortcut, and reports whether there is one. While a dialog
+// is open none runs: they act on the window it covers.
 func (s *Shell) runChord(sc fyne.Shortcut) bool {
-	if run, ok := s.chordRuns[sc.ShortcutName()]; ok {
-		run()
-		return true
+	run, ok := s.chordRuns[sc.ShortcutName()]
+	if !ok || len(s.modals) > 0 {
+		return false
 	}
-	return false
+	s.closeMenu()
+	run()
+	return true
 }

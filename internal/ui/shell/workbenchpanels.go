@@ -133,7 +133,7 @@ const maxSearchHits = 2000
 
 type searchPanel struct {
 	s        *Shell
-	query    *widget.Entry
+	query    *kit.Field
 	matchCas *widget.Check
 	status   *kit.Text
 	results  *rowList
@@ -144,7 +144,7 @@ type searchPanel struct {
 func (s *Shell) buildSearchPanel() {
 	sp := &searchPanel{s: s}
 	s.search = sp
-	sp.query = widget.NewEntry()
+	sp.query = kit.NewField()
 	sp.query.SetPlaceHolder("Search the workspace")
 	sp.query.OnSubmitted = func(string) { sp.run() }
 	sp.matchCas = widget.NewCheck("Match case", func(bool) { sp.run() })
@@ -550,7 +550,7 @@ func (s *Shell) buildWatchPanel() {
 				s.refreshWatch()
 			}
 		})
-	entry := widget.NewEntry()
+	entry := kit.NewField()
 	entry.SetPlaceHolder("Add an expression")
 	entry.OnSubmitted = func(t string) {
 		if t = strings.TrimSpace(t); t != "" {

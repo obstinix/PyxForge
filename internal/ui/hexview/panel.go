@@ -15,7 +15,6 @@ import (
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/layout"
-	"fyne.io/fyne/v2/widget"
 	"github.com/obstinix/PyxForge/internal/crash"
 	"github.com/obstinix/PyxForge/internal/inspect"
 	"github.com/obstinix/PyxForge/internal/ui/kit"
@@ -30,7 +29,7 @@ type Panel struct {
 	// Mode is the processor mode the instruction is decoded in.
 	Mode inspect.Mode
 
-	goTo, find *widget.Entry
+	goTo, find *kit.Field
 	status     *kit.Text
 	ints       *kit.Text
 	wide       *kit.Text // u32 and u64, on lines of their own so a narrow panel shows them
@@ -45,7 +44,7 @@ type Panel struct {
 // NewPanel puts tools around v.
 func NewPanel(v *View) *Panel {
 	p := &Panel{View: v, Mode: 16}
-	p.goTo = widget.NewEntry()
+	p.goTo = kit.NewField()
 	p.goTo.SetPlaceHolder("Go to address (hex)")
 	p.goTo.OnSubmitted = func(s string) {
 		if err := p.GoTo(s); err != nil {
@@ -54,7 +53,7 @@ func NewPanel(v *View) *Panel {
 		}
 		fyne.CurrentApp().Driver().CanvasForObject(v).Focus(v)
 	}
-	p.find = widget.NewEntry()
+	p.find = kit.NewField()
 	p.find.SetPlaceHolder(`Find: 55 aa, or "text"`)
 	p.find.OnSubmitted = func(s string) { p.Find(s) }
 	v.OnGoTo = func() { p.focus(p.goTo) }
@@ -119,7 +118,7 @@ func (l *stripLayout) MinSize(objs []fyne.CanvasObject) fyne.Size {
 // Widget is the panel to place.
 func (p *Panel) Widget() fyne.CanvasObject { return p.box }
 
-func (p *Panel) focus(e *widget.Entry) {
+func (p *Panel) focus(e *kit.Field) {
 	if c := fyne.CurrentApp().Driver().CanvasForObject(e); c != nil {
 		c.Focus(e)
 	}

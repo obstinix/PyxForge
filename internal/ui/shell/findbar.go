@@ -26,7 +26,7 @@ type findBar struct {
 // findEntry is a field of the find bar: Esc closes the bar and returns to the editor; Enter
 // runs the field's action (OnSubmitted).
 type findEntry struct {
-	widget.Entry
+	kit.Field
 	bar *findBar
 }
 

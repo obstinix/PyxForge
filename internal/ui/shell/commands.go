@@ -18,23 +18,26 @@ import (
 // registerCommands registers every action once. Only commands that do something real
 // are registered. The keyboard policy is in keymap.go and docs/KEYMAP.md.
 func (s *Shell) registerCommands() {
-	bind := func(sc *desktop.CustomShortcut, run func()) {
-		s.win.Canvas().AddShortcut(sc, func(fyne.Shortcut) { run() })
-		s.shortcuts = append(s.shortcuts, sc)
-		s.chordRuns[sc.ShortcutName()] = run
-	}
-	// add registers a command; its first shortcut is the one the palette and menus show.
-	add := func(id, category, title string, sc *desktop.CustomShortcut, run func(), more ...*desktop.CustomShortcut) {
+	// add registers a command; its first shortcut is the one the palette and menus show. Run from
+	// anywhere, a command that cannot do anything now says why instead (available.go).
+	add := func(id, category, title string, sc *desktop.CustomShortcut, do func(), more ...*desktop.CustomShortcut) {
+		run := func() {
+			if why := s.whyNot(id); !why.none() {
+				s.refuse(why)
+				return
+			}
+			do()
+		}
 		keys := ""
 		s.cmdRuns[id] = run
 		if sc != nil {
 			keys = shortcutLabel(sc)
-			bind(sc, run)
+			s.bindKey(sc, run)
 			s.cmdKeys[id] = sc
 			s.defaultKeys[id] = sc
 		}
 		for _, m := range more {
-			bind(m, run)
+			s.bindKey(m, run)
 		}
 		s.cmds.Add(command.Command{ID: id, Title: title, Category: category, Keys: keys, Run: run})
 	}

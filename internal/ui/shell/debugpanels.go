@@ -36,7 +36,7 @@ type debugPanels struct {
 	stackHead                   *kit.Text
 	output                      *outputView
 	outputBox                   *fyne.Container
-	input                       *widget.Entry
+	input                       *kit.Field
 	session                     fyne.CanvasObject // all of the above
 	body                        *fyne.Container   // session, or why there is none
 
@@ -83,7 +83,7 @@ func (s *Shell) buildDebugPanels() {
 	v.output = newOutputView(s, 2000)
 	v.outputBox = container.New(&tall{h: 96}, v.output.Widget())
 	v.outputBox.Hide()
-	v.input = widget.NewEntry()
+	v.input = kit.NewField()
 	v.input.SetPlaceHolder("GDB command")
 	v.input.OnSubmitted = func(line string) {
 		v.input.SetText("")

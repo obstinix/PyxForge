@@ -348,7 +348,9 @@ func (e *Explorer) Active() string { return e.active }
 func (t *tree) TypedShortcut(sc fyne.Shortcut) {
 	if _, ok := sc.(*fyne.ShortcutUndo); ok && t.e.OnUndo != nil {
 		t.e.OnUndo()
+		return
 	}
+	kit.Chord(sc)
 }
 
 func (t *tree) FocusGained() {

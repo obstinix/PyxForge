@@ -367,6 +367,7 @@ func NewWithOptions(a fyne.App, root string, opts Options) *Shell {
 		s.openMenu.layer.Refresh()
 	}
 	kit.ReduceMotion = func() bool { return ReduceMotion(a) || kit.SystemReducesMotion() }
+	kit.Chord = s.runChord
 	s.sel = loadSelection(a.Preferences())
 	loadMaterial(a.Preferences())
 	LoadFonts(a.Preferences())

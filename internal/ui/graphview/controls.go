@@ -9,7 +9,6 @@ import (
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/layout"
-	"fyne.io/fyne/v2/widget"
 
 	"github.com/obstinix/PyxForge/internal/ui/icons"
 	"github.com/obstinix/PyxForge/internal/ui/kit"
@@ -33,7 +32,7 @@ type Controls struct {
 	Presets   map[string]Settings
 	OnPresets func(map[string]Settings)
 	presetBox *kit.Dropdown
-	presetIn  *widget.Entry
+	presetIn  *kit.Field
 	building  bool
 	host      *fyne.Container // the overlay the panel floats in
 	head      *fyne.Container
@@ -199,7 +198,7 @@ func (c *Controls) Rebuild() {
 	groupRows := []fyne.CanvasObject{labelled("Colour by", by), labelled("Colours", scheme)}
 	if s.GroupBy == "query" {
 		for gi := range s.Groups {
-			q := widget.NewEntry()
+			q := kit.NewField()
 			q.SetText(s.Groups[gi].Query)
 			q.OnChanged = func(t string) { c.set(func(s *Settings) { s.Groups[gi].Query = t }) }
 			del := kit.NewIconButton(icons.X, "Remove Group", func() {
@@ -260,7 +259,7 @@ func (c *Controls) Rebuild() {
 	sort.Strings(names)
 	c.presetBox = kit.NewDropdown(names, "", func(name string) { c.Choose(name) })
 	c.presetBox.Label = "Preset"
-	c.presetIn = widget.NewEntry()
+	c.presetIn = kit.NewField()
 	c.presetIn.SetPlaceHolder("Name this view")
 	save := kit.NewButton("Save", func() { c.Save(c.presetIn.Text) })
 	del := kit.NewButton("Delete", func() { c.Delete(c.presetBox.Selected) })

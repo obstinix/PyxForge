@@ -17,6 +17,7 @@ import (
 	"fyne.io/fyne/v2/canvas"
 	"fyne.io/fyne/v2/driver/desktop"
 	"fyne.io/fyne/v2/widget"
+	"github.com/obstinix/PyxForge/internal/ui/kit"
 	"github.com/obstinix/PyxForge/internal/ui/theme"
 )
 
@@ -362,23 +363,18 @@ func (v *View) TypedShortcut(sc fyne.Shortcut) {
 	case *fyne.ShortcutCopy:
 		v.copySelection(s.Clipboard)
 	case *desktop.CustomShortcut:
-		if s.Modifier&fyne.KeyModifierShortcutDefault == 0 {
-			return
-		}
-		ext := s.Modifier&fyne.KeyModifierShift != 0
-		switch s.KeyName {
-		case fyne.KeyG:
-			if v.OnGoTo != nil {
-				v.OnGoTo()
-			}
-		case fyne.KeyF:
-			if v.OnFind != nil {
-				v.OnFind()
-			}
-		case fyne.KeyHome:
-			v.move(-v.cursor, ext)
-		case fyne.KeyEnd:
-			v.move(v.size, ext)
+		const ctrl = fyne.KeyModifierShortcutDefault
+		switch {
+		case s.KeyName == fyne.KeyG && s.Modifier == ctrl && v.OnGoTo != nil:
+			v.OnGoTo()
+		case s.KeyName == fyne.KeyF && s.Modifier == ctrl && v.OnFind != nil:
+			v.OnFind()
+		case s.KeyName == fyne.KeyHome && s.Modifier&ctrl != 0:
+			v.move(-v.cursor, s.Modifier&fyne.KeyModifierShift != 0)
+		case s.KeyName == fyne.KeyEnd && s.Modifier&ctrl != 0:
+			v.move(v.size, s.Modifier&fyne.KeyModifierShift != 0)
+		default:
+			kit.Chord(sc)
 		}
 	}
 }

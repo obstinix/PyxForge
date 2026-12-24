@@ -28,7 +28,7 @@ type termSearch struct {
 // termSearchEntry is the bar's field: Esc closes the bar, Enter goes to the next match and
 // Shift+Enter to the previous.
 type termSearchEntry struct {
-	widget.Entry
+	kit.Field
 	bar *termSearch
 }
 

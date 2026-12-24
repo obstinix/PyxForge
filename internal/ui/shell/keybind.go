@@ -110,14 +110,21 @@ func (s *Shell) setKey(id string, sc *desktop.CustomShortcut) {
 	}
 	s.unbindKey(id)
 	if sc != nil {
-		s.win.Canvas().AddShortcut(sc, func(fyne.Shortcut) { run() })
-		s.shortcuts = append(s.shortcuts, sc)
-		s.chordRuns[sc.ShortcutName()] = run
+		s.bindKey(sc, run)
 		s.cmdKeys[id] = sc
 		s.cmds.SetKeys(id, shortcutLabel(sc))
 	}
 	s.overrideKey(id, sc)
 	s.keysChanged()
+}
+
+// bindKey puts a command's key on the window. Fyne runs it when nothing has the keyboard that takes
+// shortcuts; whatever does (a text field, the editor, a terminal, the Explorer) hands it to
+// runChord.
+func (s *Shell) bindKey(sc *desktop.CustomShortcut, run func()) {
+	s.win.Canvas().AddShortcut(sc, func(sc fyne.Shortcut) { s.runChord(sc) })
+	s.shortcuts = append(s.shortcuts, sc)
+	s.chordRuns[sc.ShortcutName()] = run
 }
 
 // unbindKey takes a command's key off the window.

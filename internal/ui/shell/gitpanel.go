@@ -33,7 +33,7 @@ type gitPanel struct {
 	list    *widget.List
 	rows    []gitRow
 	branch  *kit.Note // upstream and ahead/behind, beside the branch button; cut short first
-	message *widget.Entry
+	message *kit.Field
 	commit  *kit.Button
 	history *fyne.Container
 
@@ -110,7 +110,7 @@ func (s *Shell) buildGitPanel() *container.TabItem {
 		}
 	}
 
-	g.message = widget.NewMultiLineEntry()
+	g.message = kit.NewMultiLineField()
 	g.message.SetPlaceHolder("Commit message")
 	g.message.Wrapping = fyne.TextWrapWord
 	g.message.SetMinRowsVisible(4)

@@ -2,7 +2,6 @@ package kit
 
 import (
 	"fyne.io/fyne/v2"
-	"fyne.io/fyne/v2/widget"
 	"github.com/obstinix/PyxForge/internal/ui/icons"
 	"github.com/obstinix/PyxForge/internal/ui/theme"
 )
@@ -11,7 +10,7 @@ import (
 // at the right while there is text, and Esc to clear. Its well is the Sunken surface with the
 // control radius (the Fyne theme maps the entry's background and radius to them).
 type SearchField struct {
-	widget.Entry
+	Field
 	clear *IconButton
 	// OnEscapeEmpty runs when Esc is pressed with nothing typed: the owner closes or leaves.
 	OnEscapeEmpty func()

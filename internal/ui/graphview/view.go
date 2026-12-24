@@ -1204,7 +1204,9 @@ func (v *View) cycle(step int) {
 func (v *View) TypedShortcut(s fyne.Shortcut) {
 	if cs, ok := s.(*desktop.CustomShortcut); ok && cs.KeyName == fyne.KeyTab && cs.Modifier == fyne.KeyModifierShift {
 		v.cycle(-1)
+		return
 	}
+	kit.Chord(s)
 }
 
 // Pick shows the neighbourhood of a node (Local Graph) or centres on it.
