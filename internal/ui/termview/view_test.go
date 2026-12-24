@@ -156,7 +156,7 @@ func TestPasteAndMouse(t *testing.T) {
 	at := origin().AddXY(cell.Width*3+1, cell.Height*2+1)
 	v.MouseDown(&desktop.MouseEvent{PointEvent: fyne.PointEvent{Position: at}, Button: desktop.MouseButtonPrimary})
 	v.MouseUp(&desktop.MouseEvent{PointEvent: fyne.PointEvent{Position: at}, Button: desktop.MouseButtonPrimary})
-	v.Scrolled(&fyne.ScrollEvent{PointEvent: fyne.PointEvent{Position: at}, Scrolled: fyne.Delta{DY: 1}})
+	v.Scrolled(&fyne.ScrollEvent{PointEvent: fyne.PointEvent{Position: at}, Scrolled: fyne.Delta{DY: 25}})
 	got := strings.Join((*in)[len(*in)-3:], "|")
 	if got != "\x1b[<0;4;3M|\x1b[<0;4;3m|\x1b[<64;4;3M" {
 		t.Errorf("mouse reports %q", got)

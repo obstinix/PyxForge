@@ -12,28 +12,26 @@ import (
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/canvas"
-	"fyne.io/fyne/v2/container"
-	"fyne.io/fyne/v2/layout"
-	"fyne.io/fyne/v2/widget"
+	"github.com/mattn/go-runewidth"
 
 	"github.com/obstinix/PyxForge/internal/term"
-	"github.com/obstinix/PyxForge/internal/ui/icons"
-	"github.com/obstinix/PyxForge/internal/ui/kit"
 	"github.com/obstinix/PyxForge/internal/ui/theme"
 	"github.com/obstinix/PyxForge/internal/vt"
 )
 
 // Command blocks: with BlocksOn, the commands an integrated shell marked are drawn as
-// blocks: a 3 px bar in the gutter coloured by how the command ended, a hairline between
-// blocks, a header with the command and its actions on hover, a single summary line for a
-// collapsed block, and the command pinned at the top while its long output scrolls.
+// blocks: a line in the margin coloured by how the command ended, a hairline between
+// blocks, how it ended and how long it took at the right of the command (bar.go), a single
+// summary line for a collapsed block, and the command pinned at the top while its long output
+// scrolls.
 
-// The space around the grid (14 px across, 10 px down). A command
-// block's bar is drawn in the left margin, at BarX.
+// The space around the grid. A command's line is drawn in the middle of the left margin, clear of
+// the panel's edge and of the text.
 const (
-	Inset  float32 = 14 // left and right
-	InsetY float32 = 10 // top and bottom
-	BarX   float32 = 4
+	Inset  = theme.Space4 // left and right
+	InsetY = theme.Space2 // top and bottom
+	LineW  = float32(2)
+	LineX  = (Inset - LineW) / 2
 )
 
 // origin is where the grid's first cell is drawn.
@@ -55,9 +53,10 @@ type display struct {
 	back, total   int // rows scrolled back, and rows there are to scroll through
 }
 
-// blocksNow are the screen's blocks, recomputed when its marks or its length change.
+// blocksNow are the screen's blocks, recomputed when its marks or its length change. A full-screen
+// program's screen has none.
 func (v *View) blocksNow() []term.Block {
-	if !v.BlocksOn || v.screen == nil {
+	if !v.BlocksOn || v.screen == nil || v.screen.AltScreen() {
 		v.blocks = nil
 		return nil
 	}
@@ -100,7 +99,7 @@ func (v *View) compute() display {
 	sc := v.screen
 	bs := v.blocksNow()
 	folded := false
-	if len(bs) > 0 && !sc.AltScreen() {
+	if len(bs) > 0 {
 		for _, b := range bs {
 			if v.collapsed()[b.Seq] && !b.Running {
 				folded = true
@@ -166,12 +165,13 @@ func (v *View) entries() []entry {
 	return all
 }
 
-// statusColour is a block's bar: the accent while it runs, success or error once it ended,
-// tertiary when the shell gave no status.
+// statusColour is a command's colour: quiet while it runs, success or error once it ended,
+// tertiary when the shell gave no status. The accent is red in half the themes and would read as an
+// error.
 func statusColour(t theme.Tokens, b term.Block) color.NRGBA {
 	switch {
 	case b.Running:
-		return t.Accent.Primary
+		return t.Text.Secondary
 	case b.Exit == 0:
 		return t.Status.Success
 	case b.Exit > 0:
@@ -180,18 +180,23 @@ func statusColour(t theme.Tokens, b term.Block) color.NRGBA {
 	return t.Text.Tertiary
 }
 
-// Summary is a collapsed block's line: "▸ make -j8 · 2.4 s · exit 2".
-func Summary(b term.Block) string {
-	s := "▸ " + b.Command + " · " + FormatDuration(b.Duration())
-	if b.Exit >= 0 {
-		s += fmt.Sprintf(" · exit %d", b.Exit)
+// summary is a collapsed command's line: "▸ make -j8 · exit 2 · 2.4 s". A long command is cut, so
+// that how it ended still shows.
+func (v *View) summary(b term.Block) string {
+	command, more, _ := strings.Cut(b.Command, "\n")
+	if more != "" {
+		command += " …"
 	}
-	return s
+	how, _ := statusText(b)
+	how = " · " + how
+	return "▸ " + runewidth.Truncate(command, max(v.cols-2-runewidth.StringWidth(how), 8), "…") + how
 }
 
-// FormatDuration is a command's duration as people read it: 0.4 s, 2.4 s, 1 m 05 s.
+// FormatDuration is a command's duration as people read it: 32 ms, 0.4 s, 2.4 s, 1 m 05 s.
 func FormatDuration(d time.Duration) string {
 	switch {
+	case d < 100*time.Millisecond:
+		return strconv.Itoa(int(d.Milliseconds())) + " ms"
 	case d < 10*time.Second:
 		return strconv.FormatFloat(d.Seconds(), 'f', 1, 64) + " s"
 	case d < time.Minute:
@@ -200,58 +205,83 @@ func FormatDuration(d time.Duration) string {
 	return fmt.Sprintf("%d m %02d s", int(d.Minutes()), int(d.Seconds())%60)
 }
 
-// decorate draws the blocks' bars, hairlines, summaries and the sticky header over the rows.
+// blockOf is the index of the block that row i on view belongs to, or -1.
+func (v *View) blockOf(r row) int {
+	if r.summary >= 0 {
+		return r.summary
+	}
+	return blockAt(v.blocks, r.abs)
+}
+
+// commandLine is a command with its prompt, as it was typed, on one line; without the prompt when
+// there is no room for both.
+func (v *View) commandLine(b term.Block) string {
+	text, _, _ := strings.Cut(v.screen.Text(vt.Pos{Line: b.TypedLine}, vt.Pos{Line: max(b.Output[0], b.TypedLine+1)}), "\n")
+	command, _, _ := strings.Cut(b.Command, "\n")
+	if !strings.Contains(text, command) || runewidth.StringWidth(text) > v.cols { // or something was written over it since
+		return command
+	}
+	return text
+}
+
+// cut is a line of text shortened to the view's columns.
+func (v *View) cut(s string) string { return runewidth.Truncate(s, max(v.cols, 2), "…") }
+
+// decorate draws the blocks' lines, hairlines, summaries, statuses and the pinned command over the
+// rows.
 func (v *View) decorate(objs []fyne.CanvasObject, t theme.Tokens, d display, width float32) []fyne.CanvasObject {
 	bs := v.blocks
+	v.sticky = 0
 	if len(bs) == 0 {
 		return objs
 	}
 	o := origin()
 	gridW := width - o.X - Inset
-	for i, r := range d.rows {
-		y := o.Y + float32(i)*v.cellH
-		bi := r.summary
-		if bi < 0 {
-			bi = blockAt(bs, r.abs)
-		}
-		if bi < 0 {
-			continue
-		}
-		b := bs[bi]
-		objs = append(objs, rect(statusColour(t, b), BarX, y, 3, v.cellH))
-		if r.abs == b.PromptLine && i > 0 {
-			objs = append(objs, rect(t.Border.Hairline, o.X, y, gridW, 1))
-		}
-		if r.abs == b.PromptLine && r.summary < 0 {
-			objs = append(objs, v.exitChip(t, b, o.X+gridW, y)...)
-		}
-		if r.summary >= 0 {
-			tx := canvas.NewText(Summary(b), t.Text.Secondary)
-			tx.TextSize, tx.TextStyle, tx.FontSource = v.textSize, fyne.TextStyle{Monospace: true}, theme.TerminalFont(false, false)
-			tx.Move(fyne.NewPos(o.X, y+1))
-			objs = append(objs, tx)
-		}
-	}
 	// The command stays at the top while its output scrolls under it.
 	if len(d.rows) > 1 && d.rows[0].summary < 0 {
 		if bi := blockAt(bs, d.rows[0].abs); bi >= 0 && d.rows[0].abs > bs[bi].PromptLine {
 			b := bs[bi]
-			prompt, _ := v.screen.LineText(b.PromptLine)
-			objs = append(objs, rect(t.Surface.Raised, BarX, o.Y, gridW+o.X-BarX, v.cellH),
-				rect(statusColour(t, b), BarX, o.Y, 3, v.cellH))
-			tx := canvas.NewText(prompt, t.Text.Primary)
+			v.pinned = v.commandLine(b)
+			objs = append(objs, rect(t.Surface.Raised, 0, 0, width, o.Y+v.cellH))
+			tx := canvas.NewText(v.cut(v.pinned), t.Text.Primary)
 			tx.TextSize, tx.TextStyle, tx.FontSource = v.textSize, fyne.TextStyle{Monospace: true, Bold: true}, theme.TerminalFont(true, false)
 			tx.Move(fyne.NewPos(o.X, o.Y+1))
-			objs = append(objs, tx, rect(t.Border.Strong, BarX, o.Y+v.cellH, gridW+o.X-BarX, 1))
+			objs = append(objs, tx, rect(t.Border.Strong, 0, o.Y+v.cellH, width, 1))
 			v.sticky = b.Seq
-		} else {
-			v.sticky = 0
+		}
+	}
+	for i := 0; i < len(d.rows); {
+		bi := v.blockOf(d.rows[i])
+		if bi < 0 {
+			i++
+			continue
+		}
+		b, from := bs[bi], i
+		for i < len(d.rows) && v.blockOf(d.rows[i]) == bi {
+			i++
+		}
+		y := o.Y + float32(from)*v.cellH
+		// Its line: one piece, a little short of the next command's.
+		line := rect(statusColour(t, b), LineX, y+2, LineW, float32(i-from)*v.cellH-4)
+		line.CornerRadius = LineW / 2
+		objs = append(objs, line)
+		first := d.rows[from]
+		if first.abs == b.PromptLine && from > 0 {
+			objs = append(objs, rect(t.Border.Hairline, o.X, y, gridW, 1))
+		}
+		if first.summary >= 0 {
+			tx := canvas.NewText(v.summary(b), t.Text.Secondary)
+			tx.TextSize, tx.TextStyle, tx.FontSource = v.textSize, fyne.TextStyle{Monospace: true}, theme.TerminalFont(false, false)
+			tx.Move(fyne.NewPos(o.X, y+1))
+			objs = append(objs, tx)
+		} else if b.Seq != v.hoverSeq {
+			objs = append(objs, v.status(t, d, b, o.X+gridW)...)
 		}
 	}
 	return objs
 }
 
-// Block actions, on the header that shows over a hovered block.
+// What can be done with a command: on its bar under the pointer (bar.go), and by command.
 
 func (v *View) blockBySeq(seq uint64) (term.Block, bool) {
 	for _, b := range v.blocks {
@@ -297,74 +327,6 @@ func (v *View) clip(s string) {
 
 // Blocks are the commands on the screen shown (BlocksOn).
 func (v *View) Blocks() []term.Block { return v.blocksNow() }
-
-// header is the bar over a hovered block: its command, duration and exit status, and actions.
-type header struct {
-	widget.BaseWidget
-	v       *View
-	seq     uint64
-	text    *kit.Text
-	collBtn *kit.IconButton
-	box     *fyne.Container
-}
-
-func newHeader(v *View) *header {
-	h := &header{v: v, text: kit.NewText("", kit.Mono, kit.Secondary)}
-	act := func(f func(term.Block)) func() {
-		return func() {
-			if b, ok := v.blockBySeq(h.seq); ok {
-				f(b)
-			}
-		}
-	}
-	btn := func(icon icons.Name, label string, f func(term.Block)) *kit.IconButton {
-		b := kit.NewIconButton(icon, label, act(f))
-		b.Side = 22
-		return b
-	}
-	h.collBtn = btn(icons.ChevronDown, "Collapse", v.ToggleCollapse)
-	problems := btn(icons.TriangleAlert, "Send to Problems", func(b term.Block) {
-		if v.OnSendToProblems != nil {
-			v.OnSendToProblems(b, term.OutputText(v.screen, b))
-		}
-	})
-	bg := canvas.NewRectangle(color.Transparent)
-	h.box = container.NewStack(bg, container.New(layout.NewCustomPaddedHBoxLayout(theme.Space1),
-		container.NewCenter(h.text),
-		btn(icons.Copy, "Copy Command", v.CopyCommand),
-		btn(icons.FileText, "Copy Output", v.CopyOutput),
-		btn(icons.Refresh, "Rerun", v.Rerun),
-		h.collBtn, problems))
-	h.ExtendBaseWidget(h)
-	return h
-}
-
-func (h *header) show(b term.Block) {
-	h.seq = b.Seq
-	s := b.Command
-	if r := []rune(s); len(r) > 40 {
-		s = string(r[:39]) + "…"
-	}
-	if !b.Running {
-		s += " · " + FormatDuration(b.Duration())
-		if b.Exit >= 0 {
-			s += fmt.Sprintf(" · exit %d", b.Exit)
-		}
-	}
-	h.text.SetText(s)
-	h.collBtn.Label = "Collapse"
-	h.collBtn.Icon = icons.ChevronDown
-	if h.v.Collapsed(b) {
-		h.collBtn.Label, h.collBtn.Icon = "Expand", icons.ChevronRight
-	}
-	h.collBtn.Refresh()
-	t := theme.Current()
-	bg := h.box.Objects[0].(*canvas.Rectangle)
-	bg.FillColor, bg.StrokeColor, bg.StrokeWidth, bg.CornerRadius = t.Surface.Overlay, t.Border.Strong, 1, theme.RadiusControl
-	bg.Refresh()
-}
-
-func (h *header) CreateRenderer() fyne.WidgetRenderer { return widget.NewSimpleRenderer(h.box) }
 
 // Links: path:line[:col] in output, resolved by the caller (ResolveLink) against the block's
 // folder and kept to the project; underlined on hover, opened with Ctrl+click.
@@ -454,40 +416,26 @@ func (v *View) Links() []string {
 
 // Search in the output.
 
-// match is a hit of the search: an absolute line and the columns [from, to).
-type match struct{ line, from, to int }
-
 // SetSearch finds query in every kept line (case-insensitively unless matchCase) and shows
 // the last match, the one nearest the prompt. It returns the number of matches.
 func (v *View) SetSearch(query string, matchCase bool) int {
-	v.search, v.matches, v.matchAt = query, nil, -1
-	if v.screen != nil && query != "" {
-		q := query
-		if !matchCase {
-			q = strings.ToLower(q)
-		}
-		for ln := v.screen.FirstLine(); ln < v.screen.EndLine(); ln++ {
-			text, _ := v.screen.LineText(ln)
-			if !matchCase {
-				text = strings.ToLower(text)
-			}
-			for off := 0; ; {
-				i := strings.Index(text[off:], q)
-				if i < 0 {
-					break
-				}
-				from := utf8.RuneCountInString(text[:off+i])
-				v.matches = append(v.matches, match{ln, from, from + utf8.RuneCountInString(q)})
-				off += i + len(q)
-			}
-		}
-		if len(v.matches) > 0 {
-			v.matchAt = len(v.matches) - 1
-			v.scrollToLine(v.matches[v.matchAt].line, false)
-		}
+	v.search, v.searchCase, v.matchAt = query, matchCase, -1
+	v.findMatches()
+	if n := len(v.matches); n > 0 {
+		v.matchAt = n - 1
+		v.scrollToLine(v.matches[v.matchAt][0].Line, false)
 	}
 	v.Refresh()
 	return len(v.matches)
+}
+
+// findMatches finds what is searched for where it is now.
+func (v *View) findMatches() {
+	v.matches = nil
+	if v.screen != nil && v.search != "" {
+		v.matches = v.screen.Find(v.search, v.searchCase)
+	}
+	v.matchAt = min(v.matchAt, len(v.matches)-1)
 }
 
 // NextMatch moves to the next (1) or previous (-1) match and reports which it is, from 1, and
@@ -498,7 +446,7 @@ func (v *View) NextMatch(step int) (int, int) {
 		return 0, 0
 	}
 	v.matchAt = ((v.matchAt+step)%n + n) % n
-	v.scrollToLine(v.matches[v.matchAt].line, false)
+	v.scrollToLine(v.matches[v.matchAt][0].Line, false)
 	v.Refresh()
 	return v.matchAt + 1, n
 }
@@ -618,51 +566,4 @@ func (v *View) CurrentBlock() (term.Block, bool) {
 		}
 	}
 	return term.Block{}, false
-}
-
-// exitChip is a finished block's status at the end of its prompt line, in
-// the session rail's shapes so no accent makes two alike: a check and 0, a cross and the
-// status, a dot while it runs; then how long it took. right is where the grid ends.
-func (v *View) exitChip(t theme.Tokens, b term.Block, right, y float32) []fyne.CanvasObject {
-	col := statusColour(t, b)
-	label := FormatDuration(b.Duration())
-	glyph := icons.Circle
-	switch {
-	case b.Running:
-		glyph = ""
-	case b.Exit == 0:
-		glyph, label = icons.Check, "0 · "+label
-	case b.Exit > 0:
-		glyph, label = icons.X, strconv.Itoa(b.Exit)+" · "+label
-	default:
-		return nil // the shell gave no status
-	}
-	tx := canvas.NewText(label, t.Text.Secondary)
-	tx.TextSize = theme.TextSmall
-	ts := tx.MinSize()
-	g := float32(10)
-	h := min(v.cellH-2, ts.Height+2)
-	w := theme.Space1 + g + theme.Space1 + ts.Width + theme.Space2
-	x := right - w
-	top := y + (v.cellH-h)/2
-	plate := canvas.NewRectangle(t.Surface.Raised)
-	plate.CornerRadius = h / 2
-	plate.StrokeColor, plate.StrokeWidth = withAlpha(col, 0.5), 1
-	plate.Move(fyne.NewPos(x, top))
-	plate.Resize(fyne.NewSize(w, h))
-	out := []fyne.CanvasObject{plate}
-	gx, gy := x+theme.Space1, top+(h-g)/2
-	if glyph == "" {
-		dot := canvas.NewCircle(col)
-		dot.Move(fyne.NewPos(gx+2, gy+2))
-		dot.Resize(fyne.NewSize(g-4, g-4))
-		out = append(out, dot)
-	} else {
-		img := canvas.NewImageFromResource(icons.Get(glyph, col))
-		img.Move(fyne.NewPos(gx, gy))
-		img.Resize(fyne.NewSize(g, g))
-		out = append(out, img)
-	}
-	tx.Move(fyne.NewPos(gx+g+theme.Space1, top+(h-ts.Height)/2))
-	return append(out, tx)
 }

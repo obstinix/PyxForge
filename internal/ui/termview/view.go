@@ -6,6 +6,7 @@ package termview
 import (
 	"image/color"
 	"runtime"
+	"sort"
 	"strings"
 	"sync/atomic"
 	"time"
@@ -43,7 +44,6 @@ type View struct {
 	cellW, cellH float32
 	cols, rows   int
 	back         int // lines scrolled back into the history
-	lastHistory  int
 	focused      bool
 	noCursor     bool // the program ended: no cursor is drawn
 	pending      atomic.Bool
@@ -51,8 +51,6 @@ type View struct {
 	cursorChar   *canvas.Text      // the character under a block cursor
 	blinkAnim    *fyne.Animation
 	cursorAlpha  float32
-	inSplit      bool // one of two panes side by side
-	activePane   bool // the pane keys go to
 
 	selecting   bool
 	selA, selB  vt.Pos // the selection, absolute lines; empty when equal
@@ -82,15 +80,18 @@ type View struct {
 	blockScreen *vt.Screen
 	collapsedBy map[*vt.Screen]map[uint64]bool
 	sticky      uint64 // the block whose command is pinned at the top, 0 none
-	hdr         *header
+	pinned      string // and that command
+	bar         blockBar
+	wheel       kit.Wheel
 	hoverSeq    uint64 // the block under the pointer, 0 none
 	links       []link
 	linkCache   map[string]linkTarget
 	linkSeq     uint64
 	hoverLink   int // index in links, -1 none
 	search      string
-	matches     []match
+	matches     [][2]vt.Pos // where what is searched for stands
 	matchAt     int
+	searchCase  bool
 }
 
 // New is a view with no screen yet.
@@ -98,8 +99,7 @@ func New() *View {
 	v := &View{textSize: 13, mouseButton: -1, hoverLink: -1, matchAt: -1, Blink: true, cursorAlpha: 1}
 	v.cursor = canvas.NewRectangle(color.Transparent)
 	v.cursorChar = canvas.NewText("", color.Transparent)
-	v.hdr = newHeader(v)
-	v.hdr.Hide()
+	v.bar = v.newBar()
 	v.measure()
 	v.ExtendBaseWidget(v)
 	return v
@@ -110,11 +110,11 @@ func (v *View) SetScreen(s *vt.Screen) {
 	v.screen = s
 	v.back, v.selA, v.selB, v.selecting = 0, vt.Pos{}, vt.Pos{}, false
 	v.hoverSeq, v.hoverLink, v.links, v.matches, v.matchAt, v.search = 0, -1, nil, nil, -1, ""
-	v.hdr.Hide()
+	v.hoverBar(-1)
+	v.bar.shown, v.bar.pressed = false, -1
 	if s != nil {
-		v.lastHistory = s.View(0).History
-		if v.cols > 0 && v.OnResize != nil {
-			v.OnResize(v.cols, v.rows)
+		if v.cols > 0 {
+			v.resizeScreen(v.cols, v.rows)
 		}
 	}
 	v.Refresh()
@@ -158,10 +158,28 @@ func (v *View) fit(s fyne.Size) {
 	if s.Width <= 0 || s.Height <= 0 || (cols == v.cols && rows == v.rows) {
 		return
 	}
-	v.cols, v.rows = cols, rows
-	if v.OnResize != nil && v.screen != nil {
-		v.OnResize(cols, rows)
+	v.resizeScreen(cols, rows)
+}
+
+// resizeScreen gives the screen the view's size. Its long lines are wrapped anew: what was at the
+// top of a view scrolled back stays there, and the selection stays on its text.
+func (v *View) resizeScreen(cols, rows int) {
+	if v.OnResize == nil || v.screen == nil {
+		v.cols, v.rows = cols, rows
+		return
 	}
+	top := vt.Pos{Line: v.TopLine()}
+	v.cols, v.rows = cols, rows
+	v.screen.Follow(&top, &v.selA, &v.selB)
+	v.OnResize(cols, rows)
+	v.screen.Follow()
+	v.blockScreen = nil // the commands are on other lines
+	v.blocksNow()
+	if v.back > 0 {
+		v.scrollToLine(top.Line, true)
+	}
+	v.lastTotal = 0
+	v.findMatches()
 }
 
 // Changed is called from any goroutine when the screen's content changed: the view redraws
@@ -408,6 +426,13 @@ func (v *View) MouseDown(e *desktop.MouseEvent) {
 	if c := fyne.CurrentApp().Driver().CanvasForObject(v); c != nil {
 		c.Focus(v)
 	}
+	if on, k := v.onBar(e.Position); on {
+		if e.Button == desktop.MouseButtonPrimary {
+			v.bar.pressed = k
+			v.Refresh()
+		}
+		return
+	}
 	if v.reporting(e.Modifier) {
 		_, x, y := v.cellAt(e.Position)
 		v.mouseButton = buttonOf(e.Button)
@@ -428,6 +453,15 @@ func (v *View) MouseDown(e *desktop.MouseEvent) {
 }
 
 func (v *View) MouseUp(e *desktop.MouseEvent) {
+	if k := v.bar.pressed; k >= 0 {
+		v.bar.pressed = -1
+		if _, now := v.onBar(e.Position); now == k {
+			kit.Unhover(v.bar.actions[k].place)
+			v.bar.actions[k].run(v.bar.block)
+		}
+		v.Refresh()
+		return
+	}
 	if v.mouseButton >= 0 {
 		_, x, y := v.cellAt(e.Position)
 		v.send(mouseBytes(v.mouseButton, x, y, true, v.modes().SGRMouse, e.Modifier))
@@ -445,7 +479,7 @@ func (v *View) Dragged(e *fyne.DragEvent) {
 		}
 		return
 	}
-	if !v.selecting {
+	if !v.selecting || v.bar.pressed >= 0 {
 		return
 	}
 	switch {
@@ -474,7 +508,7 @@ func (v *View) Tapped(*fyne.PointEvent) {
 
 // DoubleTapped selects the word under the pointer.
 func (v *View) DoubleTapped(e *fyne.PointEvent) {
-	if v.screen == nil || v.reporting(0) {
+	if on, _ := v.onBar(e.Position); on || v.screen == nil || v.reporting(0) {
 		return
 	}
 	p, _, row := v.cellAt(e.Position)
@@ -505,7 +539,10 @@ func (v *View) DoubleTapped(e *fyne.PointEvent) {
 }
 
 // TappedSecondary copies the selection, or pastes when there is none (as Windows Terminal).
-func (v *View) TappedSecondary(*fyne.PointEvent) {
+func (v *View) TappedSecondary(e *fyne.PointEvent) {
+	if on, _ := v.onBar(e.Position); on {
+		return
+	}
 	if v.hasSelection() {
 		v.copySelection()
 		v.selA, v.selB = vt.Pos{}, vt.Pos{}
@@ -518,39 +555,35 @@ func (v *View) TappedSecondary(*fyne.PointEvent) {
 // Scrolled scrolls the history, or tells a program that has the mouse about the wheel; on a
 // full-screen program's screen without the mouse, the wheel is arrow keys.
 func (v *View) Scrolled(e *fyne.ScrollEvent) {
-	lines := int(e.Scrolled.DY / v.cellH * 1.5)
-	if lines == 0 && e.Scrolled.DY != 0 {
-		lines = 1
-		if e.Scrolled.DY < 0 {
-			lines = -1
-		}
-	}
 	m := v.modes()
-	switch {
-	case v.reporting(0):
+	if v.reporting(0) { // the program scrolls by as many lines as it likes for each notch
+		n := v.wheel.Notches(e)
 		_, x, y := v.cellAt(e.Position)
 		button := 64
-		if lines < 0 {
+		if n < 0 {
 			button = 65
 		}
-		for range min(abs(lines), 5) {
+		for range min(abs(n), 5) {
 			v.send(mouseBytes(button, x, y, false, m.SGRMouse, 0))
 		}
-	case m.AltScreen:
+		return
+	}
+	lines := v.wheel.Lines(e)
+	if m.AltScreen { // less and the like, which know only the arrows
 		key := fyne.KeyUp
 		if lines < 0 {
 			key = fyne.KeyDown
 		}
-		for range min(abs(lines), 5) {
+		for range min(abs(lines), 15) {
 			v.send(keyBytes(key, 0, m))
 		}
-	default:
+	} else if lines != 0 {
 		v.ScrollBy(lines)
 	}
 }
 
 func (v *View) Cursor() desktop.Cursor {
-	if v.hoverLink >= 0 {
+	if v.hoverLink >= 0 || v.bar.hover >= 0 {
 		return desktop.PointerCursor
 	}
 	return desktop.TextCursor
@@ -560,40 +593,33 @@ func (v *View) Cursor() desktop.Cursor {
 func (v *View) MouseIn(e *desktop.MouseEvent)    { v.hover(e.Position) }
 func (v *View) MouseMoved(e *desktop.MouseEvent) { v.hover(e.Position) }
 func (v *View) MouseOut() {
-	if v.hoverSeq != 0 || v.hoverLink >= 0 {
-		v.hoverSeq, v.hoverLink = 0, -1
+	if v.hoverBar(-1) || v.hoverSeq != 0 || v.hoverLink >= 0 {
+		v.hoverSeq, v.hoverLink, v.bar.pressed = 0, -1, -1
 		v.Refresh()
 	}
 }
 
 func (v *View) hover(p fyne.Position) {
-	seq, li := uint64(0), -1
-	_, _, row := v.cellAt(p)
-	if row < len(v.disp.rows) && len(v.blocks) > 0 {
-		r := v.disp.rows[row]
-		bi := r.summary
-		if bi < 0 {
-			bi = blockAt(v.blocks, r.abs)
+	onBar, k := v.onBar(p)
+	changed := v.hoverBar(k)
+	seq, li := v.hoverSeq, -1
+	if !onBar { // on its bar, the command stays the one under the pointer
+		seq = 0
+		_, _, row := v.cellAt(p)
+		if row < len(v.disp.rows) && len(v.blocks) > 0 {
+			if bi := v.blockOf(v.disp.rows[row]); bi >= 0 {
+				seq = v.blocks[bi].Seq
+			}
 		}
-		if bi >= 0 {
-			seq = v.blocks[bi].Seq
-		}
-	}
-	if l, ok := v.linkAt(p); ok {
-		for i := range v.links {
-			if v.links[i] == l {
-				li = i
+		if l, ok := v.linkAt(p); ok {
+			for i := range v.links {
+				if v.links[i] == l {
+					li = i
+				}
 			}
 		}
 	}
-	// Keep the header while the pointer is on it.
-	if seq == 0 && v.hoverSeq != 0 && v.hdr.Visible() {
-		hp, hs := v.hdr.Position(), v.hdr.Size()
-		if p.X >= hp.X && p.X <= hp.X+hs.Width && p.Y >= hp.Y && p.Y <= hp.Y+hs.Height {
-			seq = v.hoverSeq
-		}
-	}
-	if seq != v.hoverSeq || li != v.hoverLink {
+	if changed || seq != v.hoverSeq || li != v.hoverLink {
 		v.hoverSeq, v.hoverLink = seq, li
 		v.Refresh()
 	}
@@ -611,7 +637,7 @@ func (v *View) linkAt(p fyne.Position) (link, bool) {
 	return link{}, false
 }
 
-// HoveredBlock is the block whose header shows; for tests.
+// HoveredBlock is the block under the pointer, whose bar shows.
 func (v *View) HoveredBlock() (term.Block, bool) {
 	if v.hoverSeq == 0 {
 		return term.Block{}, false
@@ -691,9 +717,8 @@ func (r *renderer) Refresh() {
 	r.bg.Resize(size)
 	objs := []fyne.CanvasObject{r.bg}
 	if v.screen == nil {
-		v.disp, v.links = display{}, nil
-		v.hdr.Hide()
-		r.objects = append(objs, v.hdr)
+		v.disp, v.links, v.bar.shown = display{}, nil, false
+		r.objects = objs
 		r.bg.Refresh()
 		return
 	}
@@ -748,24 +773,17 @@ func (r *renderer) Refresh() {
 			x = end
 		}
 		// Search matches, then the selection, over the text.
-		for mi, m := range v.matches {
-			if m.line == abs {
-				c := t.Accent.Muted
-				if mi == v.matchAt {
-					c = t.Accent.Selection
-				}
-				objs = append(objs, rect(c, o.X+float32(m.from)*v.cellW, y, float32(m.to-m.from)*v.cellW, v.cellH))
+		first := sort.Search(len(v.matches), func(i int) bool { return v.matches[i][1].Line >= abs })
+		for mi := first; mi < len(v.matches) && v.matches[mi][0].Line <= abs; mi++ {
+			c := t.Accent.Muted
+			if mi == v.matchAt {
+				c = t.Accent.Selection
 			}
+			from, to := span(v.matches[mi][0], v.matches[mi][1], abs, len(cells))
+			objs = append(objs, rect(c, o.X+float32(from)*v.cellW, y, float32(to-from)*v.cellW, v.cellH))
 		}
 		if v.hasSelection() && abs >= selA.Line && abs <= selB.Line {
-			from, to := 0, len(cells)
-			if abs == selA.Line {
-				from = selA.Col
-			}
-			if abs == selB.Line {
-				to = selB.Col
-			}
-			if to > from {
+			if from, to := span(selA, selB, abs, len(cells)); to > from {
 				objs = append(objs, rect(t.Accent.Selection, o.X+float32(from)*v.cellW, y, float32(to-from)*v.cellW, v.cellH))
 			}
 		}
@@ -786,19 +804,6 @@ func (r *renderer) Refresh() {
 		v.placeCursor(t, x, y, d)
 		objs = append(objs, v.cursor, v.cursorChar)
 	}
-	// In a split: the active pane outlined in the accent at 60 %, 1.5 px,
-	// with no glow; the other dimmed to 85 %.
-	if v.inSplit {
-		if v.activePane {
-			ring := canvas.NewRectangle(color.Transparent)
-			ring.StrokeColor, ring.StrokeWidth, ring.CornerRadius = withAlpha(t.Accent.Primary, 0.6), 1.5, theme.RadiusControl
-			ring.Move(fyne.NewPos(1, 1))
-			ring.Resize(fyne.NewSize(size.Width-2, size.Height-2))
-			objs = append(objs, ring)
-		} else {
-			objs = append(objs, rect(withAlpha(t.Surface.Base, 0.15), 0, 0, size.Width, size.Height))
-		}
-	}
 	// Scrolled back: where in the history, on the right edge.
 	if d.back > 0 && d.total > len(d.rows) {
 		total := float32(d.total)
@@ -807,35 +812,7 @@ func (r *renderer) Refresh() {
 		top := (size.Height - h) * (hist - float32(d.back)) / hist
 		objs = append(objs, rect(t.Border.Strong, size.Width-4, top, 3, h))
 	}
-	// The hovered block's header, at the top right of its first row on view.
-	v.hdr.Hide()
-	if b, ok := v.HoveredBlock(); ok && v.BlocksOn {
-		for i, rw := range d.rows {
-			bi := rw.summary
-			if bi < 0 {
-				bi = blockAt(v.blocks, rw.abs)
-			}
-			if bi >= 0 && v.blocks[bi].Seq == b.Seq {
-				v.hdr.show(b)
-				hs := v.hdr.MinSize()
-				y := o.Y + float32(i)*v.cellH
-				if i == 0 && v.sticky == b.Seq {
-					y = o.Y + v.cellH + 2 // under the pinned command
-				}
-				x := max(o.X, size.Width-Inset-hs.Width)
-				hy := y - hs.Height + v.cellH
-				// Over the command's own text: up a line, clear of it.
-				if text := rowText(rw.line); i > 0 && rw.summary < 0 && o.X+float32(len(strings.TrimRight(string(text), " ")))*v.cellW > x {
-					hy = y - hs.Height
-				}
-				v.hdr.Move(fyne.NewPos(x, max(0, hy)))
-				v.hdr.Resize(hs)
-				v.hdr.Show()
-				break
-			}
-		}
-	}
-	r.objects = append(objs, v.hdr)
+	r.objects = v.drawBar(objs, t, d, size.Width)
 	r.bg.Refresh()
 }
 
@@ -930,6 +907,21 @@ func (v *View) boxChar(objs []fyne.CanvasObject, arms int, x, y float32, c color
 	}
 	return objs
 }
+
+// span is the cells of a line that are from a to b.
+func span(a, b vt.Pos, line, cells int) (int, int) {
+	from, to := 0, cells
+	if line == a.Line {
+		from = a.Col
+	}
+	if line == b.Line {
+		to = b.Col
+	}
+	return from, to
+}
+
+// noColour draws nothing.
+var noColour = color.NRGBA{}
 
 func rect(c color.Color, x, y, w, h float32) *canvas.Rectangle {
 	b := canvas.NewRectangle(c)
@@ -1053,13 +1045,4 @@ func (v *View) ResetBlink() {
 	if v.focused {
 		v.startBlink()
 	}
-}
-
-// SetSplit says whether the view is one of two panes, and whether it is the active one.
-func (v *View) SetSplit(inSplit, active bool) {
-	if v.inSplit == inSplit && v.activePane == active {
-		return
-	}
-	v.inSplit, v.activePane = inSplit, active
-	v.Refresh()
 }

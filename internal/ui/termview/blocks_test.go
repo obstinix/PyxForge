@@ -53,13 +53,13 @@ func TestBlockBars(t *testing.T) {
 	tk := theme.Current()
 	seen := map[string]bool{}
 	for _, r := range rects(v) {
-		if r.Position().X == BarX && r.Size().Width == 3 {
+		if r.Position().X == LineX && r.Size().Width == LineW {
 			switch r.FillColor {
 			case tk.Status.Success:
 				seen["ok"] = true
 			case tk.Status.Error:
 				seen["failed"] = true
-			case tk.Accent.Primary:
+			case tk.Text.Secondary:
 				seen["running"] = true
 			}
 		}
@@ -70,7 +70,7 @@ func TestBlockBars(t *testing.T) {
 	v.BlocksOn = false
 	v.Refresh()
 	for _, r := range rects(v) {
-		if r.Position().X == BarX && r.Size().Width == 3 {
+		if r.Position().X == LineX && r.Size().Width == LineW {
 			t.Fatal("a bar is drawn with blocks off")
 		}
 	}
@@ -87,11 +87,11 @@ func TestCollapseAndHeader(t *testing.T) {
 	cell := v.CellSize()
 	v.HoverAt(origin().AddXY(cell.Width, cell.Height/2)) // the first row: make's prompt
 	b, ok := v.HoveredBlock()
-	if !ok || b.Command != "make" || !v.hdr.Visible() {
-		t.Fatalf("hovered %+v %v, header shown %v", b, ok, v.hdr.Visible())
+	if !ok || b.Command != "make" || !v.bar.shown {
+		t.Fatalf("hovered %+v %v, bar shown %v", b, ok, v.bar.shown)
 	}
-	if !strings.Contains(v.hdr.text.Text, "make") || !strings.Contains(v.hdr.text.Text, "exit 2") {
-		t.Errorf("header %q", v.hdr.text.Text)
+	if got, _ := statusText(v.bar.block); !strings.HasPrefix(got, "exit 2 · ") {
+		t.Errorf("the bar says %q", got)
 	}
 	v.CopyCommand(b)
 	if a.Clipboard().Content() != "make" {
@@ -118,17 +118,48 @@ func TestCollapseAndHeader(t *testing.T) {
 	}
 	var sent string
 	v.OnSendToProblems = func(b term.Block, out string) { sent = b.Command + ":" + out }
-	h := v.hdr
-	h.seq = b.Seq
-	for _, o := range test.LaidOutObjects(h) {
-		if btn, ok := o.(interface{ Tapped(*fyne.PointEvent) }); ok {
-			if lb, ok := o.(interface{ AccessibilityLabel() string }); ok && lb.AccessibilityLabel() == "Send to Problems" {
-				btn.Tapped(&fyne.PointEvent{})
-			}
-		}
-	}
+	v.HoverAt(origin().AddXY(cell.Width, cell.Height/2))
+	press(v, "Send to Problems")
 	if sent != "make:one\ntwo" {
 		t.Errorf("Send to Problems sent %q", sent)
+	}
+}
+
+// press clicks an action of the bar, as the pointer does: it moves onto it, and the bar stays.
+func press(v *View, label string) {
+	for k := range v.bar.actions {
+		if v.barLabel(k) != label {
+			continue
+		}
+		at := v.bar.pos.AddXY((float32(k)+0.5)*barH, barH/2)
+		e := &desktop.MouseEvent{PointEvent: fyne.PointEvent{Position: at}, Button: desktop.MouseButtonPrimary}
+		v.HoverAt(at)
+		v.MouseDown(e)
+		v.MouseUp(e)
+		return
+	}
+}
+
+// TestNoBlocksOnAFullScreenProgram: vim's screen shows vim, and nothing of the commands under it.
+func TestNoBlocksOnAFullScreenProgram(t *testing.T) {
+	v, scr, _, _ := setup(t)
+	v.BlocksOn = true
+	command(scr, "make", "one\r\ntwo\r\nthree\r\nfour\r\nfive\r\nsix\r\n", 2)
+	command(scr, "vim", "\x1b[?1049h\x1b[2J\x1b[Hthe file", -1)
+	v.Refresh()
+	v.HoverAt(origin().AddXY(1, 1))
+	for _, r := range rects(v) {
+		if r.Position().X == LineX {
+			t.Error("a command's line is drawn over vim")
+		}
+	}
+	if len(v.Blocks()) != 0 || v.sticky != 0 || v.bar.shown {
+		t.Errorf("over vim: %d commands, pinned %d, bar %v", len(v.Blocks()), v.sticky, v.bar.shown)
+	}
+	fmt.Fprint(scr, "\x1b[?1049l")
+	v.Refresh()
+	if len(v.Blocks()) != 2 {
+		t.Errorf("after vim: %d commands", len(v.Blocks()))
 	}
 }
 
@@ -197,8 +228,8 @@ func TestSearchOutput(t *testing.T) {
 	if at, n := v.NextMatch(1); at != 1 || n != 1 {
 		t.Errorf("match %d of %d", at, n)
 	}
-	if v.TopLine() > v.matches[0].line || v.TopLine()+6 <= v.matches[0].line {
-		t.Errorf("the match on line %d is not on view (top %d)", v.matches[0].line, v.TopLine())
+	if at := v.matches[0][0].Line; v.TopLine() > at || v.TopLine()+6 <= at {
+		t.Errorf("the match on line %d is not on view (top %d)", at, v.TopLine())
 	}
 }
 
@@ -236,7 +267,7 @@ func TestLinks(t *testing.T) {
 }
 
 func TestFormatDuration(t *testing.T) {
-	for d, want := range map[string]string{"400ms": "0.4 s", "2.4s": "2.4 s", "42s": "42 s", "65s": "1 m 05 s"} {
+	for d, want := range map[string]string{"32ms": "32 ms", "400ms": "0.4 s", "2.4s": "2.4 s", "42s": "42 s", "65s": "1 m 05 s"} {
 		dd, _ := parseDur(d)
 		if got := FormatDuration(dd); got != want {
 			t.Errorf("%s: %q", d, got)
@@ -264,4 +295,95 @@ func TestCurrentBlock(t *testing.T) {
 	if b, ok := v.CurrentBlock(); !ok || b.PromptLine != top {
 		t.Errorf("after moving up: %q (prompt %d), top %d", b.Command, b.PromptLine, top)
 	}
+}
+
+// TestStatusHidesNoText: how a command ended, and its bar, stand where nothing is written. A command
+// that fills its line has no status; the bar of one whose lines are all full stands over it.
+func TestStatusHidesNoText(t *testing.T) {
+	v, scr, _, _ := setup(t) // 40 columns
+	v.BlocksOn = true
+	full := strings.Repeat("x", 36)
+	command(scr, "ls", "short\r\n", 0)
+	command(scr, "echo "+full[:33], full+"\r\n", 1)
+	v.Refresh()
+	cell := v.CellSize()
+	free := func(at fyne.Position, size fyne.Size) bool { // nothing is written under it
+		for _, o := range test.WidgetRenderer(v).Objects() {
+			tx, ok := o.(*canvas.Text)
+			if !ok || tx.TextSize != v.textSize || strings.TrimSpace(tx.Text) == "" {
+				continue
+			}
+			p, w := tx.Position(), float32(len([]rune(strings.TrimRight(tx.Text, " "))))*cell.Width
+			if at.X < p.X+w && p.X < at.X+size.Width && at.Y+2 < p.Y+cell.Height && p.Y+2 < at.Y+size.Height {
+				return false
+			}
+		}
+		return true
+	}
+	statuses := 0
+	for _, o := range test.WidgetRenderer(v).Objects() {
+		if r, ok := o.(*canvas.Rectangle); ok && r.CornerRadius == theme.RadiusControl {
+			statuses++
+			if !free(r.Position(), r.Size()) {
+				t.Errorf("a status at %v covers text", r.Position())
+			}
+		}
+	}
+	if statuses != 1 {
+		t.Errorf("%d statuses, want one: the second command fills its line", statuses)
+	}
+	v.HoverAt(origin().AddXY(cell.Width, 1.5*cell.Height)) // the output of ls
+	if !v.bar.shown || v.bar.block.Command != "ls" || !free(v.bar.pos, v.bar.size) {
+		t.Errorf("the bar of ls at %v, %v covers text", v.bar.pos, v.bar.size)
+	}
+	v.HoverAt(origin().AddXY(cell.Width, 3.5*cell.Height)) // the full lines
+	if !v.bar.shown || v.bar.block.Exit != 1 {
+		t.Errorf("no bar for the command with full lines: %+v", v.bar.block)
+	}
+}
+
+// TestResizeKeepsTheView: when long lines are wrapped anew, a view scrolled back stays on its line, a
+// selection and the matches of a search stay on their text, and a command's lines stay its own.
+func TestResizeKeepsTheView(t *testing.T) {
+	v, scr, _, a := setup(t)
+	v.BlocksOn = true
+	for i := range 12 {
+		command(scr, fmt.Sprintf("c%d", i), strings.Repeat(fmt.Sprintf("long%d ", i), 12)+"\r\n", 0)
+	}
+	v.Refresh()
+	v.scrollToLine(v.Blocks()[5].PromptLine, true)
+	v.SetSearch("long7", false)
+	n := len(v.matches)
+	v.NextMatch(-1)
+	at := v.matchAt
+	v.scrollToLine(v.Blocks()[5].PromptLine, true)
+	l := v.Blocks()[5].PromptLine
+	v.selA, v.selB = vt.Pos{Line: l, Col: 2}, vt.Pos{Line: l + 1, Col: 5}
+	want := v.SelectedText()
+	cell := v.CellSize()
+	for _, cols := range []float32{23, 61, 9, 40} {
+		v.Resize(fyne.NewSize(cell.Width*cols+2*Inset+1, v.Size().Height))
+		if c, _ := scr.Size(); c != int(cols) {
+			t.Fatalf("%d columns, want %v", c, cols)
+		}
+		text, _ := scr.LineText(v.TopLine())
+		if !strings.Contains(text, "c5") {
+			t.Errorf("%v columns: %q is at the top", cols, text)
+		}
+		if got := v.SelectedText(); got != want {
+			t.Errorf("%v columns: selected %q, want %q", cols, got, want)
+		}
+		if len(v.matches) != n || v.matchAt != at {
+			t.Errorf("%v columns: match %d of %d, was %d of %d", cols, v.matchAt, len(v.matches), at, n)
+		}
+		for i, b := range v.Blocks() {
+			if text, _ := scr.LineText(b.PromptLine); !strings.HasSuffix(text, fmt.Sprintf("c%d", i)) {
+				t.Errorf("%v columns: command %d starts at %q", cols, i, text)
+			}
+			if out := term.OutputText(scr, b); !strings.HasPrefix(out, fmt.Sprintf("long%d ", i)) || strings.Contains(out, "\n") {
+				t.Errorf("%v columns: command %d's output %q", cols, i, out)
+			}
+		}
+	}
+	_ = a
 }
