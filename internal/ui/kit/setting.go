@@ -72,20 +72,41 @@ func (r *SettingRow) Matches(query string) bool {
 	return true
 }
 
-// Flash draws a brief highlight over the row (where a search result jumped to); under Reduce
-// Motion nothing is drawn.
+// Flash lights the row for a moment (where a search result jumped to).
 func (r *SettingRow) Flash() {
-	if ReduceMotion() || fyne.CurrentApp() == nil {
+	if fyne.CurrentApp() == nil {
 		return
 	}
 	if r.anim != nil {
 		r.anim.Stop()
 	}
-	r.anim = fyne.NewAnimation(900*time.Millisecond, func(p float32) {
-		r.highlight = 1 - p
+	r.anim = Light(func(level float32) {
+		r.highlight = level
 		r.Refresh()
 	})
-	r.anim.Start()
+}
+
+// lightTime is how long something that a jump led to stays lit.
+const lightTime = time.Second
+
+// Light lights what a jump led to: set gets 1 at once and, when the time is up, less and less down
+// to 0 within a transition (at once under Reduce Motion).
+func Light(set func(level float32)) *fyne.Animation {
+	const out = theme.TransitionMillis * time.Millisecond
+	last := float32(-1)
+	a := fyne.NewAnimation(lightTime+out, func(p float32) {
+		level := min((1-p)*float32(lightTime+out)/float32(out), 1)
+		if level < 1 && ReduceMotion != nil && ReduceMotion() {
+			level = 0
+		}
+		if level != last {
+			last = level
+			set(level)
+		}
+	})
+	a.Curve = fyne.AnimationLinear
+	a.Start()
+	return a
 }
 
 func (r *SettingRow) CreateRenderer() fyne.WidgetRenderer {

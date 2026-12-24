@@ -7,7 +7,6 @@ import (
 	"image/color"
 	"os"
 	"path/filepath"
-	"slices"
 	"strconv"
 	"strings"
 	"sync/atomic"
@@ -62,11 +61,8 @@ type row struct {
 	role        kit.Role // the value's colour
 	mark        bool     // the current instruction
 	heading     bool     // a group's title (Registers: General purpose, Segment, …)
-	changed     bool     // changed at the last stop: tinted, the tint fading out
+	changed     bool     // changed at the last stop: tinted until the next
 }
-
-// changedFade is how long a changed register's tint takes to fade.
-const changedFade = 1500 * time.Millisecond
 
 // rowsView is a list of rows with a message in its place when there is nothing to show.
 type rowsView struct {
@@ -80,11 +76,9 @@ type rowsView struct {
 	swapped func()
 	head    *kit.Note // a summary above the rows
 	// onTap, when set, runs for a click on a row (Registers: copy the value).
-	onTap  func(row)
-	fadeAt time.Time // when the changed rows' tint began
-	fade   *fyne.Animation
-	frame  fyne.CanvasObject
-	empty  fyne.CanvasObject
+	onTap func(row)
+	frame fyne.CanvasObject
+	empty fyne.CanvasObject
 }
 
 func newRowsView(empty fyne.CanvasObject, nameWidth float32, top fyne.CanvasObject) *rowsView {
@@ -123,13 +117,7 @@ func newRowsView(empty fyne.CanvasObject, nameWidth float32, top fyne.CanvasObje
 			value.SetText(r.value)
 			tint.FillColor = color.Transparent
 			if r.changed {
-				c := theme.Current().Accent.Selection
-				left := 1 - float64(time.Since(v.fadeAt))/float64(changedFade)
-				if kit.ReduceMotion != nil && kit.ReduceMotion() {
-					left = 1 // no fade: the tint stays until the next stop
-				}
-				c.A = uint8(float64(c.A) * max(left, 0))
-				tint.FillColor = c
+				tint.FillColor = theme.Current().Accent.Selection
 			}
 			tint.Refresh()
 		})
@@ -163,16 +151,6 @@ func (v *rowsView) set(head string, rows []row) {
 	before := len(v.rows)
 	v.rows = rows
 	v.head.SetText(head)
-	if slices.ContainsFunc(rows, func(r row) bool { return r.changed }) {
-		v.fadeAt = time.Now()
-		if v.fade != nil {
-			v.fade.Stop()
-		}
-		if kit.ReduceMotion == nil || !kit.ReduceMotion() {
-			v.fade = fyne.NewAnimation(changedFade, func(float32) { v.list.Refresh() })
-			v.fade.Start()
-		}
-	}
 	v.list.Refresh()
 	if len(v.body.Objects) != 1 || v.body.Objects[0] != v.frame {
 		v.body.Objects = []fyne.CanvasObject{v.frame}
@@ -728,7 +706,7 @@ func (v *machineViews) showELF(rel string, data []byte, live bool) {
 
 // registerRows are the Registers panel's rows: general purpose, segment and
 // control registers, the flags with each bit decoded, and on request the model-specific ones
-// GDB reports. A value that changed at the last stop is marked, and its tint fades.
+// GDB reports. A value that changed at the last stop is marked until the next.
 func (v *machineViews) registerRows(regs map[string]uint64, mode inspect.Mode, mask uint64, width int, flags uint64) []row {
 	var out []row
 	add := func(name string, val uint64, w int) {

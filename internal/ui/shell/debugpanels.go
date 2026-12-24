@@ -52,8 +52,6 @@ type debugPanels struct {
 	last     map[string]string
 	lastFunc string
 	changed  map[string]bool
-	changeAt time.Time
-	fade     *fyne.Animation
 }
 
 const (
@@ -402,17 +400,6 @@ func (v *debugPanels) show(tree []*varNode, err error) {
 	v.detail.SetText("")
 	v.rows()
 	v.swap(v.varsBody, v.varsFull)
-	if len(v.changed) == 0 {
-		return
-	}
-	v.changeAt = time.Now()
-	if v.fade != nil {
-		v.fade.Stop()
-	}
-	if kit.ReduceMotion == nil || !kit.ReduceMotion() {
-		v.fade = fyne.NewAnimation(changedFade, func(float32) { v.vars.Refresh() })
-		v.fade.Start()
-	}
 }
 
 func walkVars(nodes []*varNode, f func(*varNode)) {
@@ -538,13 +525,7 @@ func (v *debugPanels) varRow(i widget.ListItemID, o fyne.CanvasObject) {
 	tint.FillColor = color.Transparent
 	if v.changed[n.path] && n.Name != "" {
 		value.Role = kit.Primary
-		c := theme.Current().Accent.Selection
-		rest := 1 - float64(time.Since(v.changeAt))/float64(changedFade)
-		if kit.ReduceMotion != nil && kit.ReduceMotion() {
-			rest = 1 // no fade: the tint stays until the next stop
-		}
-		c.A = uint8(float64(c.A) * max(rest, 0))
-		tint.FillColor = c
+		tint.FillColor = theme.Current().Accent.Selection
 	}
 	value.Refresh()
 	tint.Refresh()

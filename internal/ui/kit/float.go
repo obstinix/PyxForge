@@ -53,7 +53,7 @@ func (g *Float) IsGlass() bool { return g.Glass && theme.GlassOn() }
 
 // GlassOpenDuration is how long a glass surface takes to open: it grows from 98 % and its
 // glass fades in (none under Reduce Motion).
-const GlassOpenDuration = 140 * time.Millisecond
+const GlassOpenDuration = theme.TransitionMillis * time.Millisecond
 
 // Opened plays the opening motion; call it when the surface is shown. Flat surfaces, and
 // every surface under Reduce Motion, appear at once.

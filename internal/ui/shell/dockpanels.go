@@ -5,7 +5,6 @@ import (
 	"image/color"
 	"math"
 	"slices"
-	"time"
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/canvas"
@@ -523,22 +522,14 @@ type sectionHead struct {
 	at      fyne.Position
 }
 
-// flashLife is how long a revealed section's header stays lit.
-const flashLife = 900 * time.Millisecond
-
-// flash lights the header with the accent and lets it fade (at once under Reduce Motion).
+// flash lights the header of a section that was just revealed.
 func (h *sectionHead) flash() {
 	c := theme.Current().Accent.Primary
-	if kit.ReduceMotion != nil && kit.ReduceMotion() {
-		return
-	}
-	a := fyne.NewAnimation(flashLife, func(t float32) {
-		c.A = uint8(56 * (1 - t))
+	kit.Light(func(level float32) {
+		c.A = uint8(56 * level)
 		h.bg.FillColor = c
 		h.bg.Refresh()
 	})
-	a.Curve = fyne.AnimationEaseOut
-	a.Start()
 }
 
 var (
