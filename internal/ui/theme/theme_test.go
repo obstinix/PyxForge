@@ -164,7 +164,7 @@ func TestContrastReport(t *testing.T) {
 }
 
 // TestFlatOverlays: Fyne's own overlays (menus, dialogs) are opaque and nothing behind a
-// modal is blurred, in every palette. Liquid Glass is PyxForge's own, opt-in, in kit.Float.
+// modal is blurred, in every palette. Liquid Glass is PyxForge's own, in kit.Float.
 func TestFlatOverlays(t *testing.T) {
 	for _, p := range Palettes {
 		f := NewFyne(Selection{PaletteID: p.ID, AccentID: Crimson.ID})

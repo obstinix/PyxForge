@@ -49,9 +49,9 @@ type States struct {
 }
 
 // Float is the material of things that float over the workspace: the command palette,
-// menus, dialogs, notifications, tooltips, the floating inspector. Flat (the default), its
-// body is the opaque Overlay surface; a 1 px rim and one soft shadow set it apart from what is
-// underneath. Liquid Glass replaces the body with a blurred backdrop under GlassTint.
+// menus, dialogs, notifications, tooltips, the floating inspector. With Liquid Glass, the default,
+// its body is a blurred backdrop under GlassTint; Flat, it is the opaque Overlay surface. A 1 px
+// rim and one soft shadow set it apart from what is underneath.
 type Float struct {
 	Rim           color.NRGBA // 1 px outline
 	Scrim         color.NRGBA // dims the workspace behind a modal

@@ -14,8 +14,8 @@ import (
 	"github.com/obstinix/PyxForge/internal/ui/theme"
 )
 
-// Liquid Glass: Settings › Appearance › Material chooses what floating surfaces are made
-// of. Flat is the default.
+// Settings › Appearance › Material chooses what the panes and floating surfaces are made of:
+// Liquid Glass, the default, or Flat.
 const (
 	prefMaterial  = "appearance.material"  // "flat" or "glass"
 	prefGlassBlur = "appearance.glassBlur" // blur strength: 0 Subtle, 1 Normal, 2 Strong

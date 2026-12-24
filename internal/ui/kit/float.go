@@ -13,11 +13,10 @@ import (
 )
 
 // Float is the material of things that float over the workspace (palette, menus, dialogs,
-// notifications, tooltips, the floating inspector). Flat, the default, it is the opaque
-// Overlay surface, a 1 px rim and one soft shadow. With the Liquid Glass material
-// and Glass set, it is a blurred backdrop under the theme's GlassTint, with a specular rim,
-// a refraction band at the edge (after Refract) and the same shadow. Text-dense content on
-// glass goes on a Plate.
+// notifications, tooltips, the floating inspector). With Liquid Glass, the default material, and
+// Glass set, it is a blurred backdrop under the theme's GlassTint, with a specular rim, a
+// refraction band at the edge (after Refract) and one soft shadow. Flat, it is the opaque Overlay
+// surface, a 1 px rim and the same shadow. Text-dense content on glass goes on a Plate.
 type Float struct {
 	widget.BaseWidget
 	Content fyne.CanvasObject

@@ -6,9 +6,9 @@ import (
 	"sync/atomic"
 )
 
-// Material is what floating surfaces are made of: Flat, the opaque Overlay
-// surface (the default), or Liquid Glass, a blurred, tinted backdrop. It is chosen in Settings
-// › Appearance and applies only to things that float over the workspace.
+// Material is what panes and floating surfaces are made of: Liquid Glass, a blurred, tinted
+// backdrop, which is the default (the shell's loadMaterial), or Flat, opaque surfaces. It is chosen
+// in Settings › Appearance.
 type Material int
 
 const (
