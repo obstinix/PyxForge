@@ -70,8 +70,9 @@ func (s *Shell) welcomeView() fyne.CanvasObject {
 
 	plate := kit.NewPlate(container.New(layout.NewCustomPaddedLayout(theme.Space4, theme.Space4, theme.Space4, theme.Space4),
 		container.New(&welcomeColumns{}, start, kit.NewRule(true), recent)))
-	card := kit.NewGlassFloat(container.New(layout.NewCustomPaddedVBoxLayout(theme.Space2), plate,
-		container.New(&flowLayout{}, append(help, check)...)))
+	// The foot's icons and its last word stand under the edges of the rows above.
+	foot := container.New(layout.NewCustomPaddedLayout(0, 0, theme.Space1, theme.Space2), container.New(&flowLayout{}, append(help, check)...))
+	card := kit.NewGlassFloat(container.New(layout.NewCustomPaddedVBoxLayout(theme.Space2), plate, foot))
 	card.Padding = theme.Space2
 
 	s.welcomeScroll = container.NewVScroll(container.New(&welcomeLayout{}, s.welcomeHead, card))
