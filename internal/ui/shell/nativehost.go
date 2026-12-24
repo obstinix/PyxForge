@@ -274,8 +274,12 @@ func (h *nativeHost) syncStatus() {
 		text := noFileOpen
 		if p := h.s.activeFile(); p != "" { // a picture or a binary file, which has no cursor
 			text = filepath.Base(p)
+		} else if it := h.s.editors.Selected(); it != nil { // the graph, a diff, a preview
+			text = it.Text
 		}
-		h.s.statusEditor.SetText(text)
+		if h.s.statusEditor.text.Text != text {
+			h.s.statusEditor.SetText(text)
+		}
 		return
 	}
 	text := d.name()

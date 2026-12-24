@@ -3,6 +3,7 @@ package shell
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 )
@@ -37,5 +38,20 @@ func TestQuickOpenListsOffTheUIThread(t *testing.T) {
 	s.QuickOpen()
 	if len(s.palette.Results()) != 3 {
 		t.Fatalf("reopened with %d results, want the last listing", len(s.palette.Results()))
+	}
+}
+
+// TestPaletteFindsTheThemes: typing "theme" finds where the theme is chosen first, not a command that
+// changes the look at once.
+func TestPaletteFindsTheThemes(t *testing.T) {
+	s, _, _ := newEditorShell(t)
+	got := s.cmds.Search("theme")
+	if len(got) < 2 {
+		t.Fatalf("%d finds for theme", len(got))
+	}
+	for _, c := range got[:2] {
+		if strings.HasPrefix(c.ID, "prefs.theme.") || strings.HasPrefix(c.ID, "prefs.accent.") {
+			t.Errorf("%s (%s) is among the first finds for theme", c.Title, c.ID)
+		}
 	}
 }

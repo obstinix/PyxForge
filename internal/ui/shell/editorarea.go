@@ -35,6 +35,9 @@ func (s *Shell) syncEditor() {
 	s.graphs.syncLocal() // the Local Graph follows the active file
 	s.syncOutline()      // and so does the Outline
 	s.syncHeader()       // and the breadcrumb
+	if s.nat != nil {
+		s.nat.syncStatus() // and the status bar
+	}
 	s.freshen()
 	if len(s.allTabs()) == 0 {
 		s.editorPane.Hide()

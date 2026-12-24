@@ -357,6 +357,7 @@ func (a *area) reveal(p *panel) {
 	if h == nil || a.scroll == nil {
 		return
 	}
+	a.scroll.Refresh() // it knows the column's new height: a section below the old end is reached
 	a.scroll.ScrollToOffset(fyne.NewPos(0, h.Position().Y))
 	h.flash()
 }
@@ -635,6 +636,9 @@ func (s *Shell) showPanel(id string) {
 	switch a.id {
 	case areaBottom:
 		s.FocusPanel() // the terminal starts and takes the keys, the log list takes focus
+	case areaRight:
+		a.reveal(p)
+		s.activate(regionInspector)
 	default:
 		s.activate(a.id.region())
 	}

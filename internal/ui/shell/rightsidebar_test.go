@@ -118,3 +118,19 @@ func TestSectionsShareTheSidebar(t *testing.T) {
 		}
 	}
 }
+
+// TestShownSectionIsInView: a panel of the right sidebar that a command shows is scrolled into view,
+// though the open sections before it fill the column.
+func TestShownSectionIsInView(t *testing.T) {
+	s, _, q := newEditorShell(t)
+	s.win.Resize(fyne.NewSize(1440, 700))
+	for _, id := range []string{"localGraph", "backlinks", "breakpoints", "watch", "debugger"} {
+		s.cmds.Run("panel." + id)
+		q.rest()
+		a := s.areas[areaRight]
+		h := a.heads[s.panels[id]]
+		if y := h.Position().Y - a.scroll.Offset.Y; y < 0 || y+h.Size().Height > a.scroll.Size().Height {
+			t.Errorf("Show %s leaves its section at %.0f in a column %.0f high", s.panels[id].title(), y, a.scroll.Size().Height)
+		}
+	}
+}

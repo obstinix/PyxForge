@@ -450,3 +450,28 @@ func TestEveryCommandIsReachableFromTheKeyboard(t *testing.T) {
 		s.Palette().Hide()
 	}
 }
+
+// TestStatusFollowsTheTab: the status bar names what the selected tab shows, also when that is no
+// document.
+func TestStatusFollowsTheTab(t *testing.T) {
+	s, root, q := newEditorShell(t)
+	f := filepath.Join(root, "a.md")
+	if err := os.WriteFile(f, []byte("# a\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	s.OpenFile(f)
+	q.rest()
+	if got := s.statusEditor.text.Text; !strings.HasPrefix(got, "a.md · Ln 1, Col 1") {
+		t.Fatalf("status %q with a.md open", got)
+	}
+	s.openGraph()
+	q.rest()
+	if got := s.statusEditor.text.Text; got != "Graph" {
+		t.Errorf("status %q with the graph open", got)
+	}
+	s.OpenFile(f)
+	q.rest()
+	if got := s.statusEditor.text.Text; !strings.HasPrefix(got, "a.md · Ln 1, Col 1") {
+		t.Errorf("status %q back in a.md", got)
+	}
+}

@@ -338,7 +338,11 @@ func (s *Shell) registerCommands() {
 	}
 	for _, a := range theme.Accents {
 		id := a.ID
-		add("prefs.accent."+id, "Accent", a.Name, nil, func() { s.setAccent(id) })
+		name := a.Name
+		if id == theme.ThemeAccent.ID { // its name, Theme default, would be the first find for "theme"
+			name = "Default Accent"
+		}
+		add("prefs.accent."+id, "Accent", name, nil, func() { s.setAccent(id) })
 	}
 	add("prefs.reset", "Preferences", "Reset Appearance", nil, s.confirmReset)
 	add("help.welcome", "Help", "Welcome", nil, func() { s.showWelcome(); s.focusWelcome() })

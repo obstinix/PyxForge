@@ -161,9 +161,6 @@ func (s *Shell) ribbonPick(id string) {
 	}
 	s.ribbonLast = e.panel
 	s.showPanel(e.panel)
-	if p.where != nil && p.where.id == areaRight {
-		p.where.reveal(p)
-	}
 	s.ribbonMark()
 }
 
