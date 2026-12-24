@@ -63,6 +63,23 @@ func TestRightSidebarSections(t *testing.T) {
 	}
 }
 
+// TestRightSidebarComesBack: a narrow window hides the right sidebar, and one step to a wide one, as
+// maximizing is, brings it back.
+func TestRightSidebarComesBack(t *testing.T) {
+	s, _ := newTestShell(t)
+	s.showPanel("registers")
+	for _, c := range []struct {
+		width float32
+		shown bool
+	}{{1440, true}, {900, false}, {1440, true}} {
+		s.win.Resize(fyne.NewSize(c.width, 900))
+		box := s.areas[areaRight].box
+		if d := fyne.CurrentApp().Driver(); box.Visible() != c.shown || c.shown && d.AbsolutePositionForObject(box).X+box.Size().Width < c.width-4 {
+			t.Errorf("%v wide: the sidebar shown %v, ends at %v", c.width, box.Visible(), d.AbsolutePositionForObject(box).X+box.Size().Width)
+		}
+	}
+}
+
 // TestDockControls: the bottom dock's tab row ends in Maximize and
 // Close; maximized it takes the editor's height and the editor hides; Restore gives the editor
 // back; Close hides the dock, and it opens again at its own height.

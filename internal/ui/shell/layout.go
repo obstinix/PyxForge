@@ -82,6 +82,14 @@ func (l *workbench) shown(a areaID) bool {
 
 func (l *workbench) Layout(o []fyne.CanvasObject, s fyne.Size) {
 	l.width = s.Width
+	floating := s.Width < DockBreakpoint
+	if l.inspector.floating != floating {
+		if l.onBreakpoint != nil {
+			l.onBreakpoint(floating)
+		}
+		l.inspector.floating = floating
+		l.inspector.Refresh()
+	}
 	explorerOn, dockOn, inspectorOn := l.shown(areaLeft), l.shown(areaBottom), l.shown(areaRight)
 	show := func(i int, x, y, w, h float32) {
 		o[i].Move(fyne.NewPos(x, y))
@@ -93,14 +101,6 @@ func (l *workbench) Layout(o []fyne.CanvasObject, s fyne.Size) {
 	show(objStatus, 0, h+1, s.Width, theme.StatusBarHeight)
 	show(objNotifications, 0, 0, s.Width, s.Height)
 
-	floating := s.Width < DockBreakpoint
-	if l.inspector.floating != floating {
-		if l.onBreakpoint != nil {
-			l.onBreakpoint(floating)
-		}
-		l.inspector.floating = floating
-		l.inspector.Refresh()
-	}
 	docked := inspectorOn && !floating
 	iw := float32(0)
 	if inspectorOn {
