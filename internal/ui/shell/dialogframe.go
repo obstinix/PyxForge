@@ -42,7 +42,7 @@ func newPyxDialog(title string, content fyne.CanvasObject, win fyne.Window) *pyx
 	d.cancel = d.Hide
 	d.close = kit.NewIconButton(icons.X, "Close", func() { d.cancel() })
 	d.close.Side = 24
-	head := container.New(layout.NewCustomPaddedLayout(0, 0, theme.Space4, theme.Space2),
+	head := container.New(layout.NewCustomPaddedLayout(0, 0, theme.Space2, theme.Space2), // with the row's own, as the body
 		kit.Row(44, container.NewHBox(d.title, layout.NewSpacer(), d.close)))
 	body := container.New(layout.NewCustomPaddedLayout(theme.Space4, theme.Space4, theme.Space4, theme.Space4), content)
 	d.foot = container.NewHBox(layout.NewSpacer())
