@@ -210,6 +210,39 @@ func TestSearchField(t *testing.T) {
 	}
 }
 
+// TestCompactNavList: a compact list draws a rule where a heading is, and a click below it still picks
+// the row that is under the pointer.
+func TestCompactNavList(t *testing.T) {
+	pyxApp(t)
+	l := NewNavList([]NavItem{{ID: "a", Icon: "file"}, {Label: "Debug", Heading: true}, {ID: "b", Icon: "bug"}}, nil)
+	l.Compact = true
+	w := test.NewTempWindow(t, l)
+	w.Resize(fyne.NewSize(48, 200))
+	if h := l.MinSize().Height; h != 2*navRowHeight+navRuleHeight {
+		t.Errorf("the list is %v high", h)
+	}
+	rules := 0
+	for _, o := range test.WidgetRenderer(l).Objects() {
+		if r, ok := o.(*Rule); ok && r.Visible() {
+			rules++
+			if y := r.Position().Y; y <= navRowHeight || y >= navRowHeight+navRuleHeight {
+				t.Errorf("the rule is at %v", y)
+			}
+		}
+	}
+	if rules != 1 {
+		t.Errorf("%d rules", rules)
+	}
+	test.TapAt(l, fyne.NewPos(20, navRowHeight+navRuleHeight+3))
+	if l.Selected() != "b" {
+		t.Errorf("a click on the second row picked %q", l.Selected())
+	}
+	test.TapAt(l, fyne.NewPos(20, navRowHeight+navRuleHeight/2))
+	if l.Selected() != "b" {
+		t.Errorf("a click on the rule picked %q", l.Selected())
+	}
+}
+
 func TestNavList(t *testing.T) {
 	pyxApp(t)
 	var chosen []string

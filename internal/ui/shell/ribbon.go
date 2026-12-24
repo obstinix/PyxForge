@@ -66,8 +66,8 @@ func (s *Shell) buildRibbon() fyne.CanvasObject {
 	return s.ribbon
 }
 
-// ribbonLists builds the ribbon's two lists: with names, the groups under headings; icons
-// only, no headings, so every entry fits a window 900 px high.
+// ribbonLists builds the ribbon's two lists: with names, the groups under headings; icons only, a
+// rule between the groups.
 func (s *Shell) ribbonLists(labels bool) (*kit.NavList, *kit.NavList) {
 	order, groups, foot := s.ribbonGroups()
 	s.ribbonRun = map[string]ribbonEntry{}
@@ -81,7 +81,7 @@ func (s *Shell) ribbonLists(labels bool) (*kit.NavList, *kit.NavList) {
 			s.ribbonRun[e.id] = e
 			items = append(items, kit.NavItem{ID: e.id, Label: e.label, Icon: e.icon})
 		}
-		if len(items) > 0 && labels {
+		if len(items) > 0 && (labels || len(top) > 0) {
 			top = append(top, kit.NavItem{Label: g, Heading: true})
 		}
 		top = append(top, items...)

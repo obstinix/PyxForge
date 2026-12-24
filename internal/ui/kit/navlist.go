@@ -17,8 +17,12 @@ type NavItem struct {
 	Heading bool // a section heading ("Options"): not selectable
 }
 
-// navRowHeight is an item's height; headings are as tall, with more space above them.
-const navRowHeight float32 = 32
+// navRowHeight is an item's height; headings are as tall, with more space above them. In a compact
+// list a heading is a rule, navRuleHeight with the space around it.
+const (
+	navRowHeight  float32 = 32
+	navRuleHeight float32 = 9
+)
 
 // NavList is a vertical list of pages under section headings: an
 // icon and a label per item, the selected one on a Raised rounded fill. With keyboard focus,
@@ -135,17 +139,33 @@ func (l *NavList) Select(id string) {
 	}
 }
 
+// rowTop is where row i starts, and its height. The row after the last starts at the list's end.
+func (l *NavList) rowTop(i int) (y, h float32) {
+	for k := 0; k <= i; k++ {
+		y += h
+		h = navRowHeight
+		if k < len(l.Items) && l.Items[k].Heading && l.Compact {
+			h = navRuleHeight
+		}
+	}
+	return y, h
+}
+
 // rowAt is the index of the row under y, or -1.
 func (l *NavList) rowAt(y float32) int {
-	i := int(y / navRowHeight)
-	if i < 0 || i >= len(l.Items) || l.Items[i].Heading {
-		return -1
+	for i, it := range l.Items {
+		if top, h := l.rowTop(i); y >= top && y < top+h && !it.Heading {
+			return i
+		}
 	}
-	return i
+	return -1
 }
 
 func (l *NavList) Tapped(e *fyne.PointEvent) {
 	if i := l.rowAt(e.Position.Y); i >= 0 {
+		if l.r != nil && l.r.rows[i].icon != nil {
+			Unhover(l.r.rows[i].icon) // its name would cover what the click shows
+		}
 		l.Select(l.Items[i].ID)
 	}
 }
@@ -191,6 +211,7 @@ func (l *NavList) CreateRenderer() fyne.WidgetRenderer {
 		row := navRow{label: NewText(it.Label, Body, Secondary)}
 		if it.Heading {
 			row.label.Face, row.label.Role = Label, Tertiary
+			row.rule = NewRule(false)
 		} else if it.Icon != "" {
 			row.icon = NewIcon(it.Icon, Secondary)
 			row.icon.IconSize = l.iconSize()
@@ -205,6 +226,7 @@ func (l *NavList) CreateRenderer() fyne.WidgetRenderer {
 type navRow struct {
 	icon  *Icon
 	label *Text
+	rule  *Rule // a heading's, in a compact list
 }
 
 type navListRenderer struct {
@@ -264,7 +286,8 @@ func (r *navListRenderer) Layout(s fyne.Size) {
 		if i < 0 {
 			return
 		}
-		rect.Move(fyne.NewPos(0, float32(i)*navRowHeight+2))
+		y, _ := r.l.rowTop(i)
+		rect.Move(fyne.NewPos(0, y+2))
 		rect.Resize(fyne.NewSize(s.Width, navRowHeight-4))
 	}
 	at(r.fill, r.l.selected)
@@ -275,8 +298,13 @@ func (r *navListRenderer) Layout(s fyne.Size) {
 	at(r.wash, washAt)
 	at(r.ring, r.l.cursor)
 	for i, row := range r.rows {
-		y := float32(i) * navRowHeight
+		y, _ := r.l.rowTop(i)
 		x := theme.Space3
+		if row.rule != nil {
+			row.rule.Hidden = !r.l.Compact
+			row.rule.Move(fyne.NewPos(theme.Space1, y+navRuleHeight/2-0.5))
+			row.rule.Resize(fyne.NewSize(max(s.Width-2*theme.Space1, 0), 1))
+		}
 		if r.l.Compact {
 			row.label.Hide()
 			if r.l.Items[i].Heading {
@@ -307,14 +335,15 @@ func (r *navListRenderer) Layout(s fyne.Size) {
 }
 
 func (r *navListRenderer) MinSize() fyne.Size {
+	h, _ := r.l.rowTop(len(r.rows))
 	if r.l.Compact {
-		return fyne.NewSize(r.l.iconSize()+2*theme.Space2, float32(len(r.rows))*navRowHeight)
+		return fyne.NewSize(r.l.iconSize()+2*theme.Space2, h)
 	}
 	w := float32(0)
 	for _, row := range r.rows {
 		w = max(w, row.label.MinSize().Width+r.l.iconSize()+3*theme.Space3)
 	}
-	return fyne.NewSize(w, float32(len(r.rows))*navRowHeight)
+	return fyne.NewSize(w, h)
 }
 
 func (r *navListRenderer) Objects() []fyne.CanvasObject {
@@ -322,6 +351,9 @@ func (r *navListRenderer) Objects() []fyne.CanvasObject {
 	for _, row := range r.rows {
 		if row.icon != nil {
 			objs = append(objs, row.icon)
+		}
+		if row.rule != nil {
+			objs = append(objs, row.rule)
 		}
 		objs = append(objs, row.label)
 	}
