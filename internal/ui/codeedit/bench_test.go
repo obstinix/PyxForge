@@ -97,3 +97,4 @@ func benchmarkType(b *testing.B, functions int) {
 
 func BenchmarkType200Lines(b *testing.B)   { benchmarkType(b, 40) }
 func BenchmarkType10000Lines(b *testing.B) { benchmarkType(b, 2000) }
+func BenchmarkType50000Lines(b *testing.B) { benchmarkType(b, 10000) }
