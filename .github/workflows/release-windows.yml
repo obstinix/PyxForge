@@ -1,10 +1,14 @@
-name: Windows release
+name: Release
 
 # Builds the Windows release files (tools/winpkg): the installer, the portable archive, the
 # programs on their own, the SPDX SBOM and SHA256SUMS.txt. It checks them, installs them in a
 # clean Windows container (.github/scripts/clean-machine.ps1), and only then attaches them to
 # the tag's GitHub Release (.github/scripts/release-assets.sh), which publishes the installer,
 # the archive and the SBOM as PyxForge-Windows-x64.exe and so on.
+#
+# The Linux files (tools/release, tools/linuxpkg) are built beside them: the Debian package, the portable
+# archive and the AppImage, with SHA256SUMS-linux.txt. The package is installed and run on a clean
+# Ubuntu (.github/scripts/clean-linux.sh) before release-linux.sh attaches them.
 #
 # - A pushed tag vX.Y.Z (or vX.Y.Z-beta.1) builds that tag. With no release for the tag yet, a
 #   DRAFT release is created with the files (a pre-release when the version has a suffix); a
@@ -243,9 +247,75 @@ jobs:
             powershell -NoProfile -ExecutionPolicy Bypass -File C:\files\clean-machine.ps1 -Version $env:VERSION
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
+  # The Linux files, built on the oldest Ubuntu they are said to run on: a program built on a newer one
+  # may ask for a newer C library.
+  linux:
+    name: Build and check (Linux x64)
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write # sign the provenance attestation (Sigstore)
+      attestations: write # store it with the repository
+    env:
+      VERSION: ${{ needs.build.outputs.version }}
+    steps:
+      - name: Checkout the commit being released
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.build.outputs.commit }}
+
+      - name: Setup Go
+        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: go.mod
+
+      - name: Install Fyne's build dependencies
+        run: .github/scripts/apt-install.sh gcc libgl1-mesa-dev libx11-dev xorg-dev libwayland-dev libxkbcommon-dev
+
+      - name: Build the program, twice, and the packages
+        run: |
+          set -euo pipefail
+          go run ./tools/release -version "$VERSION" -out dist
+          go run ./tools/linuxpkg -version "$VERSION" -binary "dist/pyxforge-$VERSION-linux-amd64" -out dist/linux -appimage
+
+      - name: Check the files, the package on a clean Ubuntu
+        run: |
+          set -euo pipefail
+          for f in "PyxForge-$VERSION-linux-x64.deb" "PyxForge-Portable-$VERSION-linux-x64.tar.gz" "PyxForge-$VERSION-linux-x64.AppImage"; do
+            grep -qF "$f" dist/linux/SHA256SUMS-linux.txt || { echo "::error::$f is not in SHA256SUMS-linux.txt"; exit 1; }
+          done
+          (cd dist/linux && sha256sum -c SHA256SUMS-linux.txt)
+          mkdir portable && tar -xzf "dist/linux/PyxForge-Portable-$VERSION-linux-x64.tar.gz" -C portable
+          "portable/PyxForge-$VERSION/pyxforge" version | grep -F "pyxforge $VERSION "
+          APPIMAGE_EXTRACT_AND_RUN=1 "dist/linux/PyxForge-$VERSION-linux-x64.AppImage" version | grep -F "pyxforge $VERSION "
+          docker run --rm -v "$PWD/dist/linux:/dist:ro" -v "$PWD/.github/scripts:/scripts:ro" ubuntu:24.04 \
+            bash /scripts/clean-linux.sh "/dist/PyxForge-$VERSION-linux-x64.deb"
+
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            dist/linux/*.deb
+            dist/linux/*.tar.gz
+            dist/linux/*.AppImage
+
+      - name: Keep the files
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pyxforge-linux-${{ needs.build.outputs.version }}
+          path: |
+            dist/linux/*.deb
+            dist/linux/*.tar.gz
+            dist/linux/*.AppImage
+            dist/linux/SHA256SUMS-linux.txt
+          if-no-files-found: error
+          retention-days: 30
+
   release:
     name: Attach to the GitHub Release
-    needs: [build, clean-machine]
+    needs: [build, clean-machine, linux]
     if: needs.build.outputs.tag != ''
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -268,3 +338,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: bash .github/scripts/release-assets.sh "${{ needs.build.outputs.tag }}" "${{ needs.build.outputs.version }}" files
+
+      - name: Fetch the Linux files
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: pyxforge-linux-${{ needs.build.outputs.version }}
+          path: linux
+
+      - name: Attach the Linux files and check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/scripts/release-linux.sh "${{ needs.build.outputs.tag }}" "${{ needs.build.outputs.version }}" linux
