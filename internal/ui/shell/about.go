@@ -154,7 +154,7 @@ func (s *Shell) aboutBlock() fyne.CanvasObject {
 // in a source checkout the list they are made from.
 func (s *Shell) openLicences() {
 	if p := licencesPath(); p != "" {
-		s.leaveDialog()
+		s.leaveDialogs()
 		s.OpenFile(p)
 		return
 	}
@@ -174,12 +174,4 @@ func licencesPath() string {
 		}
 	}
 	return inCheckout("docs/THIRD_PARTY.md")
-}
-
-// leaveDialog closes the dialog in front, or Settings: a document that was opened from it would come up
-// behind it.
-func (s *Shell) leaveDialog() {
-	if n := len(s.modals); n > 0 {
-		s.modals[n-1].hide()
-	}
 }

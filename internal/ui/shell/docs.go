@@ -101,7 +101,7 @@ func (s *Shell) openDoc(name string) {
 		s.Notify(notifications.Warning, name+" is not installed", "PyxForge ships its documents beside the program; this copy has none. They are also in the repository's docs folder.")
 		return
 	}
-	s.leaveDialog()
+	s.leaveDialogs()
 	title := name
 	for _, d := range shipdocs.List {
 		if d.Name == name {

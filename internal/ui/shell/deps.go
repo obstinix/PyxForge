@@ -310,6 +310,7 @@ func (s *Shell) openToolchainLog() {
 		s.Notify(notifications.Info, "No install log yet", "Installs, updates and removals are logged once one has run.")
 		return
 	}
+	s.leaveDialogs()
 	s.OpenFile(m.LogFile)
 }
 

@@ -97,6 +97,10 @@ func TestDependencyManager(t *testing.T) {
 	if findButton(s.deps.body, "Install (2 MB)") == nil {
 		t.Errorf("after uninstall the row offers %q", texts(s.deps.body))
 	}
+	s.openToolchainLog()
+	if len(s.modals) != 0 || filepath.Base(s.activeFile()) != "log.txt" {
+		t.Errorf("View install log shows %q behind %d dialogs", s.activeFile(), len(s.modals))
+	}
 }
 
 // TestFirstRunSetup: the first tool check that finds a required tool missing, which PyxForge

@@ -44,6 +44,16 @@ func (s *Shell) presentWithClosed(d shownDialog, confirm func(), closed func()) 
 	d.Show()
 }
 
+// leaveDialogs closes the dialogs and Settings: a file or a page that was opened from one of them would come
+// up behind them, as if its button did nothing.
+func (s *Shell) leaveDialogs() {
+	for range len(s.modals) {
+		if n := len(s.modals); n > 0 {
+			s.modals[n-1].hide()
+		}
+	}
+}
+
 // modalKey is the window's handler for keys no control takes.
 func (s *Shell) modalKey(ev *fyne.KeyEvent) {
 	if len(s.modals) == 0 {
