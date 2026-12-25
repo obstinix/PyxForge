@@ -156,7 +156,7 @@ type Shell struct {
 
 	dock     *kit.Tabs
 	logLines []string
-	logList  *logList
+	logList  *printList
 	logFrame *kit.FocusFrame
 	logTab   *container.TabItem
 
@@ -460,10 +460,10 @@ func (s *Shell) ReportCrash(what, msg, log string) {
 func (s *Shell) logf(format string, args ...any) {
 	line := time.Now().Format("15:04:05") + "  " + fmt.Sprintf(format, args...)
 	s.logLines = append(s.logLines, line)
-	if len(s.logLines) > maxLog {
-		s.logLines = s.logLines[len(s.logLines)-maxLog:]
-	}
+	over := max(len(s.logLines)-maxLog, 0)
+	s.logLines = s.logLines[over:]
 	if s.logList != nil {
+		s.logList.dropped(over)
 		s.logList.Refresh()
 	}
 }
@@ -563,22 +563,13 @@ func (s *Shell) build() *fyne.Container {
 func (s *Shell) syncRail() { s.ribbonMark() }
 
 func (s *Shell) buildDock() fyne.CanvasObject {
-	s.logList = &logList{onFocus: func(on bool) {
+	hang := len("15:04:05  ") // a long line goes on under its words, not under its time
+	s.logList = newPrintList(s, hang, func() []string { return s.logLines }, nil, func(on bool) {
 		s.logFrame.SetFocused(on)
 		if on {
 			s.activate(regionPanel)
 		}
-	}}
-	s.logList.Length = func() int { return len(s.logLines) }
-	s.logList.CreateItem = func() fyne.CanvasObject {
-		row, _ := dockLine()
-		return row
-	}
-	s.logList.HideSeparators = true
-	s.logList.UpdateItem = func(i widget.ListItemID, o fyne.CanvasObject) {
-		o.(*fyne.Container).Objects[0].(*kit.Text).SetText(s.logLines[i])
-	}
-	s.logList.ExtendBaseWidget(s.logList)
+	})
 	s.logFrame = kit.NewFocusFrame(s.logList)
 	s.logTab = container.NewTabItem("Log", s.logFrame)
 	qemuTab, _ := s.buildMachine() // GDB's console is a terminal session; no tab of its own

@@ -33,13 +33,6 @@ func dockField(o fyne.CanvasObject) fyne.CanvasObject {
 	return container.New(layout.NewCustomPaddedLayout(theme.Space1, theme.Space2, dockInset, dockInset), o)
 }
 
-// dockLine is a line of a panel that prints: a build, GDB, the log.
-func dockLine() (*fyne.Container, *kit.Text) {
-	t := kit.NewText("", kit.Mono, kit.Secondary)
-	t.TextSize = theme.TextSmall
-	return container.New(layout.NewCustomPaddedLayout(0, 0, dockInset, dockInset), t), t
-}
-
 // inset gives the controls at the top of a panel their space.
 func inset(o fyne.CanvasObject) fyne.CanvasObject {
 	return container.New(layout.NewCustomPaddedLayout(theme.Space2, theme.Space2, panelInset, panelInset), o)

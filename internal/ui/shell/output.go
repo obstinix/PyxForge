@@ -6,18 +6,17 @@ import (
 	"sync/atomic"
 
 	"fyne.io/fyne/v2"
-	"fyne.io/fyne/v2/widget"
 	"github.com/obstinix/PyxForge/internal/ui/kit"
 )
 
 // outputView is a scrolling list of output lines from a process (a build, QEMU's serial port,
-// GDB). Lines may be added from any goroutine; they reach the list in batches on the UI thread
-// and the list follows the end. Lines starting with "==> " are headings.
+// GDB). Lines may be added from any goroutine; they reach the list in batches on the UI thread.
+// Lines starting with "==> " are headings.
 type outputView struct {
 	s     *Shell
 	max   int
 	lines []string
-	list  *logList
+	list  *printList
 	frame *kit.FocusFrame
 
 	mu      sync.Mutex
@@ -43,28 +42,17 @@ const maxOpenLine = 4096
 
 func newOutputView(s *Shell, maxLines int) *outputView {
 	o := &outputView{s: s, max: maxLines}
-	o.list = &logList{onFocus: func(on bool) {
+	o.list = newPrintList(s, 2, func() []string { return o.lines }, func(line string) kit.Role {
+		if strings.HasPrefix(line, "==> ") {
+			return kit.Primary
+		}
+		return kit.Secondary
+	}, func(on bool) {
 		o.frame.SetFocused(on)
 		if on {
 			s.activate(regionPanel)
 		}
-	}}
-	o.list.Length = func() int { return len(o.lines) }
-	o.list.CreateItem = func() fyne.CanvasObject {
-		row, _ := dockLine()
-		return row
-	}
-	o.list.UpdateItem = func(i widget.ListItemID, c fyne.CanvasObject) {
-		t := c.(*fyne.Container).Objects[0].(*kit.Text)
-		line := o.lines[i]
-		t.Role = kit.Secondary
-		if strings.HasPrefix(line, "==> ") {
-			t.Role = kit.Primary
-		}
-		t.SetText(line)
-	}
-	o.list.ExtendBaseWidget(o.list)
-	o.list.HideSeparators = true // console output reads as one text, not as rows
+	})
 	o.frame = kit.NewFocusFrame(o.list)
 	return o
 }
@@ -108,9 +96,9 @@ func (o *outputView) Flush() {
 	}
 	if over := len(o.lines) - o.max; over > 0 {
 		o.lines = append(o.lines[:0], o.lines[over:]...)
+		o.list.dropped(over)
 	}
 	o.list.Refresh()
-	o.list.ScrollToBottom()
 }
 
 // AddNow appends lines on the UI thread, after anything queued.
@@ -118,7 +106,6 @@ func (o *outputView) AddNow(lines ...string) {
 	o.Flush()
 	o.whole(lines...)
 	o.list.Refresh()
-	o.list.ScrollToBottom()
 }
 
 // whole adds lines, after ending the one that is open.
@@ -179,6 +166,7 @@ func (o *outputView) Clear() {
 	o.pending = nil
 	o.mu.Unlock()
 	o.lines, o.open = o.lines[:0], false
+	o.list.marked = -1
 	o.list.Refresh()
 }
 

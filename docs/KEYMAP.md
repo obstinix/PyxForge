@@ -134,6 +134,10 @@ rail's right-click menu renames, restarts, splits and closes sessions, and **Spl
 right**, **Close terminal split** and **Close ended terminals** are in the palette. A QEMU serial or
 GDB session is read only until its Send input switch (Tab reaches it, Space turns it on).
 
+**Printed lines.** In the build's output, GDB's and QEMU's, and in the Log, a click marks a line and Ctrl+C
+copies it; with no line marked, Ctrl+C copies everything. A right click offers both, and Esc takes the mark
+away. From the keyboard, Up and Down go through the lines and Space marks one.
+
 ## Graph view
 
 **Open graph view** and **Show local graph** are in the palette, and **Graph** in the ribbon opens the
