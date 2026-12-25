@@ -5,7 +5,6 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-	"strings"
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/container"
@@ -187,14 +186,4 @@ func homeDocuments() (string, error) {
 		return filepath.Join(home, "Documents"), nil
 	}
 	return home, nil
-}
-
-// inHome says dir is in the home folder this process has.
-func inHome(dir string) bool {
-	home, err := os.UserHomeDir()
-	if err != nil {
-		return false
-	}
-	rel, err := filepath.Rel(strings.ToLower(home), strings.ToLower(dir))
-	return err == nil && filepath.IsLocal(rel)
 }
