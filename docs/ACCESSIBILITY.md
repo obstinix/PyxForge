@@ -9,13 +9,15 @@ Everything in PyxForge can be done from the keyboard.
   them in Settings › Hotkeys.
 - Tab and Shift+Tab move through a dialog, Settings or a panel, and a ring shows where you are. Space or
   Enter presses a control. Esc closes a dialog.
+- What cannot be done now is greyed out. Pressing its key says why in the status bar.
 
 ## Seeing the screen
 
-- Three themes are made for contrast: High Contrast Dark, High Contrast Light and Pure Black. In all 24
+- Three themes are made for contrast: High Contrast Dark, High Contrast Light and Pure Black. In all 32
   themes text meets the WCAG 4.5:1 contrast ratio.
 - Settings › Appearance › Material › Flat makes every surface opaque.
-- Settings › Appearance › Reduce motion turns animation off.
+- Settings › Appearance › Reduce motion turns animation off, and so does Windows' own setting. ASCII artwork
+  beside it turns the pictures made of characters off.
 - Text sizes of the editor and the terminal can be changed, and the window follows the system's scaling.
 
 ## Screen readers

@@ -40,7 +40,7 @@ const (
 	RadiusMark    float32 = 2 // what is a few pixels large: a colour sample, a cell of the sector map
 )
 
-// Type scale: 11 / 12 / 13 / 15 / 20 / 28, in weights 400,
+// Type scale: 11 / 12 / 13 / 15 / 20, in weights 400,
 // 500 and 600 only. Inter sets the interface, Geist SemiBold the display titles, JetBrains Mono
 // the code.
 
@@ -50,7 +50,6 @@ const (
 // TextBody     13  the interface: menus, trees, buttons, dialogs, panel titles
 // TextLarge    15  dialog titles and emphasised lines
 // TextHeading  20  page titles: Settings pages, the empty editor (Geist SemiBold)
-// TextDisplay  28  the Welcome page's name
 // TextCode     14  the editor by default (JetBrains Mono, line height 1.5)
 // TextTerminal 13.5 the terminal by default
 const (
@@ -60,7 +59,6 @@ const (
 	TextBody     float32 = 13
 	TextLarge    float32 = 15
 	TextHeading  float32 = 20
-	TextDisplay  float32 = 28
 	TextCode     float32 = 14
 	TextTerminal float32 = 13.5
 )
