@@ -7,11 +7,14 @@ import (
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/container"
+	"fyne.io/fyne/v2/layout"
+
 	"github.com/obstinix/PyxForge/internal/textfile"
 	"github.com/obstinix/PyxForge/internal/ui/hexview"
 	"github.com/obstinix/PyxForge/internal/ui/icons"
 	"github.com/obstinix/PyxForge/internal/ui/kit"
 	"github.com/obstinix/PyxForge/internal/ui/notifications"
+	"github.com/obstinix/PyxForge/internal/ui/theme"
 )
 
 // The large-file limits. Above readOnlyBytes a text file opens read-only;
@@ -55,15 +58,10 @@ func (s *Shell) openAsText(p string) {
 }
 
 func (s *Shell) binaryView(p string, st os.FileInfo, info textfile.Info, asText func()) fyne.CanvasObject {
-	rel, err := filepath.Rel(s.root, p)
-	if err != nil {
-		rel = p
+	where, ok := relWithin(s.root, p)
+	if !ok {
+		where = homeShort(p) // a file of another folder: where it is, not the way there from this one
 	}
-	facts := container.NewVBox(
-		kit.NewText(filepath.ToSlash(rel), kit.Mono, kit.Secondary),
-		kit.NewText(fmt.Sprintf("%s · modified %s", humanSize(st.Size()), st.ModTime().Format("2006-01-02 15:04")),
-			kit.Body, kit.Tertiary),
-	)
 	hex, err := hexview.Open(p)
 	if err != nil {
 		return placeholder(icons.FileCode, "Cannot read file", err.Error())
@@ -77,8 +75,18 @@ func (s *Shell) binaryView(p string, st os.FileInfo, info textfile.Info, asText 
 	} else if st.Size() <= readOnlyBytes {
 		actions = kit.NewButton("Open as text (read-only)", asText)
 	}
-	head := container.NewBorder(nil, nil, nil, container.NewCenter(actions), container.NewVBox(facts,
-		kit.NewText(title+" · "+detail, kit.Body, kit.Tertiary)))
+	facts := container.New(layout.NewCustomPaddedVBoxLayout(theme.Space1))
+	for i, line := range []string{where, fmt.Sprintf("%s · modified %s", humanSize(st.Size()), st.ModTime().Format("2006-01-02 15:04")), title + " · " + detail} {
+		t := kit.NewText(line, kit.Body, kit.Tertiary)
+		if i == 0 {
+			t = kit.NewText(line, kit.Mono, kit.Secondary)
+		}
+		t.Fit = true
+		facts.Add(t)
+	}
+	// The lines begin where the rows of the hex view under them do.
+	head := container.New(layout.NewCustomPaddedLayout(theme.Space2, theme.Space1, hexview.Inset, hexview.Inset),
+		container.NewBorder(nil, nil, nil, container.NewCenter(actions), facts))
 	hex.Dispatch = s.dispatch
-	return container.NewBorder(container.NewPadded(head), nil, nil, nil, hexview.NewPanel(hex).Widget())
+	return container.NewBorder(head, nil, nil, nil, hexview.NewPanel(hex).Widget())
 }
