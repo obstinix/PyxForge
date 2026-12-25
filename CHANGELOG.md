@@ -21,6 +21,8 @@ toolchains are kept.
   Settings > Appearance > ASCII artwork turns it off.
 - About tells what PyxForge is made with, whom it thanks and to whom the names in it belong, copies the build's
   details for a report, and opens the licences.
+- The changelog and the other documents in Help open as pages to read, with their tables. So do your own notes and
+  Markdown files in the preview.
 - What cannot be done now is greyed out and says why, in the menus, the command palette and the toolbars.
 - When a program is missing, PyxForge names it and offers to install it.
 

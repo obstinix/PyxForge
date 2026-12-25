@@ -291,25 +291,36 @@ func (s *Shell) openPreview() {
 		s.Notify(notifications.Info, "Not a Markdown file", "The Markdown preview shows a note or another .md file: open one first.")
 		return
 	}
-	h := s.notesHost()
-	pv := h.previews[p]
-	if pv != nil && s.hasTab(pv.item) {
-		s.selectTab(pv.item, false)
-		return
+	from := slices.Index(s.groups, s.editors)
+	if made := s.notesHost().preview(p, "Preview: "+filepath.Base(p), nil); made != nil {
+		s.moveToGroup(made, from+1) // beside the note
 	}
-	pv = &notePreview{path: p, view: mdview.New()}
+}
+
+// preview shows a file's preview in a tab of its own, under bar if there is one. It returns the tab if it had
+// to make it.
+func (h *notesHost) preview(p, title string, bar fyne.CanvasObject) *container.TabItem {
+	s := h.s
+	if pv := h.previews[p]; pv != nil && s.hasTab(pv.item) {
+		s.selectTab(pv.item, false)
+		return nil
+	}
+	pv := &notePreview{path: p, view: mdview.New()}
 	note := h.rel(p)
 	pv.view.OnLink = func(l mdview.Link) { h.previewLink(note, p, l) }
-	pv.item = container.NewTabItemWithIcon("Preview: "+filepath.Base(p), icons.Get(icons.FileText, theme.Current().Text.Secondary), pv.view)
+	var content fyne.CanvasObject = pv.view
+	if bar != nil {
+		content = container.NewBorder(bar, nil, nil, nil, pv.view)
+	}
+	pv.item = container.NewTabItemWithIcon(title, icons.Get(icons.FileText, theme.Current().Text.Secondary), content)
 	h.previews[p] = pv
 	h.refreshPreview(p)
-	from := slices.Index(s.groups, s.editors)
 	s.selectQuietly = true
 	s.editors.Append(pv.item)
 	s.selectQuietly = false
 	s.syncEditor()
 	s.selectTab(pv.item, false)
-	s.moveToGroup(pv.item, from+1) // beside the note
+	return pv.item
 }
 
 // refreshPreview draws a preview from the editor's text, or the disk's.
@@ -344,11 +355,19 @@ func (h *notesHost) previewLink(note, file string, l mdview.Link) {
 		}
 		return
 	}
-	target := l.Target
-	if i := strings.IndexAny(target, "#?"); i >= 0 {
-		target = target[:i]
+	target, anchor, _ := strings.Cut(l.Target, "#")
+	target, _, _ = strings.Cut(target, "?")
+	if target == "" {
+		if pv := h.previews[file]; pv == nil || !pv.view.Jump(anchor) {
+			h.s.Notify(notifications.Info, "No such heading", "This page has none that #"+anchor+" names.")
+		}
+		return
 	}
 	abs := filepath.Clean(filepath.Join(filepath.Dir(file), filepath.FromSlash(target)))
+	if name := docName(abs); name != "" && docName(file) != "" { // from one of PyxForge's documents to another
+		h.s.openDoc(name)
+		return
+	}
 	if _, ok := relWithin(h.s.root, abs); !ok {
 		h.s.Notify(notifications.Info, "Outside the project", target+" is not a file of this project.")
 		return

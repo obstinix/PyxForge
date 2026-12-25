@@ -5,10 +5,15 @@ import (
 	"path/filepath"
 	"runtime"
 
+	"fyne.io/fyne/v2/container"
+	"fyne.io/fyne/v2/layout"
+
 	"github.com/obstinix/PyxForge/internal/shipdocs"
 	"github.com/obstinix/PyxForge/internal/ui/commandpalette"
 	"github.com/obstinix/PyxForge/internal/ui/icons"
+	"github.com/obstinix/PyxForge/internal/ui/kit"
 	"github.com/obstinix/PyxForge/internal/ui/notifications"
+	"github.com/obstinix/PyxForge/internal/ui/theme"
 )
 
 // Documents shipped with PyxForge: Help opens them from disk, so it works offline. The
@@ -79,14 +84,37 @@ func fileExists(p string) bool {
 	return err == nil && !fi.IsDir()
 }
 
-// openDoc opens a shipped document in the editor, or says it is not there.
+// docName is the name of the shipped document at p, or "".
+func docName(p string) string {
+	for _, d := range shipdocs.List {
+		if q := docPath(d.Name); q != "" && sameFile(p, q) {
+			return d.Name
+		}
+	}
+	return ""
+}
+
+// openDoc shows a shipped document as a page to read, or says it is not there.
 func (s *Shell) openDoc(name string) {
 	p := docPath(name)
 	if p == "" {
 		s.Notify(notifications.Warning, name+" is not installed", "PyxForge ships its documents beside the program; this copy has none. They are also in the repository's docs folder.")
 		return
 	}
-	s.OpenFile(p)
+	s.leaveDialog()
+	title := name
+	for _, d := range shipdocs.List {
+		if d.Name == name {
+			title = d.Title
+		}
+	}
+	where := kit.NewText(homeShort(p), kit.Mono, kit.Tertiary)
+	where.Fit = true
+	text := kit.NewButton("Open as text", func() { s.OpenFile(p) })
+	text.Variant = kit.ButtonGhost
+	bar := container.NewBorder(nil, nil, nil, text, container.New(layout.NewCustomPaddedLayout(0, 0, theme.Space3, theme.Space3),
+		container.NewVBox(layout.NewSpacer(), where, layout.NewSpacer())))
+	s.notesHost().preview(p, title, container.New(layout.NewCustomPaddedVBoxLayout(0), bar, kit.NewRule(false)))
 }
 
 // chooseDoc lists the shipped documents in the palette (Help > Documentation).

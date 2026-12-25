@@ -168,6 +168,13 @@ func (s *Shell) tabClosed(it *container.TabItem) {
 			delete(s.diffs, p)
 		}
 	}
+	if s.forge != nil {
+		for p, v := range s.forge.previews {
+			if v.item == it {
+				delete(s.forge.previews, p)
+			}
+		}
+	}
 	s.collapseEmptyGroups()
 	s.syncEditor()
 }

@@ -134,12 +134,7 @@ func (s *Shell) welcomeWords() []asciiart.Box {
 }
 
 // openChangelog shows what is new, as the changelog shipped with PyxForge has it.
-func (s *Shell) openChangelog() {
-	s.openDoc("CHANGELOG.md")
-	if s.activeFile() == docPath("CHANGELOG.md") && s.nat != nil {
-		s.openPreview()
-	}
-}
+func (s *Shell) openChangelog() { s.openDoc("CHANGELOG.md") }
 
 // welcomeSection is a titled list of the page.
 func welcomeSection(title string, rows fyne.CanvasObject) fyne.CanvasObject {

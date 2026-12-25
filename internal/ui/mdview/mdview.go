@@ -1,14 +1,16 @@
 // Package mdview is the Markdown preview (Forge Notes): a note or any Markdown file
 // rendered in a widget.RichText. Headings, paragraphs with bold, italic and inline code,
-// lists, task checkboxes, quotes, rules, code blocks coloured as the editor colours code, and
-// links: [text](target) and [[wikilinks]] are clickable and go to OnLink. Images show their
+// lists, task checkboxes, tables, quotes, rules, code blocks coloured as the editor colours code,
+// and links: [text](target) and [[wikilinks]] are clickable and go to OnLink. Images show their
 // alt text. Nothing in the file is run.
 package mdview
 
 import (
 	"image/color"
 	"regexp"
+	"strconv"
 	"strings"
+	"unicode"
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/canvas"
@@ -34,10 +36,18 @@ type Link struct {
 func Render(src string, onLink func(Link)) []widget.RichTextSegment {
 	var out []widget.RichTextSegment
 	lines := strings.Split(strings.ReplaceAll(src, "\r\n", "\n"), "\n")
+	// add puts a block under the ones before it, gap below them, or right under a heading.
+	heading := false
+	add := func(gap float32, block ...widget.RichTextSegment) {
+		if len(out) > 0 && !heading {
+			out = append(out, Gap(gap))
+		}
+		out, heading = append(out, block...), false
+	}
 	var para []string
 	flush := func() {
 		if len(para) > 0 {
-			out = append(out, inline(strings.Join(para, " "), widget.RichTextStyleParagraph, onLink)...)
+			add(theme.Space2, inline(strings.Join(para, " "), widget.RichTextStyleParagraph, onLink)...)
 			para = nil
 		}
 	}
@@ -47,7 +57,7 @@ func Render(src string, onLink func(Link)) []widget.RichTextSegment {
 		switch {
 		case trim == "":
 			flush()
-		case strings.HasPrefix(trim, "```") || strings.HasPrefix(trim, "~~~"):
+		case isFence(trim):
 			flush()
 			fenceMark := trim[:3]
 			lang := strings.TrimSpace(trim[3:])
@@ -55,23 +65,24 @@ func Render(src string, onLink func(Link)) []widget.RichTextSegment {
 			for i++; i < len(lines) && !strings.HasPrefix(strings.TrimSpace(lines[i]), fenceMark); i++ {
 				code = append(code, lines[i])
 			}
-			out = append(out, &CodeSegment{Lang: lang, Code: strings.Join(code, "\n")})
+			add(theme.Space2, &CodeSegment{Lang: lang, Code: strings.Join(code, "\n")})
 		case headingLevel(trim) > 0:
 			flush()
 			n := headingLevel(trim)
 			text := strings.TrimSpace(strings.TrimRight(trim[n:], "#"))
-			style := widget.RichTextStyleHeading
+			style, gap := widget.RichTextStyleHeading, theme.Space6
 			switch {
 			case n == 2:
 				style = widget.RichTextStyleSubHeading
 			case n >= 3:
-				style = widget.RichTextStyleStrong
+				style, gap = widget.RichTextStyleStrong, theme.Space4
 			}
 			style.Inline = false // Fyne's heading styles are inline: a heading ends its line
-			out = append(out, &widget.TextSegment{Text: text, Style: style})
+			add(gap, &widget.TextSegment{Text: text, Style: style})
+			heading = true
 		case isRule(trim):
 			flush()
-			out = append(out, &widget.SeparatorSegment{})
+			add(theme.Space2, &widget.SeparatorSegment{})
 		case strings.HasPrefix(trim, ">"):
 			flush()
 			var quote []string
@@ -82,16 +93,21 @@ func Render(src string, onLink func(Link)) []widget.RichTextSegment {
 			qs := widget.RichTextStyleBlockquote
 			qs.Inline = false
 			qs.ColorName = fynetheme.ColorNamePlaceHolder // quieter than body text
-			out = append(out, &widget.TextSegment{Text: strings.Join(quote, " "), Style: qs})
+			add(theme.Space2, &widget.TextSegment{Text: strings.Join(quote, " "), Style: qs})
+		case isTable(lines, i):
+			flush()
+			head := line
+			var rows []string
+			for i += 2; i < len(lines) && strings.HasPrefix(strings.TrimSpace(lines[i]), "|"); i++ {
+				rows = append(rows, lines[i])
+			}
+			i--
+			add(theme.Space2, newTable(head, rows, onLink))
 		case listItem.MatchString(line):
 			flush()
 			var items []listEntry
-			for ; i < len(lines) && listItem.MatchString(lines[i]); i++ {
-				m := listItem.FindStringSubmatch(lines[i])
-				items = append(items, listEntry{marker: m[2], text: m[3]})
-			}
-			i--
-			out = append(out, listSegments(items, onLink)...)
+			items, i = listAt(lines, i)
+			add(theme.Space1, listSegments(items, onLink)...)
 		default:
 			para = append(para, trim)
 		}
@@ -99,6 +115,49 @@ func Render(src string, onLink func(Link)) []widget.RichTextSegment {
 	flush()
 	return out
 }
+
+// listAt reads the list that begins at line i, and returns the last line that belongs to it. A line that begins
+// nothing of its own goes on with the item above it, and an empty line may stand between two items.
+func listAt(lines []string, i int) ([]listEntry, int) {
+	var items []listEntry
+	last := i
+	for ; i < len(lines); i++ {
+		trim := strings.TrimSpace(lines[i])
+		m := listItem.FindStringSubmatch(lines[i])
+		switch {
+		case m != nil && (len(items) == 0 || numbered(m[2]) == numbered(items[0].marker)):
+			items = append(items, listEntry{marker: m[2], text: m[3]})
+		case trim == "" && last == i-1:
+			continue // the list goes on if the next line is an item
+		case m != nil || last != i-1 || isFence(trim) || headingLevel(trim) > 0 || isRule(trim) || strings.HasPrefix(trim, ">") || isTable(lines, i):
+			return items, last
+		default:
+			items[len(items)-1].text += " " + trim
+		}
+		last = i
+	}
+	return items, last
+}
+
+func isFence(s string) bool { return strings.HasPrefix(s, "```") || strings.HasPrefix(s, "~~~") }
+
+// numbered says a list item's marker is a number.
+func numbered(marker string) bool { return marker[0] >= '0' && marker[0] <= '9' }
+
+// Gap is the space between two blocks.
+type Gap float32
+
+func (g Gap) Inline() bool    { return false }
+func (g Gap) Textual() string { return "" }
+func (g Gap) Visual() fyne.CanvasObject {
+	r := canvas.NewRectangle(color.Transparent)
+	r.SetMinSize(fyne.NewSize(0, float32(g)))
+	return r
+}
+func (g Gap) Update(fyne.CanvasObject)  {}
+func (g Gap) Select(_, _ fyne.Position) {}
+func (g Gap) SelectedText() string      { return "" }
+func (g Gap) Unselect()                 {}
 
 func headingLevel(s string) int {
 	n := 0
@@ -124,12 +183,16 @@ var taskBox = regexp.MustCompile(`^\[([ xX])\]\s+(.*)$`)
 
 // listSegments makes a list; task items become checkbox rows.
 func listSegments(items []listEntry, onLink func(Link)) []widget.RichTextSegment {
-	ordered := len(items) > 0 && items[0].marker[0] >= '0' && items[0].marker[0] <= '9'
+	ordered := len(items) > 0 && numbered(items[0].marker)
 	var out []widget.RichTextSegment
 	var plain []widget.RichTextSegment
 	flushList := func() {
 		if len(plain) > 0 {
-			out = append(out, &widget.ListSegment{Items: plain, Ordered: ordered})
+			l := &widget.ListSegment{Items: plain, Ordered: ordered}
+			if n, err := strconv.Atoi(strings.TrimRight(items[0].marker, ".)")); err == nil {
+				l.SetStartNumber(n) // steps go on counting after a code block
+			}
+			out = append(out, l)
 			plain = nil
 		}
 	}
@@ -332,14 +395,18 @@ type View struct {
 	widget.BaseWidget
 	rich   *widget.RichText
 	scroll *container.Scroll
+	width  float32 // of the lines
 	OnLink func(Link)
 }
+
+// lineWidth is the longest line: a page as wide as the window is hard to read.
+const lineWidth = 820
 
 // New is an empty preview.
 func New() *View {
 	v := &View{rich: widget.NewRichText()}
 	v.rich.Wrapping = fyne.TextWrapWord
-	v.scroll = container.NewVScroll(container.New(layout.NewCustomPaddedLayout(theme.Space4, theme.Space6, theme.Space6, theme.Space6), v.rich))
+	v.scroll = container.NewVScroll(container.New(&page{v: v}, v.rich))
 	v.ExtendBaseWidget(v)
 	return v
 }
@@ -351,7 +418,57 @@ func (v *View) SetText(src string) {
 			v.OnLink(l)
 		}
 	})
+	for _, s := range v.rich.Segments {
+		if t, ok := s.(*TableSegment); ok {
+			t.width = &v.width
+		}
+	}
 	v.rich.Refresh()
+	v.scroll.Refresh() // the page is as high as its new text
+}
+
+// Jump scrolls to the heading a link such as #known-limits names, and says whether there is one.
+func (v *View) Jump(anchor string) bool {
+	for i, s := range v.rich.Segments {
+		t, ok := s.(*widget.TextSegment)
+		if !ok || t.Inline() || !t.Style.TextStyle.Bold || slug(t.Text) != strings.ToLower(anchor) {
+			continue
+		}
+		above := widget.NewRichText(v.rich.Segments[:i]...) // as high as what stands over the heading
+		above.Wrapping = v.rich.Wrapping
+		above.Resize(v.rich.Size())
+		v.scroll.ScrollToOffset(fyne.NewPos(0, above.MinSize().Height))
+		return true
+	}
+	return false
+}
+
+// slug is the name a heading has in a link, as GitHub makes it.
+func slug(heading string) string {
+	var b strings.Builder
+	for _, r := range strings.ToLower(heading) {
+		switch {
+		case r == ' ':
+			b.WriteByte('-')
+		case r == '-' || r == '_' || unicode.IsLetter(r) || unicode.IsDigit(r):
+			b.WriteRune(r)
+		}
+	}
+	return b.String()
+}
+
+// page puts the text in the middle, no wider than lineWidth.
+type page struct{ v *View }
+
+func (p *page) Layout(objs []fyne.CanvasObject, s fyne.Size) {
+	w := min(s.Width-2*theme.Space6, lineWidth)
+	p.v.width = w - 2*cellInset() // a table asks before it is laid out how high it will be
+	objs[0].Move(fyne.NewPos((s.Width-w)/2, theme.Space4))
+	objs[0].Resize(fyne.NewSize(w, s.Height-theme.Space4-theme.Space6))
+}
+
+func (p *page) MinSize(objs []fyne.CanvasObject) fyne.Size {
+	return objs[0].MinSize().AddWidthHeight(2*theme.Space6, theme.Space4+theme.Space6)
 }
 
 // Segments are the segments shown; for tests.

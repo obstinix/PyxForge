@@ -158,3 +158,81 @@ func TestView(t *testing.T) {
 		t.Errorf("%d segments", len(v.Segments()))
 	}
 }
+
+// words are a segment's texts, those inside it too.
+func words(ss ...widget.RichTextSegment) string {
+	var out []string
+	for _, s := range flatten(ss) {
+		if t := s.Textual(); t != "" {
+			out = append(out, t)
+		}
+	}
+	return strings.Join(out, "")
+}
+
+// TestListItemsGoOn: an item written over two lines is one item, an empty line between items does not end the
+// list, and the numbers go on after a code block. The second line of every entry of the changelog stood outside
+// its list.
+func TestListItemsGoOn(t *testing.T) {
+	test.NewTempApp(t)
+	var lists []*widget.ListSegment
+	for _, s := range Render("- first line\n  and its second\n- another\n\n- after a gap\n\nA paragraph.\n\n1. one\n\n   ```sh\n   run\n   ```\n2. two\n", nil) {
+		if l, ok := s.(*widget.ListSegment); ok {
+			lists = append(lists, l)
+		}
+	}
+	if len(lists) != 3 || len(lists[0].Items) != 3 {
+		t.Fatalf("%d lists, the first with %d items", len(lists), len(lists[0].Items))
+	}
+	if got := words(lists[0].Items[0]); got != "first line and its second" {
+		t.Errorf("the first item reads %q", got)
+	}
+	if n := lists[2].StartNumber(); n != 2 {
+		t.Errorf("after the code block the list counts from %d", n)
+	}
+}
+
+// TestTables: a table's cells wrap, its columns share the width by their need, and a bar in a text is kept.
+func TestTables(t *testing.T) {
+	test.NewTempApp(t).Settings().SetTheme(theme.NewFyne(theme.Default))
+	v := New()
+	w := test.NewTempWindow(t, v)
+	w.Resize(fyne.NewSize(500, 400))
+	v.SetText("| Key | What it does |\n|---|---|\n| `a \\| b` | " + strings.Repeat("many words ", 20) + "|\n| c |\n\nAfter.")
+	var table *TableSegment
+	for _, s := range v.Segments() {
+		if x, ok := s.(*TableSegment); ok {
+			table = x
+		}
+	}
+	if table == nil || len(table.Rows) != 3 || len(table.Rows[2]) != 2 {
+		t.Fatalf("table %+v", table)
+	}
+	if got := words(table.Rows[1][0]...); got != "a | b" {
+		t.Errorf("the first cell reads %q", got)
+	}
+	o := table.Visual().(*fyne.Container)
+	narrow := o.MinSize().Height
+	v.width = 2000
+	if wide := o.MinSize().Height; wide >= narrow || narrow < 100 {
+		t.Errorf("%v high where the text wraps and %v where it does not", narrow, wide)
+	}
+	if got := columns([]float32{40, 1000, 200}, 500); got[0] != 40 || got[1] <= got[2] || got[1]+got[2] > 461 || got[2] < 40 {
+		t.Errorf("columns %v", got)
+	}
+}
+
+// TestJump: a link to a heading scrolls to it.
+func TestJump(t *testing.T) {
+	test.NewTempApp(t)
+	v := New()
+	w := test.NewTempWindow(t, v)
+	w.Resize(fyne.NewSize(500, 200))
+	v.SetText("# Top\n\n" + strings.Repeat("Text.\n\n", 40) + "## Where things are, and why\n\n" + strings.Repeat("More.\n\n", 40))
+	if !v.Jump("where-things-are-and-why") || v.scroll.Offset.Y < 500 {
+		t.Errorf("scrolled to %v", v.scroll.Offset.Y)
+	}
+	if v.Jump("nowhere") {
+		t.Error("a heading that is not there was found")
+	}
+}

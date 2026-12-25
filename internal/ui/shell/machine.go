@@ -453,7 +453,7 @@ func (m *machine) shutdown() {
 	}
 }
 
-// showSetup shows Set Up Machine… in the QEMU tab while the project has no machine and the tab
+// showSetup shows “Set up machine…” in the Machine panel while the project has no machine and the panel
 // has nothing else to show.
 func (m *machine) showSetup() {
 	_, ok, problem := machineSetUp(m.s.root)

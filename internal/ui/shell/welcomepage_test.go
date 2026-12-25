@@ -13,6 +13,7 @@ import (
 	"fyne.io/fyne/v2/widget"
 	"github.com/obstinix/PyxForge/internal/ui/asciiart"
 	"github.com/obstinix/PyxForge/internal/ui/kit"
+	"github.com/obstinix/PyxForge/internal/ui/mdview"
 	"github.com/obstinix/PyxForge/internal/workspace"
 )
 
@@ -323,12 +324,30 @@ func TestHeroGivesWay(t *testing.T) {
 // TestWhatsNew: the link opens the changelog that is shipped, as a page to read.
 func TestWhatsNew(t *testing.T) {
 	s, _, _ := newNativeShell(t, nil)
+	s.openSettingsAt("general") // which has a link to it as well, and would cover it
 	s.openChangelog()
-	var tabs []string
-	for _, it := range s.allTabs() {
-		tabs = append(tabs, it.Text)
+	tab := s.editors.Selected()
+	if tab == nil || tab.Text != "Changelog" || s.settingsUI != nil {
+		t.Fatalf("the tab in front is %v, Settings open %v", tab, s.settingsUI != nil)
 	}
-	if !slices.Contains(tabs, "Preview: CHANGELOG.md") {
-		t.Errorf("tabs %q", tabs)
+	s.openChangelog()
+	if n := len(s.allTabs()); n != 1 {
+		t.Errorf("%d tabs; the page is one, however often it is opened", n)
+	}
+	// A link from one document to another opens it, and one to a heading goes there.
+	s.openDoc("ACCESSIBILITY.md")
+	h := s.notesHost()
+	h.previewLink("", docPath("ACCESSIBILITY.md"), mdview.Link{Target: "KEYMAP.md"})
+	if got := s.editors.Selected().Text; got != "Keyboard shortcuts" {
+		t.Errorf("the link to KEYMAP.md shows %q", got)
+	}
+	if !h.previews[docPath("ACCESSIBILITY.md")].view.Jump("screen-readers") {
+		t.Error("no heading for #screen-readers")
+	}
+	for _, it := range s.allTabs() {
+		s.removeTab(it)
+	}
+	if len(h.previews) != 0 {
+		t.Errorf("%d closed pages are kept", len(h.previews))
 	}
 }
