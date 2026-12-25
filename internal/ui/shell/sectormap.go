@@ -61,12 +61,16 @@ func (g *sectorGrid) set(m inspect.SectorMap) {
 	g.Refresh()
 }
 
-// cell is the edge of one byte's square, with a 1 px gap.
-func (g *sectorGrid) cell(width float32) float32 { return max(4, min(16, width/mapCols)) }
+// cell is the size of one byte's cell, with a 1 px gap: twice as wide as high, so that the sector's 32
+// rows are a square, and leave room for the registers above it.
+func (g *sectorGrid) cell(width float32) fyne.Size {
+	w := max(4, min(16, width/mapCols))
+	return fyne.NewSize(w, max(4, w/2))
+}
 
 func (g *sectorGrid) Tapped(e *fyne.PointEvent) {
 	c := g.cell(g.Size().Width)
-	col, row := int(e.Position.X/c), int(e.Position.Y/c)
+	col, row := int(e.Position.X/c.Width), int(e.Position.Y/c.Height)
 	if off := row*mapCols + col; col < mapCols && off < min(g.m.Size, 512) && g.onTap != nil {
 		g.onTap(off)
 	}
@@ -113,8 +117,8 @@ func (r *sectorGridRenderer) Refresh() {
 func (r *sectorGridRenderer) Layout(s fyne.Size) {
 	c := r.g.cell(s.Width)
 	for i, cell := range r.cells {
-		cell.Move(fyne.NewPos(float32(i%mapCols)*c, float32(i/mapCols)*c))
-		cell.Resize(fyne.NewSquareSize(c - 1))
+		cell.Move(fyne.NewPos(float32(i%mapCols)*c.Width, float32(i/mapCols)*c.Height))
+		cell.Resize(c.SubtractWidthHeight(1, 1))
 	}
 }
 
@@ -132,17 +136,17 @@ func (r *sectorGridRenderer) Objects() []fyne.CanvasObject {
 
 func (r *sectorGridRenderer) Destroy() {}
 
-// gridHeight keeps the grid square-celled: its height follows its width.
+// gridHeight has the grid's height follow its width.
 type gridHeight struct{ g *sectorGrid }
 
 func (l gridHeight) Layout(objs []fyne.CanvasObject, s fyne.Size) {
 	c := l.g.cell(s.Width)
-	objs[0].Resize(fyne.NewSize(c*mapCols, c*512/mapCols))
+	objs[0].Resize(fyne.NewSize(c.Width*mapCols, c.Height*512/mapCols))
 }
 
 func (l gridHeight) MinSize([]fyne.CanvasObject) fyne.Size {
 	c := l.g.cell(l.g.Size().Width)
-	return fyne.NewSize(mapCols*4, c*512/mapCols)
+	return fyne.NewSize(mapCols*4, c.Height*512/mapCols)
 }
 
 // mapView is the inspector's Map tab: the sector grid, a summary, and the regions.

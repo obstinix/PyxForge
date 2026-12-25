@@ -195,6 +195,10 @@ func (m *machine) start(debug bool) {
 	if debug && !m.s.bench.inspectorOn {
 		m.s.inspectorAuto = false
 		m.s.bench.inspectorOn = true // registers and memory follow each stop
+		right := m.s.areas[areaRight]
+		if p := m.s.panels["registers"]; p.where == right && !slices.ContainsFunc(right.panels, func(p *panel) bool { return p.open }) {
+			right.show(p) // a sidebar of closed sections would show nothing of it
+		}
 		m.s.relayout()
 	}
 	if m.inst != nil {

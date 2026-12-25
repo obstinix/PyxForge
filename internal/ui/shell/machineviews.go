@@ -146,11 +146,24 @@ func (v *rowsView) full() float32 {
 	return v.top.MinSize().Height + float32(len(v.rows))*(v.rowH+listGap)
 }
 
+// say sets the summary. When it wraps to more lines than before, or to fewer, the rows move with it.
+func (v *rowsView) say(head string) {
+	high := v.top.MinSize().Height
+	v.head.SetText(head)
+	if v.top.MinSize().Height == high {
+		return
+	}
+	v.frame.Refresh()
+	if v.swapped != nil {
+		v.swapped()
+	}
+}
+
 // set shows rows under a summary; with no rows the message returns.
 func (v *rowsView) set(head string, rows []row) {
 	before := len(v.rows)
 	v.rows = rows
-	v.head.SetText(head)
+	v.say(head)
 	v.list.Refresh()
 	if len(v.body.Objects) != 1 || v.body.Objects[0] != v.frame {
 		v.body.Objects = []fyne.CanvasObject{v.frame}
@@ -301,9 +314,17 @@ func (v *machineViews) followStack() {
 // and with no machine the session views clear.
 func (v *machineViews) running() {
 	if v.s.mach.inst != nil {
-		if len(v.regs.rows) > 0 {
-			v.regs.head.SetText("Running: values are from the last stop")
+		stale := func() {
+			if len(v.regs.rows) > 0 && v.s.mach.inst != nil && !v.s.mach.paused {
+				v.regs.say("Running: values are from the last stop")
+			}
 		}
+		if !v.s.timersAllowed() {
+			stale()
+			return
+		}
+		// Not for a step, which is over at once: the line would flicker, and the rows under it jump.
+		time.AfterFunc(300*time.Millisecond, func() { v.s.dispatch(stale) })
 		return
 	}
 	v.regs.clear()

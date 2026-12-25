@@ -1,7 +1,11 @@
 package shell
 
 import (
+	"cmp"
+	"math"
+	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -213,6 +217,51 @@ func TestShownSectionIsInView(t *testing.T) {
 		h := a.heads[s.panels[id]]
 		if y := h.Position().Y - a.scroll.Offset.Y; y < 0 || y+h.Size().Height > a.scroll.Size().Height {
 			t.Errorf("Show %s leaves its section at %.0f in a column %.0f high", s.panels[id].title(), y, a.scroll.Size().Height)
+		}
+	}
+}
+
+// TestFirstDebugShowsRegisters: a debug session that brings the right sidebar up shows the registers when
+// every section of it is closed, and leaves the sections alone when one is open.
+func TestFirstDebugShowsRegisters(t *testing.T) {
+	for _, open := range []string{"", "breakpoints"} {
+		s, root := newTestShell(t)
+		if err := os.WriteFile(filepath.Join(root, "pyxforge.toml"), []byte("[project]\nname = \"x\"\n\n[qemu]\nboot_image = \"none.bin\"\nexecutable = \"no-such-emulator\"\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		if open != "" {
+			s.showPanel(open)
+		}
+		for _, p := range s.areas[areaRight].panels {
+			p.open = p.id == open
+		}
+		s.bench.inspectorOn = false
+		s.mach.start(true)
+		var shown []string
+		for _, p := range s.areas[areaRight].panels {
+			if p.open {
+				shown = append(shown, p.id)
+			}
+		}
+		if want := cmp.Or(open, "registers"); !s.bench.inspectorOn || !slices.Equal(shown, []string{want}) {
+			t.Errorf("with %q open before, %v is open, the sidebar %v", open, shown, s.bench.inspectorOn)
+		}
+	}
+}
+
+// TestSummaryAboveRows: when the line above a list of values wraps to more lines, or to fewer, the list moves
+// with it; its first rows were drawn over the second line.
+func TestSummaryAboveRows(t *testing.T) {
+	test.NewTempApp(t)
+	v := newRowsView(placeholder(icons.CPU, "No registers", ""), 60, nil)
+	w := test.NewTempWindow(t, v.body)
+	w.SetPadded(false)
+	w.Resize(fyne.NewSize(280, 400))
+	rows := []row{{name: "ax", value: "0000"}, {name: "bx", value: "0000"}}
+	for _, head := range []string{"short", "Real mode · next instruction 0x7c01 · click a value to copy it", "short"} {
+		v.set(head, rows)
+		if at, want := v.list.Position().Y, v.top.MinSize().Height; math.Abs(float64(at-want)) > 0.5 {
+			t.Errorf("under %q the rows begin at %v, want %v", head, at, want)
 		}
 	}
 }
