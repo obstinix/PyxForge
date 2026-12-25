@@ -184,7 +184,7 @@ func (t *terminalHost) retitle(ts *termSession) {
 	}
 	ts.titleSeq = seq
 	t.showTitle(ts)
-	if ts.blocks {
+	if ts.blocks && t.s.timersAllowed() {
 		time.AfterFunc(aMoment, func() { t.s.dispatch(func() { t.showTitle(ts) }) })
 	}
 }

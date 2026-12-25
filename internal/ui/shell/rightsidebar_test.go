@@ -225,7 +225,7 @@ func TestShownSectionIsInView(t *testing.T) {
 // every section of it is closed, and leaves the sections alone when one is open.
 func TestFirstDebugShowsRegisters(t *testing.T) {
 	for _, open := range []string{"", "breakpoints"} {
-		s, root := newTestShell(t)
+		s, root, _ := newEditorShell(t) // with a queue: the machine that cannot start says so there
 		if err := os.WriteFile(filepath.Join(root, "pyxforge.toml"), []byte("[project]\nname = \"x\"\n\n[qemu]\nboot_image = \"none.bin\"\nexecutable = \"no-such-emulator\"\n"), 0o644); err != nil {
 			t.Fatal(err)
 		}
