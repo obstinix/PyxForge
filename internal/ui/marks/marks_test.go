@@ -26,8 +26,8 @@ func seen(img image.Image, area image.Rectangle) (float64, map[color.NRGBA]int) 
 // TestMarksStandAsPublished: once they have come together the logos are whole, inside their own box and
 // in their published colours; before that, some of their parts are on the way.
 func TestMarksStandAsPublished(t *testing.T) {
-	logo := image.Rect(40, 40, 40+262, 140)
 	for name, draw := range map[string]func(float64, *image.NRGBA, image.Rectangle){"Go": drawGo, "Fyne": drawFyne} {
+		logo := image.Rect(40, 40, 40+262, 140)
 		if name == "Fyne" {
 			logo = image.Rect(40, 40, 140, 140)
 		}
