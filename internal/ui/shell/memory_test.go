@@ -21,6 +21,9 @@ func liveHeap() uint64 {
 // ThemeOverride, and each refresh made Fyne parse the whole font set again into a cache it
 // never empties: about 13 MB a time, 270 MB for twenty files opened and closed.
 func TestWorkingDoesNotGrowMemory(t *testing.T) {
+	if raceEnabled {
+		t.Skip("the race detector takes memory of its own, and ten minutes for these pictures")
+	}
 	s, root := newTestShell(t)
 	var files []string
 	for i := range 10 {
