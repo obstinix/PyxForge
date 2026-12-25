@@ -68,6 +68,7 @@ type picture struct {
 	light  bool
 	art    bool
 	square bool // the window has corners of its own
+	film   bool // only the logo (Film)
 
 	w, h  int
 	scale float64
@@ -195,7 +196,7 @@ type state struct {
 func (p *picture) frame(dst *image.RGBA, ms float64, st state) {
 	in := out(ms / fieldIn)
 	copy(dst.Pix, p.still.Pix)
-	if in < 1 && p.art {
+	if in < 1 && p.art && !p.film {
 		mix(dst, p.under, p.still, in)
 	}
 	p.block(dst, ms)
@@ -206,6 +207,9 @@ func (p *picture) frame(dst *image.RGBA, ms float64, st state) {
 			brand.DrawWord(p.word, p.light, 0, 0, high, 1)
 		}
 		lay(dst, p.word, (p.w-p.word.Rect.Dx())/2, int(math.Round((nameY+(1-name)*8)*p.scale)), name)
+	}
+	if p.film {
+		return
 	}
 	if v := out((ms - versionFrom) / riseTime); v > 0 {
 		p.text(dst, theme.Inter.Medium, 12.5, buildinfo.Friendly(), true, versionY+(1-v)*6, p.t.Text.Secondary, v)

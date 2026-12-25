@@ -3,6 +3,10 @@
 //
 //	go run ./tools/snapshot -out dist/renders
 //
+// and the README's pictures with -readme, called what this build is called:
+//
+//	go run -ldflags "-X github.com/obstinix/PyxForge/internal/buildinfo.Version=3.2.0-beta.1" ./tools/snapshot -readme assets
+//
 // The renders use the real shell; review-only steps (opening a dialog, posting a notification)
 // are listed in the scenario table below.
 package main
@@ -65,6 +69,7 @@ func main() {
 	rootFlag := flag.String("root", ".", "workspace shown in the explorer")
 	emptyWorkspace := flag.Bool("empty-workspace", false, "render without selecting a workspace")
 	only := flag.String("only", "", "render only the scenarios whose names contain one of these, comma-separated")
+	readme := flag.String("readme", "", "write the README's pictures into this folder (assets), under the names it uses, and nothing else")
 	scale := flag.Float64("scale", 1, "pixels per unit, as a display set to 150 % or 200 % has")
 	flag.Parse()
 	root, err := filepath.Abs(*rootFlag)
@@ -588,41 +593,9 @@ func main() {
 			}})
 	}
 
-	scenarioRoots["readme-welcome-1440"] = ""
-	scenarios = append(scenarios, scenario{"readme-welcome-1440", sel(sk, theme.Crimson), wide, func(s *shell.Shell, _ string) {
-		s.App().Preferences().SetStringList("recent.folders", projects)
-		s.Commands().Run("help.welcome")
-	}})
-	// The README's screenshots: three theme and ambience combinations, the workbench
-	// with a boot sector open, its outline, the terminal's blocks and the right sidebar.
-	for _, c := range []struct {
-		p        theme.Palette
-		ambience string
-	}{{sk, "wallpaper"}, {theme.CatppuccinMocha, "facets"}, {ip, "wallpaper"}} {
-		c := c
-		scenarios = append(scenarios, scenario{"readme-" + c.p.ID + "-" + c.ambience + "-1440",
-			theme.Selection{PaletteID: c.p.ID, AccentID: theme.ThemeAccent.ID}, wide,
-			func(s *shell.Shell, root string) {
-				openBoot(s, root)
-				if c.ambience == "facets" {
-					s.SetLowPoly(true)
-					s.SetAmbience(c.ambience)
-				} else { // the glass over a stand-in desktop picture, never the machine's own
-					shell.WallpaperPath = func() string { return standInWallpaper() }
-					s.RefreshWallpaper()
-				}
-				s.Commands().Run("panel.outline")
-				s.Commands().Run("panel.breakpoints")
-				s.ShowTerminalDemo(false)
-				for range 15 {
-					time.Sleep(20 * time.Millisecond)
-					drain()
-				}
-			}})
-	}
+	scenarios = append(scenarios, readmeScenarios(projects)...)
 
-	// The README's theme gallery (Beta): every theme in its own accent, the workbench as the
-	// README's first screenshot shows it, without the desktop picture.
+	// Every theme in its own accent, for the README's sheet of them (readme.go).
 	for _, p := range theme.Palettes {
 		scenarios = append(scenarios, scenario{"theme-" + p.ID + "-1440",
 			theme.Selection{PaletteID: p.ID, AccentID: theme.ThemeAccent.ID}, wide,
@@ -695,6 +668,12 @@ func main() {
 		}
 	}
 
+	if *readme != "" {
+		if err := readmePictures(*readme, *out, root, *only, scenarios); err != nil {
+			fail(err)
+		}
+		return
+	}
 	for _, sc := range scenarios {
 		if !slices.ContainsFunc(strings.Split(*only, ","), func(o string) bool { return strings.Contains(sc.name, o) }) {
 			continue

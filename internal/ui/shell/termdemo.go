@@ -104,3 +104,7 @@ func (s *Shell) ShowTerminalEmpty() {
 	s.term.sync()
 	s.relayout()
 }
+
+// ShowSerial shows the machine's serial port in the Terminal, as the Machine panel's button does. For
+// renders.
+func (s *Shell) ShowSerial() { s.mach.showSerial() }
