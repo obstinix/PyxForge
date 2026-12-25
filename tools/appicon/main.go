@@ -1,7 +1,8 @@
 // Command appicon writes PyxForge's brand assets from the one definition in brand.go: the
 // vector files (the icon; the mark, the name and both together, for dark and light backgrounds
-// and in one colour), the PNG of the icon, and the Windows .ico (16 to 256 pixels, each size
-// drawn for its own pixels) that tools/winpkg puts into PyxForge.exe and the installer.
+// and in one colour), the PNG of the icon, the Windows .ico (16 to 256 pixels, each size
+// drawn for its own pixels) that tools/winpkg puts into PyxForge.exe and the installer, and the
+// installer's own pictures.
 // TestIconsAreCurrent checks that the files in the repository match what this writes.
 //
 //	go run ./tools/appicon
@@ -14,6 +15,7 @@ import (
 	"fmt"
 	"image"
 	"image/png"
+	"maps"
 	"os"
 	"path/filepath"
 	"strings"
@@ -81,6 +83,11 @@ func render() (map[string][]byte, error) {
 		}
 		images = append(images, b)
 	}
+	pictures, err := wizardPictures()
+	if err != nil {
+		return nil, err
+	}
+	maps.Copy(files, pictures)
 	files[appPNG] = images[len(images)-1]
 	files[winICO] = ico(images)
 	files[appICO] = files[winICO]

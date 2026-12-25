@@ -28,8 +28,8 @@ func Channel(version string) string {
 	return ""
 }
 
-// Friendly is this build's version as people read it: 3.2.0-beta.1 is "3.2 Beta", 3.2.0 is "3.2".
-func Friendly() string { return friendly(Version) }
+// Friendly is this build's version as people read it.
+func Friendly() string { return FriendlyOf(Version) }
 
 // Number is this build's version without the kind of release it is: "3.2".
 func Number() string {
@@ -37,7 +37,8 @@ func Number() string {
 	return n
 }
 
-func friendly(version string) string {
+// FriendlyOf is a version as people read it: 3.2.0-beta.1 is "3.2 Beta", 3.2.0 is "3.2".
+func FriendlyOf(version string) string {
 	version, _, _ = strings.Cut(version, "+")
 	number, pre, _ := strings.Cut(version, "-")
 	number = strings.TrimSuffix(number, ".0")

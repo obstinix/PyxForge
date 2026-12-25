@@ -9,20 +9,20 @@ PyxForge.exe. Nothing is installed and no administrator rights are needed. Windo
 
   PyxForge.exe   the desktop app (no console window)
   pyxforge.com   the same program for a terminal:  pyxforge.com doctor
-  git\           MinGit, Git for Windows' minimal build, used by the Git tab
+  git\           MinGit, Git for Windows' minimal build, for the Git panel and the terminal
   examples\      a 512-byte boot sector project to try: open examples\boot-sector
 
 To open a project: run  PyxForge.exe "C:\path\to\project", drag a folder onto PyxForge.exe,
-or use File: Open Folder... in the command palette (Ctrl+Shift+P).
+or choose File > Open folder... in the window.
 
 Settings
 --------
 This folder holds only the program. Settings and caches are kept in your Windows profile, as
 for an installed PyxForge, and are shared with one if you have both:
 
-  %APPDATA%\PyxForge                          settings, open workspaces, tool paths, diagnostic snapshots
+  %APPDATA%\PyxForge                          layouts, trusted folders, tool paths, diagnostic snapshots
   %APPDATA%\fyne\io.github.obstinix.pyxforge  theme and preferences
-  %LOCALAPPDATA%\PyxForge                     caches: compiled programs, logs, QEMU snapshot overlays
+  %LOCALAPPDATA%\PyxForge                     toolchains PyxForge installed, compiled programs, logs, machine states
 
 PyxForge also leaves an empty folder %LOCALAPPDATA%\fyne. Language servers you have installed
 may keep their own caches when the editor starts them.
@@ -34,8 +34,8 @@ delete this folder and the three folders listed above.
 Tools
 -----
 QEMU, GDB, NASM, compilers and language servers are not included. Each enables its own
-feature, and PyxForge starts and edits without any of them. Tools: Doctor... in the command
-palette shows which were found, what each is for and how to install it, and lets you choose an
-executable. The full guide is INSTALL.md.
+feature, and PyxForge starts and edits without any of them. Help > Setup wizard... finds them and
+installs what is missing, if you want. Run > Doctor... shows which were found, what each is for and
+how to get it, and lets you choose an executable. The full guide is INSTALL.md.
 
-PyxForge makes no network connection on its own and sends no telemetry.
+PyxForge makes no network connection on its own and sends no telemetry. This archive is not code-signed.

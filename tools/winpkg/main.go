@@ -40,8 +40,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/obstinix/PyxForge/internal/buildinfo"
 	"github.com/obstinix/PyxForge/internal/managed"
-
 	"github.com/obstinix/PyxForge/internal/shipdocs"
 )
 
@@ -168,8 +168,8 @@ func run(version, out, iscc, gitZip string, installer bool) (err error) {
 		absStage, _ := filepath.Abs(stage)
 		absExample, _ := filepath.Abs(example)
 		absOut, _ := filepath.Abs(out)
-		if err := runCmd(iscc, "/Q", "/DAppVersion="+version, "/DNumericVersion="+num, "/DStageDir="+absStage,
-			"/DExampleDir="+absExample, "/DOutputDir="+absOut, filepath.Join("packaging", "windows", "pyxforge.iss")); err != nil {
+		if err := runCmd(iscc, "/Q", "/DAppVersion="+version, "/DNumericVersion="+num, "/DFriendlyVersion="+buildinfo.FriendlyOf(version),
+			"/DStageDir="+absStage, "/DExampleDir="+absExample, "/DOutputDir="+absOut, filepath.Join("packaging", "windows", "pyxforge.iss")); err != nil {
 			return fmt.Errorf("inno setup: %w", err)
 		}
 	}
