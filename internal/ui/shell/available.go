@@ -80,13 +80,15 @@ func (s *Shell) withKey(name, id string) string {
 
 // The reasons more than one command has.
 var (
-	noFolder  = reason{"No folder open", "Open a project folder first."}
-	noFile    = reason{"No file in the editor", "Open a file in the editor first."}
-	noTab     = reason{"No tab is open", "Open a file first."}
-	noRepo    = reason{"Not a Git repository", "Git > Initialize repository… starts one in this folder."}
-	noSession = reason{"No terminal session", "“New terminal” starts one."}
-	noDebug   = reason{"Nothing is being debugged", "“Debug current file” debugs a program, “Debug in QEMU” a machine."}
-	isRunning = reason{"It is running", "Pause it, or let it reach a breakpoint, first."}
+	noFolder = reason{"No folder open", "Open a project folder first."}
+	noFile   = reason{"No file in the editor", "Open a file in the editor first."}
+	noTab    = reason{"No tab is open", "Open a file first."}
+	noRepo   = reason{"Not a Git repository", "Git > Initialize repository… starts one in this folder."}
+	// gitReading is what stands there until Git has looked at the folder, which takes seconds in a large one.
+	gitReading = reason{"Git is still reading the folder", "Try again in a moment."}
+	noSession  = reason{"No terminal session", "“New terminal” starts one."}
+	noDebug    = reason{"Nothing is being debugged", "“Debug current file” debugs a program, “Debug in QEMU” a machine."}
+	isRunning  = reason{"It is running", "Pause it, or let it reach a breakpoint, first."}
 )
 
 // unless is r when what a command needs is missing.
@@ -269,10 +271,11 @@ func (s *Shell) whyNotGit(id string) reason {
 		return noFolder
 	}
 	g := s.gitp
-	repo := unless(g.repo != nil, noRepo)
+	repo := unless(g.repo != nil, g.lack)
+	reading := repo == gitReading
 	switch id {
 	case "git.init":
-		return unless(g.repo == nil, reason{"Already a Git repository", "The Git panel shows its changes."})
+		return first(unless(!reading, gitReading), unless(g.repo == nil, reason{"Already a Git repository", "The Git panel shows its changes."}))
 	case "git.refresh": // it looks again, for a repository made elsewhere too
 		return reason{}
 	case "git.stageAll":
@@ -280,8 +283,8 @@ func (s *Shell) whyNotGit(id string) reason {
 			reason{"Nothing to stage", "Every change is staged already, or there is none."}))
 	case "git.fetch", "git.pull", "git.push":
 		return first(repo, unless(g.netBusy == "", reason{"Git is busy", "Wait for " + g.netBusy + ", or stop it in the Git panel."}))
-	case "git.diffCurrent":
-		return first(unless(s.activeFile() != "", noFile), repo)
+	case "git.diffCurrent": // it opens the repository itself while the panel is still reading
+		return first(unless(s.activeFile() != "", noFile), unless(g.repo != nil || reading, g.lack))
 	case "git.continue":
 		return unless(g.op != "", reason{"Nothing to continue", "Git has no merge, rebase, cherry-pick or revert in progress."})
 	case "git.abort":

@@ -57,6 +57,7 @@ type gitPanel struct {
 	fetches    int         // background fetches done, for tests
 
 	repo    *git.Repo
+	lack    reason // why repo is nil: Git has not read the folder yet, or what it said
 	status  git.Status
 	loaded  bool // a status has been read at least once
 	running bool // a refresh is in flight
@@ -74,7 +75,7 @@ type gitRow struct {
 }
 
 func (s *Shell) buildGitPanel() *container.TabItem {
-	g := &gitPanel{s: s}
+	g := &gitPanel{s: s, lack: gitReading}
 	s.gitp = g
 	g.scheduleFetch()
 	g.branch = kit.NewNote("").Small()
@@ -276,18 +277,20 @@ func (g *gitPanel) show(repo *git.Repo, st git.Status, log []string, err error) 
 	}
 	switch {
 	case errors.Is(err, git.ErrNoRepo):
-		g.repo, g.loaded = nil, false
+		g.repo, g.loaded, g.lack = nil, false, noRepo
 		g.setBody(placeholderAction(icons.GitBranch, "Not a Git repository",
 			"This folder is not in a Git working tree. Initializing one adds a .git folder here; nothing is committed until you commit.",
 			"Initialize repository", g.initRepo))
 		g.s.statusBranch.SetText("no repository")
 		return
 	case errors.As(err, new(*toolchain.MissingError)):
+		g.lack = reason{"Git is not installed", "The Git panel offers to install it."}
 		g.setBody(placeholderAction(icons.GitBranch, "Git is not installed",
 			"This panel, cloning and worktrees run the git command, which is not on this computer.",
 			"Install Git…", func() { g.s.offerTool("git", "The Git panel", "") }))
 		return
 	case err != nil:
+		g.lack = reason{"Git status unavailable", "The Git panel says why."}
 		g.setBody(placeholder(icons.TriangleAlert, "Git status unavailable", err.Error()))
 		return
 	}

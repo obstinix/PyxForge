@@ -1,6 +1,7 @@
 package shell
 
 import (
+	"errors"
 	"fmt"
 	"hash/fnv"
 	"os"
@@ -14,7 +15,9 @@ import (
 	"fyne.io/fyne/v2/canvas"
 	"fyne.io/fyne/v2/driver/desktop"
 	"fyne.io/fyne/v2/test"
+	"github.com/obstinix/PyxForge/internal/git"
 	"github.com/obstinix/PyxForge/internal/templates"
+	"github.com/obstinix/PyxForge/internal/toolchain"
 	"github.com/obstinix/PyxForge/internal/ui/kit"
 )
 
@@ -259,6 +262,43 @@ func TestPaletteSaysWhy(t *testing.T) {
 	}
 	if seen != "Nothing to save" {
 		t.Errorf("Save in the palette says %q", seen)
+	}
+}
+
+// TestGitCommandsSayWhy: before Git has read the folder its commands say that, not that there is no
+// repository; the diff, which reads it itself, runs. Then they say what Git said.
+func TestGitCommandsSayWhy(t *testing.T) {
+	a, root := test.NewTempApp(t), t.TempDir()
+	gitInit(t, root)
+	file := filepath.Join(root, "boot.asm")
+	if err := os.WriteFile(file, []byte("org 0x7c00\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	q := make(queue, 1024)
+	s := NewWithOptions(a, root, Options{Editor: true, Dispatch: q.post})
+	t.Cleanup(func() { s.stopEditor(); s.term.stop() })
+	if !s.startNative() {
+		t.Fatal("no editor")
+	}
+	s.OpenFile(file)
+	want := func(when string, whys map[string]string) {
+		t.Helper()
+		for id, why := range whys {
+			if got := s.whyNot(id).title; got != why {
+				t.Errorf("%s, %s says %q, want %q", when, id, got, why)
+			}
+		}
+	}
+	reading := gitReading.title
+	want("before Git has read the folder", map[string]string{"git.stageAll": reading, "git.fetch": reading, "git.init": reading, "git.diffCurrent": ""})
+	s.gitp.refresh() // as New does
+	q.pumpUntil(t, "the status", func() bool { return s.gitp.loaded && !s.gitp.running })
+	want("in a repository", map[string]string{"git.stageAll": "", "git.fetch": "", "git.init": "Already a Git repository", "git.diffCurrent": ""})
+	for err, said := range map[error]string{git.ErrNoRepo: "Not a Git repository", errors.New("fatal: bad index"): "Git status unavailable",
+		&toolchain.MissingError{Program: "git"}: "Git is not installed"} {
+		s.gitp.repo = nil
+		s.gitp.show(nil, git.Status{}, nil, err)
+		want(err.Error(), map[string]string{"git.stageAll": said, "git.fetch": said, "git.init": "", "git.diffCurrent": said})
 	}
 }
 
