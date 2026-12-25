@@ -196,6 +196,9 @@ func (r *floatRenderer) Objects() []fyne.CanvasObject {
 	if r.g.backdrop != nil {
 		objs = append(objs, r.refract) // under the blur, which softens it with the rest
 	}
+	if r.g.Flush { // a panel with a ground of its own, the graph or a hex view, reaches the edge and would cover the line
+		return append(objs, r.blur, r.tint, r.g.Content, r.rim)
+	}
 	return append(objs, r.blur, r.tint, r.rim, r.g.Content)
 }
 

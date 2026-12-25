@@ -70,6 +70,28 @@ func TestGlassRim(t *testing.T) {
 	}
 }
 
+// TestFlushEdge: a panel whose content has a ground of its own keeps its lit edge. The graph and the
+// hex view interrupted it in the sidebars.
+func TestFlushEdge(t *testing.T) {
+	pyxApp(t)
+	withMaterial(t, theme.Glass)
+	ground := canvas.NewRectangle(color.NRGBA{A: 255})
+	g := NewGlassFloat(ground)
+	g.Padding, g.Flush = 0, true
+	w := test.NewWindow(container.NewWithoutLayout(g))
+	defer w.Close()
+	w.SetPadded(false)
+	w.Resize(fyne.NewSize(200, 200))
+	g.Resize(fyne.NewSize(100, 100))
+	img := w.Canvas().Capture()
+	if edge, _, _, _ := img.At(0, 50).RGBA(); edge == 0 {
+		t.Error("the content covers the panel's edge")
+	}
+	if inside, _, _, _ := img.At(50, 50).RGBA(); inside != 0 {
+		t.Error("the content is not drawn")
+	}
+}
+
 // TestGlassOpens: a glass surface grows and fades in when opened, and appears at once under
 // Reduce Motion and when flat.
 func TestGlassOpens(t *testing.T) {
