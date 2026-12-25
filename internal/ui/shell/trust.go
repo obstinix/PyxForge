@@ -77,7 +77,7 @@ func (s *Shell) askTrust(dir, action string, commands [][]string, run func()) {
 	note := widget.NewLabel(fmt.Sprintf("Trusting %s lets PyxForge run its builds, machine, files and Git hooks from now on. "+
 		"Settings lists the folders you trust; “Revoke trust for this folder” in the palette undoes it.", dir))
 	note.Wrapping = fyne.TextWrapWord
-	trust := newDialogButton(s, "Trust and "+action, func() {
+	trust := newDialogButton(s, "Trust and "+inWords(action), func() {
 		d.Hide()
 		s.trustPrompt = nil
 		if err := s.opts.Trust.Trust(dir); err != nil {

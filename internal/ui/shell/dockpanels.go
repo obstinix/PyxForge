@@ -777,7 +777,7 @@ func (s *Shell) dragPanel(p *panel, at fyne.Position, done bool) {
 	}
 	label := p.title()
 	if ok {
-		label = "Move " + p.title() + " to the " + to.label()
+		label = "Move " + inWords(p.title()) + " to the " + to.label()
 	}
 	s.showGhost(label, at)
 }
