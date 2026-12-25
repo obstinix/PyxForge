@@ -164,32 +164,27 @@ jobs:
             gh attestation verify "$f" --repo "$GITHUB_REPOSITORY" --predicate-type https://spdx.dev/Document/v2.3
           done
 
-      # Install it as a user would (silently, for this user only), check that what it installed
-      # is what was built and runs, then uninstall it and check it is gone.
-      - name: Install, check and uninstall
+      # The last published release, to install this one over. Without one, the check goes on without.
+      - name: Fetch the last release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          New-Item -ItemType Directory -Force "$env:RUNNER_TEMP\last" | Out-Null
+          gh release download --repo $env:GITHUB_REPOSITORY --pattern '*Windows-x64.exe' --dir "$env:RUNNER_TEMP\last"
+          if ($LASTEXITCODE -ne 0) { "::notice::no published release to install over" }
+          exit 0
+
+      # Install it as a user would (silently, for this user only), check what is there, install it over
+      # the last release, uninstall it and check that nothing is left (.github/scripts/install-check.ps1).
+      - name: Install, update and uninstall
         shell: pwsh
         working-directory: dist/windows
         env:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
-          $dir = "$env:RUNNER_TEMP\PyxForge-installed"
-          $p = Start-Process ".\PyxForge-Setup-$env:VERSION.exe" -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/CURRENTUSER',"/DIR=`"$dir`"" -Wait -PassThru
-          if ($p.ExitCode -ne 0) { throw "the installer exited with $($p.ExitCode)" }
-          foreach ($f in 'PyxForge.exe', 'pyxforge.com') {
-            if ((Get-FileHash "PyxForge-$env:VERSION\$f").Hash -ne (Get-FileHash "$dir\$f").Hash) { throw "the installed $f is not the one built" }
-          }
-          $v = & "$dir\pyxforge.com" version
-          if ($v -notlike "pyxforge $env:VERSION *") { throw "the installed program says: $v" }
-          $g = & "$dir\git\cmd\git.exe" --version
-          if ($g -notlike 'git version *') { throw "the bundled Git says: $g" }
-          if (Test-Path "$dir\nvim") { throw "the installation still has an nvim folder" }
-          "Installed: $v; $g"
-          $u = Start-Process "$dir\unins000.exe" -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait -PassThru
-          if ($u.ExitCode -ne 0) { throw "the uninstaller exited with $($u.ExitCode)" }
-          for ($i = 0; $i -lt 30 -and (Test-Path "$dir\PyxForge.exe"); $i++) { Start-Sleep -Seconds 1 } # it finishes in a copy of itself
-          if (Test-Path "$dir\PyxForge.exe") { throw "PyxForge.exe is still there after uninstalling" }
-          "Uninstalled"
-          exit 0
+          $last = Get-ChildItem "$env:RUNNER_TEMP\last" -Filter *.exe | Select-Object -First 1
+          ..\..\.github\scripts\install-check.ps1 -Setup ".\PyxForge-Setup-$env:VERSION.exe" -Stage "PyxForge-$env:VERSION" -Version $env:VERSION -Old "$($last.FullName)"
 
       - name: Keep the files
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
