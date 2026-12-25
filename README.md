@@ -15,8 +15,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/obstinix/PyxForge/releases/latest/download/PyxForge-Beta-Windows-x64.exe"><b>Download the Beta for Windows</b></a> ·
-  <a href="#linux">Linux</a> ·
+  <a href="https://github.com/obstinix/PyxForge/releases/latest/download/PyxForge-Beta-Windows-x64.exe"><b>Download for Windows</b></a> ·
+  <a href="#linux"><b>Download for Linux</b></a> ·
   <a href="https://pyxforge.obstinix.workers.dev/">Website</a> ·
   <a href="docs/INSTALL.md">Install guide</a> ·
   <a href="CHANGELOG.md">Changelog</a>
@@ -32,6 +32,16 @@ offline.
 > [!NOTE]
 > PyxForge 3.2 is in beta testing. It is ready to be used, and it is still being improved. If something goes
 > wrong or could work better, please [say so](https://github.com/obstinix/PyxForge/issues/new/choose).
+
+## New in 3.2
+
+- A new logo, start-up and Welcome page, which offers to **boot your first sector**.
+- 32 themes, and a compass drawn in characters where nothing is open.
+- A terminal that keeps its text when it changes size, and panels that line up.
+- Downloads for Linux, and a smaller Windows installer.
+- Everything that cannot be done now says why.
+
+All of it is in the [changelog](CHANGELOG.md).
 
 ## Features
 
@@ -74,13 +84,19 @@ PyxForge comes with 32 themes, on Liquid Glass or flat. In each of them text kee
 
 ## Install
 
+| System | Download | Needs |
+|---|---|---|
+| Windows | [Installer](https://github.com/obstinix/PyxForge/releases/latest/download/PyxForge-Beta-Windows-x64.exe) or [portable archive](https://github.com/obstinix/PyxForge/releases/latest/download/PyxForge-Beta-Windows-x64-Portable.zip) | Windows 10 version 1809 or later, 64-bit |
+| Linux | [`.deb`, AppImage or portable archive](https://github.com/obstinix/PyxForge/releases/latest) | x86-64; tested on Ubuntu 24.04 |
+| macOS | Coming soon | |
+
+Both need a graphics driver with OpenGL 2.1, which any driver of the last decade has.
+
 ### Windows
 
 [**PyxForge-Beta-Windows-x64.exe**](https://github.com/obstinix/PyxForge/releases/latest/download/PyxForge-Beta-Windows-x64.exe)
-installs for your account, without administrator rights. It needs Windows 10 version 1809 or later,
-64-bit. There is also a
-[portable archive](https://github.com/obstinix/PyxForge/releases/latest/download/PyxForge-Beta-Windows-x64-Portable.zip):
-unzip it and run `PyxForge.exe`.
+installs for your account, without administrator rights. The portable archive installs nothing: unzip it and run
+`PyxForge.exe`.
 
 The installer is not code-signed yet, so Windows may show *Windows protected your PC*. Compare the file
 with [`SHA256SUMS.txt`](https://github.com/obstinix/PyxForge/releases/latest/download/SHA256SUMS.txt),
@@ -95,7 +111,17 @@ upgrade, run the new installer. Your settings, projects and toolchains are kept.
 
 ### Linux
 
-Build it from source. On Ubuntu or Debian:
+Take the files whose names end in `linux-x64` from the
+[latest release](https://github.com/obstinix/PyxForge/releases/latest). On Ubuntu, install the package:
+
+```sh
+sudo apt install ./PyxForge-*-linux-x64.deb
+pyxforge
+```
+
+On other distributions try the AppImage: make it executable (`chmod +x PyxForge-*.AppImage`) and run it. The
+portable archive is one folder with the program in it. `SHA256SUMS-linux.txt` has their checksums. Or build it from
+source, with Go 1.27.5 or later:
 
 ```sh
 sudo apt-get install gcc libgl1-mesa-dev libx11-dev xorg-dev libwayland-dev libxkbcommon-dev
@@ -104,8 +130,6 @@ cd PyxForge
 go build -o pyxforge ./cmd/pyxforge
 ./pyxforge
 ```
-
-Go 1.27.5 or later is needed, and a driver with OpenGL 2.1 on either system.
 
 ## First steps
 

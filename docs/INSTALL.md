@@ -95,6 +95,22 @@ install or uninstall. Settings still go to
 your profile (the folders under [Where PyxForge keeps things](#where-pyxforge-keeps-things)), so
 delete those as well to remove every trace.
 
+## Linux
+
+The files whose names end in `linux-x64` on the [releases page](https://github.com/obstinix/PyxForge/releases) are
+for Linux on x86-64. They are built and tested on Ubuntu 24.04; `SHA256SUMS-linux.txt` has their checksums
+(`sha256sum -c --ignore-missing SHA256SUMS-linux.txt`), and `gh attestation verify` works for them too.
+
+| File | What it is |
+|---|---|
+| `PyxForge-<version>-linux-x64.deb` | The package: `sudo apt install ./PyxForge-<version>-linux-x64.deb`. It adds `pyxforge` and an entry in the applications menu; `sudo apt remove pyxforge` takes both away |
+| `PyxForge-<version>-linux-x64.AppImage` | One file for other distributions: make it executable and run it. Where FUSE is missing, `APPIMAGE_EXTRACT_AND_RUN=1` runs it all the same |
+| `PyxForge-Portable-<version>-linux-x64.tar.gz` | One folder: extract it and run `./pyxforge` |
+
+**Upgrading:** install the newer package over the old one. Settings and projects are kept, and removing the package
+leaves them too; [Where PyxForge keeps things](#where-pyxforge-keeps-things) lists the folders. Compilers, GDB, NASM
+and QEMU come from your package manager: `pyxforge doctor --commands` prints the commands.
+
 ## Platforms
 
 | Platform | Status | What has been verified |
@@ -234,10 +250,11 @@ build provenance and the SBOM (`gh attestation verify` checks them in the same j
 attaches the files to a draft release for a maintainer to publish. A draft's files appear
 only to maintainers, on the Releases page; the tag's page shows them once the release is
 published. To build an existing tag again and attach or check its files, run the workflow by
-hand (Actions > Windows release > Run workflow) with that tag. It uploads only to a release
+hand (Actions > Release > Run workflow) with that tag. It uploads only to a release
 with none of the files, leaves a complete one alone, stops on a partial one rather than
 replacing anything, and then downloads the attached files and checks them against
-`SHA256SUMS.txt`; the run's summary lists them.
+`SHA256SUMS.txt`; the run's summary lists them. The same workflow builds the Linux files on Ubuntu 24.04, installs
+and runs the package on a clean one, and attaches them with `SHA256SUMS-linux.txt`.
 
 ### Release builds
 

@@ -72,7 +72,7 @@ where a command begins and ends (`shellint`), which is what the command blocks a
 layout has a goroutine of its own and gives the window copies of the positions.
 
 **Releases.** `tools/winpkg` builds the Windows files. Programs are built twice and must match byte for
-byte. The release workflow installs them, also over the last release and in a clean Windows container, signs their
+byte. The release workflow installs them, also over the last release and in a clean Windows container and on a clean Ubuntu, signs their
 provenance and attaches them to a draft release.
 
 **Pictures.** `tools/snapshot` draws the interface without a screen: `-only <name>` for a review, `-readme assets` for

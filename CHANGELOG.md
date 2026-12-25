@@ -56,6 +56,11 @@ kept.
 - The Start menu entry opens the Welcome page, or the last folder if Settings says so. It always opened
   "PyxForge Projects".
 
+### Linux
+
+- PyxForge for Linux (x86-64) can be downloaded: a package for Ubuntu 24.04, an AppImage and a portable archive.
+  Until now it had to be built from its source.
+
 ### Fixed
 
 - Keyboard shortcuts work wherever the cursor is. In the explorer, in Search and in every other text field of a
@@ -78,7 +83,7 @@ kept.
 ### Known limits
 
 - The installer is not code-signed, so Windows SmartScreen warns the first time.
-- macOS: not yet. Coming soon. On Linux you build PyxForge from its source.
+- macOS: not yet. Coming soon.
 - Command blocks, with each command's exit status and duration, need PowerShell, bash, zsh or fish; Command Prompt
   and WSL shells work without them. Emoji are not drawn in the terminal, and changing its size again and again
   while a program prints fast can still lose a line.
