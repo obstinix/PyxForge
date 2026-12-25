@@ -27,9 +27,19 @@ built them, including the C compiler's version.
 
 Run it. It installs for your account only, without administrator rights, into
 `%LOCALAPPDATA%\Programs\PyxForge` (choose "all users" on the first page to install into
-`Program Files` instead; that needs an administrator). It adds a Start menu entry and, if you
-tick it, a desktop shortcut. Setup downloads nothing and runs nothing but PyxForge itself, and
-only if you tick "Launch PyxForge" at the end.
+`Program Files` instead; that needs an administrator). It follows Windows' light or dark mode. It
+downloads nothing and runs nothing but PyxForge itself, and only if you leave "Launch PyxForge" ticked
+at the end.
+
+It adds a Start menu entry. Three more things happen only when you tick them, and uninstalling takes them
+back:
+
+- **Create a desktop shortcut.**
+- **Add "Open with PyxForge" to the menu of files and folders in Explorer.** Windows 11 lists it under *Show
+  more options* (Shift+F10).
+- **Add pyxforge to your PATH, so that any terminal finds it.** The folder goes to the end of your own PATH;
+  everything that is there stays as it is. Terminals opened from then on find it. (Not offered when you
+  install for all users.)
 
 The installer is not code-signed yet, so Windows SmartScreen may say it "protected your PC":
 choose **More info**, check the publisher and file name, then **Run anyway** if the checksum
@@ -44,30 +54,27 @@ What is installed:
 | `git\` | MinGit, Git for Windows' minimal build, unchanged, which the Git panel and the terminal use |
 | `LICENSE.txt`, `THIRD-PARTY-NOTICES.txt` | PyxForge's license and the licenses of everything it includes |
 
-The Start menu entry opens `Documents\PyxForge Projects`, where setup copies the
-`boot-sector` example the first time. **File > Open folder…** opens another folder
-in the same window. If work is running,
-PyxForge asks before stopping it.
+PyxForge starts with its Welcome page: a folder, a new project, or a first boot sector to build, boot and
+debug. Setup makes `Documents\PyxForge Projects` for your projects, with that example in it.
 
-Bundled: Git (Git for Windows' MinGit). The editor and the Terminal are PyxForge's own, so
+Bundled: Git (Git for Windows' MinGit). The editor and the terminal are PyxForge's own, so
 they and the Git panel work on a PC with nothing else installed. The compilers, GDB, NASM and binutils come as one
 download PyxForge installs itself: **Run > Dependency manager…** (also in Settings) installs,
 updates, repairs and removes it, in `%LOCALAPPDATA%\PyxForge\toolchains`, without touching
-`PATH` or your own installations. On the first start PyxForge offers it when those tools are
-missing. QEMU's official Windows installer needs administrator rights, so the Dependency
-Manager downloads and checks it, then runs it silently into `C:\Program Files\qemu` after
+`PATH` or your own installations. The setup wizard offers it on the first start when those tools are
+missing. QEMU's official Windows installer needs administrator rights, so the dependency
+manager downloads and checks it, then runs it silently into `C:\Program Files\qemu` after
 Windows asks you to approve; a QEMU you installed yourself is used as it is and never replaced.
-Language servers are still installed by you (below). **Run > Doctor…** in
-the command palette shows which tools were found and where, what each is for, how to get it,
+Language servers are still installed by you (below). **Run > Doctor…**
+shows which tools were found and where, what each is for, how to get it,
 and lets you choose an executable by hand. PyxForge starts and edits without any of them.
 
-To use the command line from any terminal, add the install folder to your `PATH` (Settings >
-System > About > Advanced system settings > Environment Variables), or run
+Without the PATH box, the command line is `"%LOCALAPPDATA%\Programs\PyxForge\pyxforge.com"`, as in
 `"%LOCALAPPDATA%\Programs\PyxForge\pyxforge.com" doctor`.
 
 **Upgrading:** run the newer installer. It finds the existing installation, closes a running
-PyxForge (asking it to save first), and replaces the program files. Settings, tool paths, editor
-data and projects are kept.
+PyxForge (which asks about unsaved files first), and replaces the program files. Settings, themes,
+layouts, trusted folders, toolchains and projects are kept, and so are the boxes you ticked.
 
 **Finding updates:** Help > Check for updates… (or `pyxforge update`) asks GitHub Releases
 whether a newer version is out, shows its notes, and can download its installer, checked against
@@ -75,8 +82,9 @@ the release's SHA-256; it runs it only when you say so. PyxForge contacts nothin
 unless you turn on Settings > General > Check for updates automatically, which then asks at
 start-up, at most weekly, and only notifies.
 
-**Uninstalling:** Settings > Apps > PyxForge > Uninstall. It removes the program files and
-shortcuts, then asks whether to delete your settings, caches and editor data too (the answer
+**Uninstalling:** in Windows, Settings > Apps > Installed apps > PyxForge > Uninstall. It removes the
+program files, the shortcuts, the entries in Explorer's menus and its folder from your PATH, then asks
+whether to delete your settings, caches and the toolchains PyxForge installed too (the answer
 defaults to No). Projects are never removed.
 
 ### Portable archive
@@ -119,9 +127,9 @@ and installed tools, after your own on `PATH`; nothing outside PyxForge changes.
 |---|---|---|
 | NASM, a C compiler (GCC or Clang), a linker, Make | Building the profiles in `pyxforge.toml` | What your profiles name |
 | QEMU (`qemu-system-x86_64`, also `-i386`, `-arm`) | Run and Debug | For Run and Debug |
-| `qemu-img` | Machine snapshots (`snapshots = true`) | Optional |
+| `qemu-img` | Machine states (`snapshots = true`) | Optional |
 | GDB (`gdb`, or `gdb-multiarch` for ARM) | Debug | For Debug |
-| Git | The Git tab and status bar | Optional |
+| Git | The Git panel and status bar | Optional |
 | clangd, gopls, rust-analyzer, asm-lsp, lua-language-server, pyright, typescript-language-server, taplo, marksman, bash-language-server | Completion, diagnostics, hover, go to definition and rename in the editor | Optional |
 | Python, Node.js, Go, Rust (Cargo or rustc), a C or C++ compiler, a JDK 11+, Deno or tsx, PowerShell, Lua, Ruby, Perl, PHP | **Run current file** (Ctrl+Shift+F9), each for its own language | Optional |
 
@@ -189,28 +197,34 @@ go build -o pyxforge ./cmd/pyxforge     # pyxforge.exe on Windows
 
 ### Windows installer and portable archive
 
-On Windows, with Go, a C compiler for cgo, Git and [Inno Setup 6](https://jrsoftware.org/isinfo.php)
+On Windows, with Go, a C compiler for cgo, Git and [Inno Setup](https://jrsoftware.org/isinfo.php) 6.6 or later
 (`winget install JRSoftware.InnoSetup`):
 
 ```powershell
-go run ./tools/winpkg -version 3.1.0
+go run ./tools/winpkg -version 3.2.0
 ```
 
-writes `dist\windows\PyxForge-Setup-3.1.0.exe`, `PyxForge-Portable-3.1.0.zip`, the SBOM
-`PyxForge-3.1.0.spdx.json`, `SHA256SUMS.txt` and the staged folder `PyxForge-3.1.0` (a GitHub
+writes `dist\windows\PyxForge-Setup-3.2.0.exe`, `PyxForge-Portable-3.2.0.zip`, the SBOM
+`PyxForge-3.2.0.spdx.json`, `SHA256SUMS.txt` and the staged folder `PyxForge-3.2.0` (a GitHub
 release carries them under shorter names: `PyxForge-Beta-Windows-x64.exe` for a beta, `PyxForge-Windows-x64.exe` for a version without one). It:
 
 - builds `PyxForge.exe` (no console) and `pyxforge.com`, each twice, and stops unless both
   builds are byte-identical;
 - downloads Git for Windows' MinGit once into the user cache, and stops unless its SHA-256 is
   the pinned one;
-- adds the icon and version information (with go-winres) and every third-party license;
-- runs the checks: the subsystems, the version information, `pyxforge.com version`, the
+- gives each program its icon, its manifest (Windows 10 and 11, no administrator rights, sharp on every
+  monitor, long paths, UTF-8) and its version information, with go-winres, and adds every third-party
+  license;
+- runs the checks: the subsystems, the version information, the manifest, `pyxforge.com version`, the
   bundled Git's version, that no staged program needs a DLL a clean Windows lacks, and that
   the archive holds every required file;
 - writes the SBOM from the Go build information recorded in `PyxForge.exe` (the modules
   actually linked), the pinned MinGit download, and `gcc --version`. Its time is
   the commit's, so the same commit gives the same SBOM.
+
+The installer's pictures are drawn by `tools/appicon`, one for each screen scaling.
+`.github/scripts/install-check.ps1` installs it, checks every box, installs it over an earlier release and
+uninstalls it; the release workflow runs it.
 
 `-no-installer` skips Inno Setup. The installer itself is not byte-reproducible (Inno Setup
 stamps the build time); the programs and the portable archive are. The
@@ -228,21 +242,21 @@ replacing anything, and then downloads the attached files and checks them agains
 ### Release builds
 
 ```sh
-go run ./tools/release -version 3.1.0
+go run ./tools/release -version 3.2.0
 ```
 
 builds `dist/pyxforge-<version>-<os>-<arch>` with `-trimpath` and an empty build ID, builds it a
 second time to check the bytes match, and writes an archive (zip on Windows, tar.gz elsewhere)
 with the binary, README, LICENSE and this guide, reads the archive back to check it holds that
 binary, and writes a `SHA256SUMS` file (`sha256sum -c` checks it). The version must be a
-semantic version such as `3.1.0` or `3.1.0-rc.1`. If any step fails, the files it wrote are
+semantic version such as `3.2.0` or `3.2.0-rc.1`. If any step fails, the files it wrote are
 removed. Fyne needs cgo, so each platform is built on that platform; CI builds Windows and Linux
 archives on every push and keeps them as workflow artifacts. Nothing is published.
 
 ### Linux packages
 
 ```sh
-go run ./tools/linuxpkg -version 3.1.0 -binary dist/pyxforge-3.1.0-linux-amd64
+go run ./tools/linuxpkg -version 3.2.0 -binary dist/pyxforge-3.2.0-linux-amd64
 ```
 
 writes `dist/linux/PyxForge-<version>-linux-x64.deb`, a Debian package that installs `pyxforge`
@@ -284,7 +298,7 @@ PyxForge writes nothing into your projects except what your build tools write. I
 | Tool paths chosen in Doctor | user config folder `PyxForge/tools.json` |
 | Toolchains installed by PyxForge (Dependency manager) | `%LocalAppData%\PyxForge\toolchains` on Windows, `~/.local/share/pyxforge/toolchains` elsewhere |
 | Their install log, and downloads not yet installed | `logs\toolchains.log` and `cache\downloads` in the same `PyxForge` folder |
-| Projects started from the Start menu (Windows installer) | `Documents\PyxForge Projects` |
+| Projects, unless you choose another folder | `Documents\PyxForge Projects` |
 
 The user config folder is `%AppData%` on Windows and `~/.config` on Linux; the user cache folder
 is `%LocalAppData%` and `~/.cache`.
@@ -303,12 +317,12 @@ PyxForge's folders, never your projects. Without the installer, delete the progr
 | SmartScreen blocks the installer | It is not code-signed yet: **More info**, then **Run anyway** after checking `SHA256SUMS.txt` |
 | A tool is installed but Doctor says missing | It is not on `PATH` and not in its usual folder: **Choose…** in Doctor and pick its `.exe` |
 | A path chosen in Doctor stopped working | The program moved or was uninstalled; Doctor says so. **Use default** goes back to finding it automatically |
-| `pyxforge` in a terminal does nothing | You ran `PyxForge.exe`, which has no console: run `pyxforge.com` (or put the install folder on `PATH` and type `pyxforge`) |
+| `pyxforge` in a terminal does nothing | You ran `PyxForge.exe`, which has no console: run `pyxforge.com` (or tick the PATH box in the installer and type `pyxforge`) |
 | The window does not open on Linux | No OpenGL: install Mesa (`libgl1-mesa-dri`); under WSL use WSLg |
 | "qemu-system-x86_64 is not installed" on Windows | Install QEMU; PyxForge finds it in `C:\Program Files\qemu` even off `PATH` |
 | Debug says the GDB port is in use | Another QEMU holds `gdb_port` (1234 by default): stop it, or set another port under `[qemu.debug]` |
-| GDB disassembles 16-bit code as 32-bit | GDB uses QEMU's x86-64 register layout; the Disasm tab and `pyxforge inspect --disasm` decode real mode correctly |
-| "no block device can store vmstate" | Machine snapshots need `snapshots = true` under `[qemu]` and `qemu-img` |
+| GDB disassembles 16-bit code as 32-bit | GDB uses QEMU's x86-64 register layout; the Disassembly panel and `pyxforge inspect --disasm` decode real mode correctly |
+| "no block device can store vmstate" | Machine states need `snapshots = true` under `[qemu]` and `qemu-img` |
 | A build error has no file | Linker and tool messages without a source line are listed under the tool's name; select one to see the Build output |
 
 ## Safety
