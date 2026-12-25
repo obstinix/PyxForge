@@ -272,8 +272,8 @@ func (g *workspaceGroup) clear(s *Shell) {
 type Options struct {
 	window fyne.Window // reuse the native window when changing workspace
 	group  *workspaceGroup
-	// SetupWizard opens the setup wizard after the first tool check on this computer (the app;
-	// tests leave it off, and get the Dependency Manager offer instead).
+	// SetupWizard opens the setup wizard on the first start on this computer (FirstStart; the app has
+	// it, tests leave it off and get the dependency manager's offer instead).
 	SetupWizard bool
 	// Probe detects the toolchain in the background after the window is built. Nil skips
 	// detection, so tests and renders stay deterministic.

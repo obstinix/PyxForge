@@ -335,21 +335,24 @@ func toolchainFor(id string) (managed.Package, bool) {
 // prefSetupOffered records that the first tool check offered the Dependency Manager.
 const prefSetupOffered = "setup.toolchainsOffered"
 
-// firstRunSetup opens the setup wizard after the first tool check on this computer, in the app
-// (Options.SetupWizard). Without it, it opens the Dependency Manager when a
-// tool a workflow needs is missing and PyxForge can install it: someone new gets their
-// compilers, debugger and assembler without reading Doctor first. It happens once; Settings and
-// Run > Dependency Manager… open it any time after.
+// FirstStart opens the setup wizard on the first start on this computer (Options.SetupWizard). It is
+// called when the window is up, so that the wizard comes before anything is begun: its steps wait for
+// the tool check themselves, which can take seconds. A question that is already there goes first, and
+// the wizard comes the next time.
+func (s *Shell) FirstStart() {
+	if s.opts.SetupWizard && !s.app.Preferences().Bool(prefSetupDone) && s.setup == nil && len(s.modals) == 0 {
+		s.logf("First start: opening the setup wizard")
+		s.openSetupWizard()
+	}
+}
+
+// firstRunSetup opens the dependency manager after the first tool check on this computer when a tool a
+// workflow needs is missing and PyxForge can install it: someone new gets their compilers, debugger and
+// assembler without reading Doctor first. It happens once, and not in the app, whose setup wizard does it
+// (FirstStart); Settings and Run > Dependency manager… open it any time after.
 func (s *Shell) firstRunSetup(st []toolchain.Status) {
 	p := s.app.Preferences()
-	if s.opts.SetupWizard {
-		if !p.Bool(prefSetupDone) && s.setup == nil {
-			s.logf("First start: opening the setup wizard")
-			s.openSetupWizard()
-		}
-		return
-	}
-	if p.Bool(prefSetupOffered) {
+	if s.opts.SetupWizard || p.Bool(prefSetupOffered) {
 		return
 	}
 	var needed []string

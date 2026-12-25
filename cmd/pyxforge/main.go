@@ -125,6 +125,7 @@ func main() {
 		}
 		// How long the start took, in the Log tab. The aim is under 1.5 s.
 		s.LogStartup(time.Since(began))
+		s.FirstStart()
 		measure := os.Getenv("PYXFORGE_STARTUP_TIME") != "" // for measuring from outside
 		s.WatchStalls(func(d time.Duration) {
 			if measure {

@@ -63,6 +63,8 @@ toolchains are kept.
 - A window that grows shows more of the file and of the terminal at once, not after the next key.
 - The right sidebar comes back when a window that was too narrow for it is made wider.
 - Tooltips show in dialogs and in Settings, and name the key a command has after you changed it.
+- On the first start the setup wizard opens with the window. It came seconds later, over what you had begun.
+- The command palette finds the word you typed before letters scattered over a name.
 - An open diff follows a stage, a commit and a save.
 - The Outline names the local labels of assembly files.
 - A panel of the right sidebar that you show is scrolled into view.

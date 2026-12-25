@@ -39,8 +39,8 @@ func findCheck(o fyne.CanvasObject, label string) *widget.Check {
 	return nil
 }
 
-// TestSetupWizard walks the first-start wizard as someone new would: it opens after the first
-// tool check, the systems profile's tools are listed as found or missing, the missing NASM is
+// TestSetupWizard walks the first-start wizard as someone new would: it opens with the window and waits
+// for the tool check, the systems profile's tools are listed as found or missing, the missing NASM is
 // offered from a toolchain PyxForge manages and really installed (from a local test server),
 // and finishing records that setup was done, so it does not open again; Help brings it back.
 func TestSetupWizard(t *testing.T) {
@@ -70,12 +70,18 @@ func TestSetupWizard(t *testing.T) {
 	}
 	st := []toolchain.Status{{Tool: tool("nasm")}, {Tool: tool("git"), Path: "git", Version: "2.55.0", Source: toolchain.SourcePath}}
 
-	s.applyTools(st, false) // the first check opens the wizard
+	s.FirstStart()
 	w := s.setup
 	if w == nil {
-		t.Fatal("the first tool check did not open the setup wizard")
+		t.Fatal("the first start did not open the setup wizard")
 	}
 	page := func() string { return strings.Join(texts(w.body), "\n") }
+	w.go_(2)
+	if p := page(); !strings.Contains(p, "Checking which tools are on this computer") {
+		t.Errorf("before the tool check the tools step says:\n%s", p)
+	}
+	w.go_(0)
+	s.applyTools(st, false)
 	if w.step != 0 || !strings.Contains(w.count.Text, "Step 1 of 5") || !w.back.Disabled() {
 		t.Fatalf("not on its first step: %q, back enabled %v", w.count.Text, !w.back.Disabled())
 	}
@@ -113,6 +119,7 @@ func TestSetupWizard(t *testing.T) {
 		t.Fatal("Finish did not close the wizard and record it")
 	}
 
+	s.FirstStart()
 	s.applyTools(st, false)
 	if s.setup != nil {
 		t.Error("the wizard opened again after it was finished")
