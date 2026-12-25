@@ -9,7 +9,7 @@ notes unless you prefer otherwise.
 
 ## Supported versions
 
-The latest release, which is the 3.1 Beta, gets security fixes.
+The latest release, which is the 3.2 Beta, gets security fixes.
 
 ## Scope
 

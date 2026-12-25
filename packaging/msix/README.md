@@ -8,19 +8,19 @@ PyxForge is not in the Store yet.
 On Windows with Go, a C compiler for cgo, Git and the Windows SDK (for `makeappx.exe`):
 
 ```powershell
-go run ./tools/winpkg -version 3.1.0 -no-installer
-go run ./tools/msixpkg -version 3.1.0 -identity-name "<Name>" -publisher "<CN=…>" -publisher-display-name "<Display name>"
+go run ./tools/winpkg -version 3.2.0 -no-installer
+go run ./tools/msixpkg -version 3.2.0 -identity-name "<Name>" -publisher "<CN=…>" -publisher-display-name "<Display name>"
 ```
 
-`dist\msix\PyxForge-3.1.0-x64.msix` is the package to upload; `dist\msix\layout` is its contents.
+`dist\msix\PyxForge-3.2.0-x64.msix` is the package to upload; `dist\msix\layout` is its contents.
 The same runs in GitHub Actions: **Actions › MSIX package › Run workflow**, with the version and
 the three identity values; the package is kept as the run's artifact.
 
 - **Identity.** `Name`, `Publisher` and `PublisherDisplayName` must match Partner Center's
   Product identity page for the reserved name. Without them, the package carries
   `PLACEHOLDER…` values: it installs for testing, and Partner Center rejects it.
-- **Version.** Four numbers, the last 0 (the Store keeps it): 3.1.0 and 3.1.0-rc.1 are both
-  3.1.0.0, so an update must raise the first three.
+- **Version.** Four numbers, the last 0 (the Store keeps it): 3.2.0 and 3.2.0-rc.1 are both
+  3.2.0.0, so an update must raise the first three.
 - **Contents.** Exactly the files the installer and the portable archive hold (PyxForge.exe,
   pyxforge.com, the bundled MinGit, licenses and notices), built twice and checked
   byte-identical by `tools/winpkg`, which also checks that no program needs a DLL a clean Windows
@@ -48,5 +48,5 @@ The Windows App Certification Kit (Windows SDK, `appcert.exe`, run as administra
 Store's local checks on the `.msix`:
 
 ```powershell
-& "${env:ProgramFiles(x86)}\Windows Kits\10\App Certification Kit\appcert.exe" test -appxpackagepath dist\msix\PyxForge-3.1.0-x64.msix -reportoutputpath $env:TEMP\wack.xml
+& "${env:ProgramFiles(x86)}\Windows Kits\10\App Certification Kit\appcert.exe" test -appxpackagepath dist\msix\PyxForge-3.2.0-x64.msix -reportoutputpath $env:TEMP\wack.xml
 ```

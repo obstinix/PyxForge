@@ -12,7 +12,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: Release version (such as 3.1.0); the package version is its first three numbers and 0
+        description: Release version (such as 3.2.0); the package version is its first three numbers and 0
         required: true
       identity_name:
         description: Package/Identity/Name from Partner Center (empty for a placeholder)
