@@ -15,6 +15,7 @@ import (
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/canvas"
 	"fyne.io/fyne/v2/container"
+	"fyne.io/fyne/v2/driver/desktop"
 	"fyne.io/fyne/v2/layout"
 	fynetheme "fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
@@ -426,6 +427,51 @@ func (v *View) SetText(src string) {
 	v.rich.Refresh()
 	v.scroll.Refresh() // the page is as high as its new text
 }
+
+// The page takes the keyboard, so that it can be read without a mouse: arrows, Page Up and Down, Space, Home
+// and End scroll it.
+var _ fyne.Focusable = (*View)(nil)
+
+func (v *View) FocusGained() {}
+func (v *View) FocusLost()   {}
+
+func (v *View) TypedRune(r rune) {
+	if r == ' ' {
+		v.TypedKey(&fyne.KeyEvent{Name: fyne.KeyPageDown})
+	}
+}
+
+func (v *View) TypedKey(ev *fyne.KeyEvent) {
+	line := 3 * theme.TextBody // two lines of text, about
+	page := v.scroll.Size().Height - 2*line
+	switch ev.Name {
+	case fyne.KeyDown:
+		v.scrollBy(line)
+	case fyne.KeyUp:
+		v.scrollBy(-line)
+	case fyne.KeyPageDown:
+		v.scrollBy(page)
+	case fyne.KeyPageUp:
+		v.scrollBy(-page)
+	case fyne.KeyHome:
+		v.scroll.ScrollToTop()
+	case fyne.KeyEnd:
+		v.scroll.ScrollToBottom()
+	}
+}
+
+func (v *View) scrollBy(d float32) {
+	end := v.scroll.Content.Size().Height - v.scroll.Size().Height
+	v.scroll.ScrollToOffset(fyne.NewPos(0, max(min(v.scroll.Offset.Y+d, end), 0)))
+}
+
+// MouseDown gives the page the keyboard, as a click in the editor does.
+func (v *View) MouseDown(*desktop.MouseEvent) {
+	if c := fyne.CurrentApp().Driver().CanvasForObject(v); c != nil {
+		c.Focus(v)
+	}
+}
+func (v *View) MouseUp(*desktop.MouseEvent) {}
 
 // Jump scrolls to the heading a link such as #known-limits names, and says whether there is one.
 func (v *View) Jump(anchor string) bool {

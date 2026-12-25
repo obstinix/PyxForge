@@ -115,6 +115,7 @@ func (s *Shell) openDoc(name string) {
 	bar := container.NewBorder(nil, nil, nil, text, container.New(layout.NewCustomPaddedLayout(0, 0, theme.Space3, theme.Space3),
 		container.NewVBox(layout.NewSpacer(), where, layout.NewSpacer())))
 	s.notesHost().preview(p, title, container.New(layout.NewCustomPaddedVBoxLayout(0), bar, kit.NewRule(false)))
+	s.FocusEditor() // the page is read with the keyboard too
 }
 
 // chooseDoc lists the shipped documents in the palette (Help > Documentation).

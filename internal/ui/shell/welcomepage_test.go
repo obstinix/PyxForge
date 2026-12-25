@@ -331,6 +331,9 @@ func TestWhatsNew(t *testing.T) {
 	if tab == nil || tab.Text != "Changelog" || s.settingsUI != nil {
 		t.Fatalf("the tab in front is %v, Settings open %v", tab, s.settingsUI != nil)
 	}
+	if _, ok := s.win.Canvas().Focused().(*mdview.View); !ok {
+		t.Errorf("the keys go to %T, not to the page", s.win.Canvas().Focused())
+	}
 	s.openChangelog()
 	if n := len(s.allTabs()); n != 1 {
 		t.Errorf("%d tabs; the page is one, however often it is opened", n)

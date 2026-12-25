@@ -236,3 +236,27 @@ func TestJump(t *testing.T) {
 		t.Error("a heading that is not there was found")
 	}
 }
+
+// TestPageKeys: a page is read with the keyboard alone.
+func TestPageKeys(t *testing.T) {
+	test.NewTempApp(t)
+	v := New()
+	w := test.NewTempWindow(t, v)
+	w.Resize(fyne.NewSize(500, 200))
+	v.SetText(strings.Repeat("Text.\n\n", 80))
+	w.Canvas().Focus(v)
+	at := func(k fyne.KeyName) float32 {
+		w.Canvas().Focused().TypedKey(&fyne.KeyEvent{Name: k})
+		return v.scroll.Offset.Y
+	}
+	down := at(fyne.KeyDown)
+	page := at(fyne.KeyPageDown)
+	end := at(fyne.KeyEnd)
+	if down <= 0 || page <= down+50 || end <= page || at(fyne.KeyPageDown) != end || at(fyne.KeyPageUp) >= end || at(fyne.KeyHome) != 0 || at(fyne.KeyUp) != 0 {
+		t.Errorf("down %v, page %v, end %v, then %v", down, page, end, v.scroll.Offset.Y)
+	}
+	test.Type(v, " ")
+	if v.scroll.Offset.Y == 0 {
+		t.Error("Space does not turn the page")
+	}
+}

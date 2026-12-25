@@ -6,7 +6,11 @@ import (
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/widget"
+
+	"github.com/obstinix/PyxForge/internal/ui/graphview"
+	"github.com/obstinix/PyxForge/internal/ui/hexview"
 	"github.com/obstinix/PyxForge/internal/ui/kit"
+	"github.com/obstinix/PyxForge/internal/ui/mdview"
 )
 
 // region is one keyboard-navigable part of the workbench. Exactly one is active: the one that
@@ -73,13 +77,41 @@ func (s *Shell) FocusExplorer() {
 // FocusEditor makes the editor the active region and gives its document keyboard focus.
 func (s *Shell) FocusEditor() {
 	c := s.win.Canvas()
-	switch sel := s.editors.Selected(); {
-	case s.nat != nil && s.nat.docs[sel] != nil:
+	sel := s.editors.Selected()
+	if s.nat != nil && s.nat.docs[sel] != nil {
 		c.Focus(s.nat.docs[sel].ed)
-	default:
+	} else if p := pageIn(sel); p != nil {
+		c.Focus(p)
+	} else {
 		c.Unfocus()
 	}
 	s.activate(regionEditor)
+}
+
+// pageIn is what takes the keys in a tab that is no document: a page to read, a file's bytes or the graph.
+func pageIn(it *container.TabItem) fyne.Focusable {
+	var find func(o fyne.CanvasObject) fyne.Focusable
+	find = func(o fyne.CanvasObject) fyne.Focusable {
+		switch x := o.(type) {
+		case *mdview.View:
+			return x
+		case *hexview.View:
+			return x
+		case *graphview.View:
+			return x
+		case *fyne.Container:
+			for _, ch := range x.Objects {
+				if p := find(ch); p != nil {
+					return p
+				}
+			}
+		}
+		return nil
+	}
+	if it == nil {
+		return nil
+	}
+	return find(it.Content)
 }
 
 // focusWelcome gives the Welcome page's first row keyboard focus, when that page is shown: the
