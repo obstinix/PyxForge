@@ -39,7 +39,10 @@ func (s *Shell) newGroup() *kit.Tabs {
 		}
 		if it == s.welcome {
 			s.win.Canvas().Unfocus()
+		} else if !quiet && s.docOf(it) == nil {
+			s.focusTab(it)
 		}
+		s.keysInFront()
 		s.syncEditor()
 		s.forge.activeChanged() // Backlinks follow the active file too
 	}

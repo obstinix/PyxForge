@@ -76,16 +76,40 @@ func (s *Shell) FocusExplorer() {
 
 // FocusEditor makes the editor the active region and gives its document keyboard focus.
 func (s *Shell) FocusEditor() {
-	c := s.win.Canvas()
-	sel := s.editors.Selected()
-	if s.nat != nil && s.nat.docs[sel] != nil {
-		c.Focus(s.nat.docs[sel].ed)
-	} else if p := pageIn(sel); p != nil {
-		c.Focus(p)
-	} else {
-		c.Unfocus()
-	}
+	s.focusTab(s.editors.Selected())
 	s.activate(regionEditor)
+}
+
+// focusTab gives the keyboard to what a tab shows, a document or a page, or to nothing.
+func (s *Shell) focusTab(it *container.TabItem) {
+	if f := s.keysOf(it); f != nil {
+		s.win.Canvas().Focus(f)
+	} else {
+		s.win.Canvas().Unfocus()
+	}
+}
+
+// keysInFront takes the keyboard from a tab that another one has covered. What was typed went on into a
+// document nobody saw, with a hex view, the graph or a preview in front.
+func (s *Shell) keysInFront() {
+	has := s.win.Canvas().Focused()
+	if has == nil {
+		return
+	}
+	for _, it := range s.allTabs() {
+		if g := s.groupOf(it); g.Selected() != it && s.keysOf(it) == has {
+			s.focusTab(g.Selected())
+			return
+		}
+	}
+}
+
+// keysOf is what takes the keys in a tab, or nil.
+func (s *Shell) keysOf(it *container.TabItem) fyne.Focusable {
+	if d := s.docOf(it); d != nil {
+		return d.ed
+	}
+	return pageIn(it)
 }
 
 // pageIn is what takes the keys in a tab that is no document: a page to read, a file's bytes or the graph.

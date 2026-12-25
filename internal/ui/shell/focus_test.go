@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"fyne.io/fyne/v2"
+	"fyne.io/fyne/v2/container"
 )
 
 // TestOpeningFromTheExplorerFocusesTheEditor replays what a tap on a tree row does in Fyne:
@@ -98,5 +99,43 @@ func TestEditorShortcutRunsOnce(t *testing.T) {
 	}
 	if len(s.editors.Items) != 2 {
 		t.Errorf("Ctrl+W closed %d tabs", 3-len(s.editors.Items))
+	}
+}
+
+// TestTypingStaysInSight: with a file's bytes, a page or the graph in front, what is typed does not go into
+// the document behind it, however that tab came to the front.
+func TestTypingStaysInSight(t *testing.T) {
+	s, root, _ := newNativeShell(t, map[string]string{"blob.bin": "\x00\x01\x02\x03", "a.txt": "alpha\n", "b.txt": "beta\n"})
+	open := func(name string) *container.TabItem {
+		s.OpenFile(filepath.Join(root, name))
+		return s.editors.Selected()
+	}
+	blob, a, b := open("blob.bin"), open("a.txt"), open("b.txt")
+	s.openDoc("CHANGELOG.md")
+	page := s.editors.Selected()
+	s.openGraph()
+	graph := s.editors.Selected()
+	for _, tab := range []struct {
+		name string
+		it   *container.TabItem
+	}{{"bytes", blob}, {"page", page}, {"graph", graph}, {"document", b}} {
+		for _, quiet := range []bool{false, true} {
+			s.selectTab(a, false)
+			s.FocusEditor()
+			if s.win.Canvas().Focused() != fyne.Focusable(s.docOf(a).ed) {
+				t.Fatal("a.txt does not have the keyboard")
+			}
+			if quiet {
+				s.selectTab(tab.it, false)
+			} else {
+				s.editors.Select(tab.it)
+			}
+			if f := s.win.Canvas().Focused(); f != nil {
+				f.TypedRune('X')
+			}
+			if s.docOf(a).ed.Buf.Modified() {
+				t.Fatalf("%s in front, quietly %v: the letter went into a.txt behind it", tab.name, quiet)
+			}
+		}
 	}
 }

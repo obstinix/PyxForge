@@ -60,6 +60,8 @@ kept.
 
 - Keyboard shortcuts work wherever the cursor is. In the explorer, in Search and in every other text field of a
   panel they did nothing. With a dialog open they wait: Ctrl+W used to close the file behind Settings.
+- With a binary file, the graph or a preview in front, what you typed went unseen into the text file behind it. The
+  tab in front takes the keys now: a page scrolls with the arrows, Page Up and Down, Space, Home and End.
 - Pause in the Debugger panel pauses the program, and stopping and restarting the debugger work for a machine in
   QEMU too.
 - A window that grows shows more of the file and of the terminal at once, not after the next key.
