@@ -4,9 +4,9 @@ Versions follow [Semantic Versioning](https://semver.org).
 
 ## 3.2.0-beta.1 (2026-12-25)
 
-A refinement of 3.1: a new face, eight more themes, a terminal that loses nothing, a better installer, and
-many faults put right. Run the installer over any earlier version; your settings, layouts, projects and
-toolchains are kept.
+A refinement of 3.1: a new face, eight more themes, a terminal that keeps its text, a better installer, and many
+faults put right. Run the installer over any earlier version; your settings, layouts, projects and toolchains are
+kept.
 
 ### New
 
@@ -78,7 +78,8 @@ toolchains are kept.
 - The installer is not code-signed, so Windows SmartScreen warns the first time.
 - macOS: not yet. Coming soon. On Linux you build PyxForge from its source.
 - Command blocks, with each command's exit status and duration, need PowerShell, bash, zsh or fish; Command Prompt
-  and WSL shells work without them. Emoji are not drawn in the terminal.
+  and WSL shells work without them. Emoji are not drawn in the terminal, and changing its size again and again
+  while a program prints fast can still lose a line.
 - Python, JavaScript, Go and Java are debugged at their own debugger's command line. Rust programs built for
   the MSVC target cannot be debugged.
 - Screen readers cannot read the window.
