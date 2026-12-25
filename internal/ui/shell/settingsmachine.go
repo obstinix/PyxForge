@@ -10,7 +10,6 @@ import (
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/container"
-	"fyne.io/fyne/v2/layout"
 
 	"github.com/obstinix/PyxForge/internal/config"
 	"github.com/obstinix/PyxForge/internal/git"
@@ -18,7 +17,6 @@ import (
 	"github.com/obstinix/PyxForge/internal/ui/icons"
 	"github.com/obstinix/PyxForge/internal/ui/kit"
 	"github.com/obstinix/PyxForge/internal/ui/notifications"
-	"github.com/obstinix/PyxForge/internal/ui/theme"
 )
 
 // Settings › Machine and Settings › Source Control. Machine: what this project's
@@ -87,7 +85,7 @@ func (m *settingsModal) machinePage() *settingsPage {
 	}
 	accelAbout += "; breakpoints and stepping may then be less exact. A project that sets -accel in [qemu] extra_args keeps its own."
 
-	p.content = container.New(layout.NewCustomPaddedVBoxLayout(theme.Space4),
+	p.content = settingGroups(
 		kit.NewSettingGroup("This project", m.projectMachineRow(p)),
 		kit.NewSettingGroup("Every project",
 			m.row(p, prefMachineAccel, "Accelerator", accelAbout, accel, "qemu", "whpx", "kvm", "hypervisor", "speed", "tcg"),
@@ -239,7 +237,7 @@ func (m *settingsModal) sourceControlPage() *settingsPage {
 	})
 	fetch.Label = "Fetch in the background"
 	field := func(e *dialogEntry) fyne.CanvasObject { return container.New(&fixedWidth{w: 260}, e) }
-	p.content = container.New(layout.NewCustomPaddedVBoxLayout(theme.Space4),
+	p.content = settingGroups(
 		kit.NewSettingGroup("Identity",
 			m.row(p, "", "Name", "The author of your commits.", field(name), "user.name", "author", "identity"),
 			m.row(p, "", "Email", "Your commits' email. A host's private address (as GitHub's noreply one) keeps yours out of the history.", field(email), "user.email", "author", "identity"),

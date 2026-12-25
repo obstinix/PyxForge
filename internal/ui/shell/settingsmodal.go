@@ -163,7 +163,7 @@ func (s *Shell) newSettingsModal() *settingsModal {
 	m.close = kit.NewButtonWithIcon("Close settings", icons.X, s.closeSettings)
 	m.close.Variant = kit.ButtonIcon
 	m.scroll = container.NewVScroll(container.NewStack())
-	m.results = container.NewVBox()
+	m.results = settingGroups()
 	m.resultsScroll = container.NewVScroll(container.New(layout.NewCustomPaddedLayout(theme.Space4, theme.Space4, theme.Space6, theme.Space6), m.results))
 	m.resultsScroll.Hide()
 
@@ -217,6 +217,11 @@ func (m *settingsModal) page(id string) *settingsPage {
 		}
 	}
 	return nil
+}
+
+// settingGroups are a page's groups, one under the other, with the same space between them on every page.
+func settingGroups(o ...fyne.CanvasObject) *fyne.Container {
+	return container.New(layout.NewCustomPaddedVBoxLayout(theme.Space4), o...)
 }
 
 // find shows the rows of every page that match query, grouped under their pages, and all of a page
@@ -310,7 +315,7 @@ func (m *settingsModal) generalPage() *settingsPage {
 	welcome := kit.NewSwitch(s.app.Preferences().BoolWithFallback(prefWelcome, true), func(on bool) { s.app.Preferences().SetBool(prefWelcome, on) })
 	welcome.Label = "Welcome page at start-up"
 	open := func(name string) *kit.Button { return kit.NewButton("Open", func() { s.openDoc(name) }) }
-	p.content = container.New(layout.NewCustomPaddedVBoxLayout(theme.Space6),
+	p.content = settingGroups(
 		kit.NewSettingGroup("",
 			m.row(p, "", "Version "+info.Version, built,
 				kit.NewButton("Check for updates", s.checkForUpdates), "update", "release", "build").
@@ -404,7 +409,7 @@ func (m *settingsModal) appearancePage() *settingsPage {
 	motion.Label = "Reduce motion"
 	art := kit.NewSwitch(ASCIIArt(s.app), func(on bool) { s.app.Preferences().SetBool(prefASCIIArt, on); s.syncArt() })
 	art.Label = "ASCII artwork"
-	p.content = container.New(layout.NewCustomPaddedVBoxLayout(theme.Space4),
+	p.content = settingGroups(
 		kit.NewSettingGroup("",
 			m.row(p, prefPalette, "Theme", "System follows the operating system: light uses Ink & Paper, dark uses Smoked Kraft.", nil, "dark", "light", "colours", "palette")),
 		cardGroups,
@@ -455,7 +460,7 @@ func (m *settingsModal) terminalPage() *settingsPage {
 		m.row(p, prefTerminalTextSize, "Text size", "The size of text in the terminal, in points.",
 			s.textSizeControl(prefTerminalTextSize, "$ git status --short && make -j8"), "font", "zoom"),
 	)
-	p.content = container.NewVBox(p.content, kit.NewSettingGroup("Look", m.termLookRows(p)...))
+	p.content = settingGroups(p.content, kit.NewSettingGroup("Look", m.termLookRows(p)...))
 	return p
 }
 
@@ -514,7 +519,7 @@ func (m *settingsModal) hotkeysPage() *settingsPage {
 	resetAll.OnTapped = func() { s.resetAllKeys(); refill() }
 	note := m.row(p, "", "Changing keys", "“Change” gives a command the next key you press with Ctrl or Ctrl+Shift; a key another command has is taken from it after you say so. Alt is never used, nor the editor's own keys. The keymap document explains why.",
 		resetAll, "rebind", "shortcut", "keybinding", "reset")
-	p.content = container.New(layout.NewCustomPaddedVBoxLayout(theme.Space4), kit.NewSettingGroup("", note), filter, list)
+	p.content = settingGroups(kit.NewSettingGroup("", note), filter, list)
 	return p
 }
 
@@ -534,7 +539,7 @@ func (m *settingsModal) toolchainsPage() *settingsPage {
 
 func (m *settingsModal) trustPage() *settingsPage {
 	p := &settingsPage{id: "trust", title: "Trusted folders", icon: icons.Flag}
-	p.content = container.New(layout.NewCustomPaddedVBoxLayout(theme.Space4),
+	p.content = settingGroups(
 		kit.NewSettingGroup("", m.row(p, "", "Trusted folders",
 			"PyxForge runs a project's builds, machine, files and Git hooks only in folders you trust, and asks the first time; folders inside a trusted one are trusted too.",
 			nil, "security", "trust", "revoke")),
