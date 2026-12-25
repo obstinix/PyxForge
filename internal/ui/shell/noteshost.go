@@ -52,7 +52,13 @@ type notePreview struct {
 
 func (s *Shell) notesHost() *notesHost {
 	if s.forge == nil {
-		s.forge = &notesHost{s: s, previews: map[string]*notePreview{}}
+		h := &notesHost{s: s, previews: map[string]*notePreview{}}
+		s.forge = h
+		s.onWindowAppearance(func() { // code and tables are drawn in the theme's colours
+			for p := range h.previews {
+				h.refreshPreview(p)
+			}
+		})
 	}
 	return s.forge
 }

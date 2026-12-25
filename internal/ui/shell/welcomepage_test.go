@@ -14,6 +14,7 @@ import (
 	"github.com/obstinix/PyxForge/internal/ui/asciiart"
 	"github.com/obstinix/PyxForge/internal/ui/kit"
 	"github.com/obstinix/PyxForge/internal/ui/mdview"
+	"github.com/obstinix/PyxForge/internal/ui/theme"
 	"github.com/obstinix/PyxForge/internal/workspace"
 )
 
@@ -343,6 +344,12 @@ func TestWhatsNew(t *testing.T) {
 	}
 	if !h.previews[docPath("ACCESSIBILITY.md")].view.Jump("screen-readers") {
 		t.Error("no heading for #screen-readers")
+	}
+	page := h.previews[docPath("KEYMAP.md")].view
+	before := page.Segments()[0]
+	s.SetSelection(theme.Selection{PaletteID: theme.InkPaper.ID, AccentID: theme.Amber.ID})
+	if page.Segments()[0] == before {
+		t.Error("the page is not drawn again in the new theme")
 	}
 	for _, it := range s.allTabs() {
 		s.removeTab(it)
