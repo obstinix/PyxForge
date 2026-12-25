@@ -129,6 +129,9 @@ func (b *Backdrop) inkFor() Ink {
 
 // ask has the page printed again on a worker if its size, its scale or the theme changed.
 func (b *Backdrop) ask() {
+	if b.Hidden { // switched off: nothing is printed for it
+		return
+	}
 	size := b.Size()
 	c := fyne.CurrentApp().Driver().CanvasForObject(b)
 	if size.Width <= 0 || size.Height <= 0 || c == nil {

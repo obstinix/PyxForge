@@ -328,3 +328,22 @@ func BenchmarkTurn(b *testing.B) {
 		p.swap()
 	}
 }
+
+// TestHiddenBackdrop: switched off, the page is not printed; shown again, it is asked for.
+func TestHiddenBackdrop(t *testing.T) {
+	test.NewTempApp(t)
+	b := NewBackdrop(View{X: 0.7, Y: 0.5})
+	b.Dispatch = func(func()) {}
+	b.Hidden = true
+	w := test.NewTempWindow(t, b)
+	w.Resize(fyne.NewSize(300, 200))
+	b.Refresh()
+	if b.asked != (request{}) {
+		t.Error("a hidden page was printed")
+	}
+	b.Hidden = false
+	b.Refresh()
+	if b.asked == (request{}) {
+		t.Error("the page was not asked for when it was shown")
+	}
+}
