@@ -43,8 +43,8 @@ func TestMissingToolIsOffered(t *testing.T) {
 	s, root, q := newEditorShell(t)
 	s.win.Resize(fyne.NewSize(1200, 800))
 	packages, look := managed.Packages, lookInstaller
-	t.Cleanup(func() { managed.Packages, lookInstaller = packages, look })
-	managed.Packages = nil
+	t.Cleanup(func() { lookInstaller = look; managed.SwapPackages(packages) })
+	managed.SwapPackages(nil)
 	have := true
 	lookInstaller = func(string) (string, error) {
 		if have {
@@ -70,7 +70,7 @@ func TestMissingToolIsOffered(t *testing.T) {
 	if got := strings.Join(ask("nasm"), "|"); got != "Cancel|Doctor…" {
 		t.Errorf("without its installer: %s", got)
 	}
-	managed.Packages = packages
+	managed.SwapPackages(packages)
 	if _, ok := managedFor("nasm"); ok {
 		if got := strings.Join(ask(`C:\tools\nasm.exe`), "|"); got != "Cancel|Doctor…|Install" {
 			t.Errorf("with a package of PyxForge's: %s", got)

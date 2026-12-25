@@ -7,7 +7,10 @@
 // It is not named runtime, after the standard library package every caller also imports.
 package managed
 
-import "runtime"
+import (
+	"runtime"
+	"sync"
+)
 
 // Package is one archive PyxForge can install.
 type Package struct {
@@ -129,9 +132,25 @@ var Packages = []Package{
 // ForPlatform lists the packages for this machine.
 func ForPlatform() []Package { return forPlatform(runtime.GOOS, runtime.GOARCH) }
 
+// packagesMu guards Packages. Only tests change it, with SwapPackages, while a worker that looks for a tool may
+// be reading it.
+var packagesMu sync.RWMutex
+
+// SwapPackages puts other packages in place of Packages and returns those it had, for tests.
+func SwapPackages(ps []Package) []Package {
+	packagesMu.Lock()
+	defer packagesMu.Unlock()
+	old := Packages
+	Packages = ps
+	return old
+}
+
 func forPlatform(goos, goarch string) []Package {
+	packagesMu.RLock()
+	all := Packages
+	packagesMu.RUnlock()
 	var out []Package
-	for _, p := range Packages {
+	for _, p := range all {
 		if p.GOOS == goos && p.GOARCH == goarch {
 			out = append(out, p)
 		}

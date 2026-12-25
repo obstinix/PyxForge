@@ -31,10 +31,10 @@ func TestToolchains(t *testing.T) {
 	defer srv.Close()
 
 	oldPkgs, oldNew := managed.Packages, newManager
-	t.Cleanup(func() { managed.Packages, newManager = oldPkgs, oldNew })
-	managed.Packages = []managed.Package{{ID: "tc", Name: "Test toolchain", Version: "1.0", GOOS: runtime.GOOS, GOARCH: runtime.GOARCH,
+	t.Cleanup(func() { newManager = oldNew; managed.SwapPackages(oldPkgs) })
+	managed.SwapPackages([]managed.Package{{ID: "tc", Name: "Test toolchain", Version: "1.0", GOOS: runtime.GOOS, GOARCH: runtime.GOARCH,
 		URL: srv.URL + "/tc.zip", SHA256: hex.EncodeToString(sum[:]), Size: int64(len(archive)),
-		Bin: []string{"tc/bin"}, Requires: []string{"tc/bin/cc.exe"}, Provides: []string{"cc"}, License: "MIT", Source: "here"}}
+		Bin: []string{"tc/bin"}, Requires: []string{"tc/bin/cc.exe"}, Provides: []string{"cc"}, License: "MIT", Source: "here"}})
 	root := t.TempDir()
 	m := &managed.Manager{Root: filepath.Join(root, "toolchains"), Downloads: filepath.Join(root, "dl")}
 	newManager = func() (*managed.Manager, error) { return m, nil }

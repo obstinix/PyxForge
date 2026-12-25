@@ -222,8 +222,8 @@ func TestDoctor(t *testing.T) {
 
 func TestDoctorCommands(t *testing.T) {
 	old := managed.Packages // the tools' own hints, not PyxForge's installs
-	t.Cleanup(func() { managed.Packages = old })
-	managed.Packages = nil
+	t.Cleanup(func() { managed.SwapPackages(old) })
+	managed.SwapPackages(nil)
 	gos := []string{"windows", "linux", "darwin"}
 	hints := func(h string) map[string]string {
 		m := map[string]string{}

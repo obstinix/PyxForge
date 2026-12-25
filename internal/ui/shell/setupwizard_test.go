@@ -54,10 +54,10 @@ func TestSetupWizard(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.Write(archive) }))
 	defer srv.Close()
 	old := managed.Packages
-	t.Cleanup(func() { managed.Packages = old })
-	managed.Packages = []managed.Package{{ID: "tc", Name: "Test toolchain", Version: "1.0", GOOS: runtime.GOOS, GOARCH: runtime.GOARCH,
+	t.Cleanup(func() { managed.SwapPackages(old) })
+	managed.SwapPackages([]managed.Package{{ID: "tc", Name: "Test toolchain", Version: "1.0", GOOS: runtime.GOOS, GOARCH: runtime.GOARCH,
 		URL: srv.URL + "/tc.zip", SHA256: hex.EncodeToString(sum[:]), Size: 2_000_000, Bin: []string{"tc/bin"},
-		Requires: []string{"tc/bin/nasm.exe"}, Provides: []string{"nasm"}, About: "An assembler for the test", License: "MIT", Source: "here"}}
+		Requires: []string{"tc/bin/nasm.exe"}, Provides: []string{"nasm"}, About: "An assembler for the test", License: "MIT", Source: "here"}})
 	pkg := managed.Packages[0]
 	dir := t.TempDir()
 	m := &managed.Manager{Root: filepath.Join(dir, "toolchains"), Downloads: filepath.Join(dir, "dl"), LogFile: filepath.Join(dir, "log.txt")}
@@ -200,10 +200,10 @@ func TestSetupWizardInstallsByCommand(t *testing.T) {
 // and the steps keep one width.
 func TestSetupWizardOffersAToolchainOnce(t *testing.T) {
 	old := managed.Packages
-	t.Cleanup(func() { managed.Packages = old })
-	managed.Packages = []managed.Package{{ID: "tc", Name: "Test toolchain", Version: "1.0", GOOS: runtime.GOOS, GOARCH: runtime.GOARCH,
+	t.Cleanup(func() { managed.SwapPackages(old) })
+	managed.SwapPackages([]managed.Package{{ID: "tc", Name: "Test toolchain", Version: "1.0", GOOS: runtime.GOOS, GOARCH: runtime.GOARCH,
 		URL: "http://127.0.0.1:1/tc.zip", SHA256: "00", Size: 2_000_000, Bin: []string{"tc/bin"},
-		Provides: []string{"nasm", "gdb", "make"}, About: "x"}}
+		Provides: []string{"nasm", "gdb", "make"}, About: "x"}})
 	dir := t.TempDir()
 	m := &managed.Manager{Root: filepath.Join(dir, "tc"), Downloads: filepath.Join(dir, "dl"), LogFile: filepath.Join(dir, "log.txt")}
 	q := make(queue, 64)

@@ -33,10 +33,10 @@ func TestDependencyManager(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.Write(archive) }))
 	defer srv.Close()
 	old := managed.Packages
-	t.Cleanup(func() { managed.Packages = old })
-	managed.Packages = []managed.Package{{ID: "tc", Name: "Test toolchain", Version: "1.0", GOOS: runtime.GOOS, GOARCH: runtime.GOARCH,
+	t.Cleanup(func() { managed.SwapPackages(old) })
+	managed.SwapPackages([]managed.Package{{ID: "tc", Name: "Test toolchain", Version: "1.0", GOOS: runtime.GOOS, GOARCH: runtime.GOARCH,
 		URL: srv.URL + "/tc.zip", SHA256: hex.EncodeToString(sum[:]), Size: 2_000_000, Bin: []string{"tc/bin"},
-		Requires: []string{"tc/bin/nasm.exe"}, Provides: []string{"nasm"}, About: "An assembler for the test", License: "MIT", Source: "here"}}
+		Requires: []string{"tc/bin/nasm.exe"}, Provides: []string{"nasm"}, About: "An assembler for the test", License: "MIT", Source: "here"}})
 	pkg := managed.Packages[0]
 
 	dir := t.TempDir()
@@ -107,9 +107,9 @@ func TestDependencyManager(t *testing.T) {
 // can install, opens the Dependency Manager; later checks, or a missing optional tool, do not.
 func TestFirstRunSetup(t *testing.T) {
 	old := managed.Packages
-	t.Cleanup(func() { managed.Packages = old })
-	managed.Packages = []managed.Package{{ID: "tc", Name: "Test toolchain", Version: "1.0", GOOS: runtime.GOOS, GOARCH: runtime.GOARCH,
-		Provides: []string{"nasm", "make"}}}
+	t.Cleanup(func() { managed.SwapPackages(old) })
+	managed.SwapPackages([]managed.Package{{ID: "tc", Name: "Test toolchain", Version: "1.0", GOOS: runtime.GOOS, GOARCH: runtime.GOARCH,
+		Provides: []string{"nasm", "make"}}})
 	byID := func(id string) toolchain.Tool {
 		return toolchain.Tools[slices.IndexFunc(toolchain.Tools, func(tool toolchain.Tool) bool { return tool.ID == id })]
 	}

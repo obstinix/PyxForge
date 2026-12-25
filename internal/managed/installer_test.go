@@ -59,8 +59,8 @@ func TestInstallerPackage(t *testing.T) {
 	p := installerPkg(srv.URL+"/setup.exe", setup)
 	p.GOOS, p.GOARCH = runtime.GOOS, runtime.GOARCH // BinDirs lists this platform's packages
 	old := Packages
-	t.Cleanup(func() { Packages = old })
-	Packages = []Package{p}
+	t.Cleanup(func() { SwapPackages(old) })
+	SwapPackages([]Package{p})
 	dir := filepath.Join(programs, "qemu")
 
 	if err := m.Install(context.Background(), p, nil); err != nil {

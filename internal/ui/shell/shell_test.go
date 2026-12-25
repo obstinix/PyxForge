@@ -374,8 +374,8 @@ func TestKeyboardReachesEveryControl(t *testing.T) {
 // doctor: every tool in the Log, missing tools on demand; the editor needs none of them.
 func TestToolchainReport(t *testing.T) {
 	old := managed.Packages // the tools' own hints, and no first-run offer of PyxForge's installs
-	t.Cleanup(func() { managed.Packages = old })
-	managed.Packages = nil
+	t.Cleanup(func() { managed.SwapPackages(old) })
+	managed.SwapPackages(nil)
 	s, _ := newTestShell(t)
 	gcc := toolchain.Tool{ID: "gcc", Label: "GCC"}
 	qemu := toolchain.Tool{ID: "qemu-x86_64", Label: "QEMU (x86-64)", Hint: map[string]string{runtime.GOOS: "get qemu"}}
