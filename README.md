@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/branding/pyxforge-logo.gif" alt="PyxForge" width="420">
+  <img src="assets/branding/pyxforge-logo.gif" alt="PyxForge" width="560">
 </p>
 
 <p align="center">
@@ -17,11 +17,12 @@
 <p align="center">
   <a href="https://github.com/obstinix/PyxForge/releases/latest/download/PyxForge-Beta-Windows-x64.exe"><b>Download the Beta for Windows</b></a> ·
   <a href="#linux">Linux</a> ·
+  <a href="https://pyxforge.obstinix.workers.dev/">Website</a> ·
   <a href="docs/INSTALL.md">Install guide</a> ·
   <a href="CHANGELOG.md">Changelog</a>
 </p>
 
-![PyxForge with a boot sector open: its outline, the editor, the terminal and the inspector](assets/screenshots/workbench.png)
+![A boot sector stopped in QEMU in the middle of its message: the source, the registers the last loop changed, and the serial port, which reads PyxForge](assets/screenshots/workbench.png)
 
 Writing a bootloader or a kernel usually means five programs: an editor, a terminal, QEMU, GDB and a
 hex viewer. PyxForge is all of them in one window, around one small project file. It is a single
@@ -29,7 +30,7 @@ program written in Go. There is no browser engine inside, no account and no tele
 offline.
 
 > [!NOTE]
-> PyxForge 3.1 is in beta testing. It is ready to be used, and it is still being improved. If something goes
+> PyxForge 3.2 is in beta testing. It is ready to be used, and it is still being improved. If something goes
 > wrong or could work better, please [say so](https://github.com/obstinix/PyxForge/issues/new/choose).
 
 ## Features
@@ -49,8 +50,9 @@ registers with decoded flags, memory, disassembly, the call stack and a map of t
 **Virtual machine.** Boot a disk image or a kernel, type into its serial port, and save and restore
 the machine's state.
 
-**Terminal.** A full terminal with PowerShell, bash, zsh, fish, Git Bash and WSL. Each command shows its
-exit status and how long it took, and a `file:line` in the output opens in the editor.
+**Terminal.** A full terminal with PowerShell, Command Prompt, bash, zsh, fish, Git Bash and WSL. In PowerShell,
+bash, zsh and fish each command shows its exit status and how long it took. A `file:line` in the output opens in
+the editor.
 
 **Git.** Side-by-side diffs, commits, branches, stashes, worktrees, merge and rebase, fetch, pull and
 push.
@@ -63,12 +65,12 @@ or with `pyxforge inspect`.
 
 | | |
 |---|---|
-| ![A C program stopped at a breakpoint, with its call stack and variables](assets/screenshots/debugger.png) | ![The terminal, with the exit status and duration of each command](assets/screenshots/terminal.png) |
+| ![A C program stopped at a breakpoint, with its call stack and variables](assets/screenshots/debugger.png) | ![Two terminals side by side: a shell, with the exit status and duration of each command, and a machine's serial port](assets/screenshots/terminal.png) |
 | ![The project graph, coloured by folder](assets/screenshots/graph.png) | ![The Welcome page](assets/screenshots/welcome.png) |
 
-PyxForge comes with 24 themes, on frosted glass or flat:
+PyxForge comes with 32 themes, on Liquid Glass or flat. In each of them text keeps a contrast of at least 4.5 to 1.
 
-![The 24 themes](assets/screenshots/themes.png)
+![The 32 themes](assets/screenshots/themes.png)
 
 ## Install
 
@@ -88,7 +90,8 @@ then choose **More info › Run anyway**:
 Get-FileHash .\PyxForge-Beta-Windows-x64.exe -Algorithm SHA256
 ```
 
-To upgrade, run the new installer. Your settings, projects and toolchains are kept.
+It can also put "Open with PyxForge" into Explorer's menus and `pyxforge` on your PATH, if you tick the boxes. To
+upgrade, run the new installer. Your settings, projects and toolchains are kept.
 
 ### Linux
 
@@ -108,9 +111,12 @@ Go 1.27.5 or later is needed, and a driver with OpenGL 2.1 on either system.
 
 1. Start PyxForge. The setup wizard looks for compilers, QEMU and GDB and offers to install what is
    missing. You can skip it.
-2. Open a folder, or choose **New project** for a boot sector or a C program that builds as it is.
+2. On the Welcome page choose **Boot your first sector**: 512 bytes to build, boot and debug yourself. Or open a
+   folder, or make a new project.
 3. Press `Ctrl+Shift+B` to build and `Ctrl+Shift+R` to boot it in QEMU.
-4. Set a breakpoint with `F9` and press `Ctrl+Shift+D` to debug.
+4. Press `Ctrl+Shift+D` to stop at its first instruction. `F9` sets a breakpoint.
+
+The [tutorial](https://pyxforge.obstinix.workers.dev/docs/tutorial) goes through all of it.
 
 A project is described by `pyxforge.toml`:
 
@@ -155,6 +161,7 @@ pyxforge inspect boot.bin
 ## Known limits
 
 - macOS: not yet. Coming soon.
+- The installer is not code-signed, so Windows warns the first time.
 - Python, JavaScript, Go and Java are debugged at their own debugger's command line, without the call
   stack and variables views.
 - Rust programs built for the MSVC target cannot be debugged; the GNU target works.
@@ -167,9 +174,12 @@ test. Please report security problems privately, as described in [SECURITY.md](S
 
 ## License
 
-[Apache License 2.0](LICENSE). Bundled fonts, icons and theme palettes keep their own licences, listed in
-[docs/THIRD_PARTY.md](docs/THIRD_PARTY.md).
+[Apache License 2.0](LICENSE). Bundled fonts, icons, theme palettes and logos keep their own licences, listed in
+[docs/THIRD_PARTY.md](docs/THIRD_PARTY.md). Names and logos belong to their owners, and PyxForge is not affiliated
+with them.
 
-Built with [Fyne](https://fyne.io), [Chroma](https://github.com/alecthomas/chroma) and
-[creack/pty](https://github.com/creack/pty). Made by [@obstinix](https://github.com/obstinix), with
-contributions from [@t7-rehan](https://github.com/t7-rehan).
+Built with [Go](https://go.dev), [Fyne](https://fyne.io), [Chroma](https://github.com/alecthomas/chroma) and
+[creack/pty](https://github.com/creack/pty).
+
+Made by [@obstinix](https://github.com/obstinix). Special thanks to [@t7-rehan](https://github.com/t7-rehan) for
+software testing and help with the documentation.
