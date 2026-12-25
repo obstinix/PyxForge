@@ -8,7 +8,7 @@
 // The installed folder holds PyxForge.exe (the windowed app: no console), pyxforge.com (the
 // same program as a console app, so `pyxforge doctor` prints in a terminal), a pinned and
 // checksum-verified MinGit, license texts and notices. QEMU, GDB, compilers and language
-// servers are not bundled; Tools: Doctor… in the app finds them or lets the user point at them.
+// servers are not bundled; Run > Doctor… in the app finds them or lets the user point at them.
 //
 // It runs on Windows with Go, a C compiler for cgo, Git and Inno Setup 6, and downloads MinGit
 // once (into the user cache) and go-winres through the Go module proxy. Every program it builds
@@ -24,6 +24,7 @@ import (
 	"crypto/sha256"
 	"debug/pe"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
@@ -114,22 +115,15 @@ func run(version, out, iscc, gitZip string, installer bool) (err error) {
 		return err
 	}
 
-	step("Version resource and icon")
-	syso := filepath.Join("cmd", "pyxforge", "rsrc_windows_amd64.syso")
-	if err := runCmd("go", "run", goWinres, "make", "--in", filepath.Join("packaging", "windows", "winres.json"),
-		"--arch", "amd64", "--out", filepath.Join("cmd", "pyxforge", "rsrc"), "--product-version", version,
-		"--file-version", num); err != nil {
-		return fmt.Errorf("go-winres: %w", err)
-	}
-	defer os.Remove(syso) // only release builds carry it
-
 	step("PyxForge.exe and pyxforge.com, each built twice")
 	gui, con := filepath.Join(stage, "PyxForge.exe"), filepath.Join(stage, "pyxforge.com")
-	if err := buildTwice(version, gui, true); err != nil {
-		return err
-	}
-	if err := buildTwice(version, con, false); err != nil {
-		return err
+	for _, p := range []struct {
+		to, describe string
+		gui          bool
+	}{{gui, "PyxForge", true}, {con, "PyxForge command line", false}} {
+		if err := buildTwice(version, num, p.to, p.describe, p.gui); err != nil {
+			return err
+		}
 	}
 
 	step("Git " + bundledGit().Version)
@@ -231,6 +225,48 @@ func run(version, out, iscc, gitZip string, installer bool) (err error) {
 
 func step(s string) { fmt.Println("==> " + s) }
 
+// putResources gives finished programs what Windows reads from them without running them
+// (packaging/windows/winres.json): the icon, the manifest and the version. It is not linked in, because
+// Go's runtime links in a manifest of its own, which only says that long paths are understood, and the
+// linker cannot make one of two.
+func putResources(version, num, name, describe string, programs ...string) error {
+	folder := filepath.Join("packaging", "windows")
+	data, err := os.ReadFile(filepath.Join(folder, "winres.json"))
+	if err != nil {
+		return err
+	}
+	if data, err = resourceFile(data, name, describe); err != nil {
+		return err
+	}
+	in := filepath.Join(folder, "winres-"+name+".json") // beside the files it names
+	defer os.Remove(in)
+	if err := os.WriteFile(in, data, 0o644); err != nil {
+		return err
+	}
+	for _, p := range programs {
+		if err := runCmd("go", "run", goWinres, "patch", "--in", in, "--no-backup", "--product-version", version, "--file-version", num, p); err != nil {
+			return fmt.Errorf("go-winres: %w", err)
+		}
+	}
+	return nil
+}
+
+// resourceFile is winres.json for one program.
+func resourceFile(winres []byte, name, describe string) ([]byte, error) {
+	var all map[string]map[string]map[string]any
+	if err := json.Unmarshal(winres, &all); err != nil {
+		return nil, fmt.Errorf("winres.json: %w", err)
+	}
+	version, _ := all["RT_VERSION"]["#1"]["0000"].(map[string]any)
+	info, _ := version["info"].(map[string]any)
+	english, ok := info["0409"].(map[string]any)
+	if !ok {
+		return nil, errors.New("winres.json has no version information in English")
+	}
+	english["OriginalFilename"], english["InternalName"], english["FileDescription"] = name, strings.TrimSuffix(name, filepath.Ext(name)), describe
+	return json.MarshalIndent(all, "", "  ")
+}
+
 func runCmd(name string, args ...string) error {
 	cmd := exec.Command(name, args...)
 	cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
@@ -238,9 +274,9 @@ func runCmd(name string, args ...string) error {
 }
 
 // buildTwice builds cmd/pyxforge into dst twice, with paths, build ID and debug tables left
-// out, and fails unless both builds are identical. gui makes a windowed program, which
-// Windows starts without a console.
-func buildTwice(version, dst string, gui bool) error {
+// out, and fails unless both builds are identical, their resources included. gui makes a windowed
+// program, which Windows starts without a console.
+func buildTwice(version, num, dst, describe string, gui bool) error {
 	ldflags := "-s -w -buildid= -X github.com/obstinix/PyxForge/internal/buildinfo.Version=" + version
 	if gui {
 		ldflags += " -H windowsgui"
@@ -260,6 +296,9 @@ func buildTwice(version, dst string, gui bool) error {
 		return err
 	}
 	if err := build(again); err != nil {
+		return err
+	}
+	if err := putResources(version, num, filepath.Base(dst), describe, dst, again); err != nil {
 		return err
 	}
 	a, err := fileSum(dst)
@@ -553,7 +592,11 @@ func writeZip(dst, top, stage, example, guide string) error {
 var required = []string{"PyxForge.exe", "pyxforge.com", "LICENSE.txt", "THIRD-PARTY-NOTICES.txt", "README.md",
 	"INSTALL.md", "git/cmd/git.exe", "git/ucrt64/bin/git.exe", "git/LICENSE.txt"}
 
-// validate checks what was built: each program's subsystem and version resource, that the
+// manifest is what each program's manifest must say (packaging/windows/pyxforge.manifest): Windows 10 and
+// 11, no administrator rights, sharp on every monitor, long paths, UTF-8.
+var manifest = []string{"{8e0f7a12-bfb3-4fe8-b9a5-48fd50a15a9a}", `level="asInvoker"`, "PerMonitorV2", "longPathAware", ">UTF-8<"}
+
+// validate checks what was built: each program's subsystem, version resource and manifest, that the
 // console program runs and reports the version, that the bundled Git runs, and that the
 // portable archive holds every required file.
 func validate(stage, version, portable, top string) error {
@@ -575,8 +618,16 @@ func validate(stage, version, portable, top string) error {
 		if err != nil {
 			return err
 		}
-		if !bytes.Contains(data, utf16("ProductVersion")) || !bytes.Contains(data, utf16(version)) {
+		if !bytes.Contains(data, utf16("ProductVersion")) || !bytes.Contains(data, utf16(version)) || !bytes.Contains(data, utf16(name)) {
 			return fmt.Errorf("%s has no version resource for %s", name, version)
+		}
+		for _, want := range manifest {
+			if !bytes.Contains(data, []byte(want)) {
+				return fmt.Errorf("%s has no manifest that says %s", name, want)
+			}
+		}
+		if n := bytes.Count(data, []byte("</assembly>")); n != 1 {
+			return fmt.Errorf("%s has %d manifests", name, n)
 		}
 	}
 	out, err := exec.Command(filepath.Join(stage, "pyxforge.com"), "version").CombinedOutput()

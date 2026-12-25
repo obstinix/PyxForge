@@ -4,6 +4,11 @@
       "0000": "pyxforge.ico"
     }
   },
+  "RT_MANIFEST": {
+    "#1": {
+      "0409": "pyxforge.manifest"
+    }
+  },
   "RT_VERSION": {
     "#1": {
       "0000": {
@@ -13,11 +18,12 @@
         },
         "info": {
           "0409": {
+            "Comments": "Edit, build, boot in QEMU and debug with GDB, in one window",
             "CompanyName": "obstinix",
-            "FileDescription": "PyxForge development environment",
+            "FileDescription": "PyxForge",
             "FileVersion": "",
-            "InternalName": "pyxforge",
-            "LegalCopyright": "Copyright PyxForge contributors. Apache License 2.0.",
+            "InternalName": "PyxForge",
+            "LegalCopyright": "Copyright obstinix and the PyxForge contributors. Apache License 2.0.",
             "OriginalFilename": "PyxForge.exe",
             "ProductName": "PyxForge",
             "ProductVersion": ""

@@ -118,3 +118,39 @@ func TestNoticesCoverEveryModule(t *testing.T) {
 		t.Error("PyxForge itself is listed as a third party")
 	}
 }
+
+// TestResources: the two programs have their own names in Windows, one manifest that says what validate
+// looks for, and files that are there.
+func TestResources(t *testing.T) {
+	folder := filepath.Join("..", "..", "packaging", "windows")
+	winres, err := os.ReadFile(filepath.Join(folder, "winres.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, err := resourceFile(winres, "pyxforge.com", "PyxForge command line")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{`"OriginalFilename": "pyxforge.com"`, `"InternalName": "pyxforge"`, `"FileDescription": "PyxForge command line"`, `"CompanyName": "obstinix"`} {
+		if !strings.Contains(string(b), want) {
+			t.Errorf("no %s in\n%s", want, b)
+		}
+	}
+	xml, err := os.ReadFile(filepath.Join(folder, "pyxforge.manifest"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range manifest {
+		if !strings.Contains(string(xml), want) {
+			t.Errorf("the manifest does not say %s", want)
+		}
+	}
+	for _, f := range []string{"pyxforge.ico", "pyxforge.manifest"} {
+		if !strings.Contains(string(b), f) {
+			t.Errorf("the resources lack %s", f)
+		}
+		if _, err := os.Stat(filepath.Join(folder, f)); err != nil {
+			t.Error(err)
+		}
+	}
+}
