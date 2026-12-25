@@ -1,6 +1,9 @@
 package command
 
-import "testing"
+import (
+	"slices"
+	"testing"
+)
 
 func TestMatch(t *testing.T) {
 	if _, ok := Match("xyz", "Change theme"); ok {
@@ -21,6 +24,7 @@ func TestMatch(t *testing.T) {
 	better("set", "Settings", "Reset layout")          // prefix beats a match inside a word
 	better("insp", "Toggle Inspector", "Insert Space") // a longer consecutive run wins
 	better("dock", "Toggle Dock", "Open Documentation Lock")
+	better("layout", "Apply a layout", "Move layouts to the right sidebar") // the word itself, wherever it stands
 }
 
 func TestSearch(t *testing.T) {
@@ -71,6 +75,10 @@ func TestPositions(t *testing.T) {
 	}
 	if Positions("xyz", "Change theme") != nil {
 		t.Error("Positions of a non-match should be nil")
+	}
+	// The word as it was typed counts more than the first letters that fit, an l in "Apply" here.
+	if got := Positions("layout", "Apply a layout"); !slices.Equal(got, []int{8, 9, 10, 11, 12, 13}) {
+		t.Errorf("Positions(layout) = %v, want the word itself", got)
 	}
 }
 

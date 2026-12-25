@@ -130,36 +130,61 @@ func Score(query, title, group string, also ...string) (score int, ok bool) {
 // Positions returns the indexes of the runes in text that Match pairs with query, for
 // highlighting. It is nil when query does not match.
 func Positions(query, text string) []int {
-	q := []rune(strings.ToLower(query))
-	t := []rune(text)
-	var out []int
-	qi := 0
-	for i := 0; i < len(t) && qi < len(q); i++ {
-		if unicode.ToLower(t[i]) == q[qi] {
-			out = append(out, i)
-			qi++
-		}
-	}
-	if qi < len(q) {
-		return nil
-	}
-	return out
+	at, _ := pair([]rune(strings.ToLower(query)), []rune(text))
+	return at
 }
 
 // Match scores query against text as a case-insensitive subsequence; ok is false when the
 // query's runes do not all occur in order. Matches at the start of the text and of words, and
 // runs of consecutive matches, score highest; gaps cost a little; shorter texts win ties.
 func Match(query, text string) (score int, ok bool) {
-	q := []rune(strings.ToLower(query))
-	t := []rune(text)
+	q, t := []rune(strings.ToLower(query)), []rune(text)
 	if len(q) == 0 {
 		return 0, true
 	}
-	qi, prev := 0, -2
-	for i := 0; i < len(t) && qi < len(q); i++ {
-		if unicode.ToLower(t[i]) != q[qi] {
+	at, score := pair(q, t)
+	if at == nil {
+		return 0, false
+	}
+	return score - len(t)/16, true
+}
+
+// pair finds q's runes in t and says what their places are worth: the first of each in order, or
+// all of them in one run where t has that and it is worth more, so that "layout" is the word in
+// "Apply a layout" and not the l of "Apply" and what follows. at is nil when they are not all there.
+func pair(q, t []rune) (at []int, score int) {
+	at = make([]int, 0, len(q))
+	for i := 0; i < len(t) && len(at) < len(q); i++ {
+		if unicode.ToLower(t[i]) == q[len(at)] {
+			at = append(at, i)
+		}
+	}
+	if len(q) == 0 || len(at) < len(q) {
+		return nil, 0
+	}
+	score = worth(t, at)
+	for from := at[0] + 1; from+len(q) <= len(t); from++ {
+		k := 0
+		for k < len(q) && unicode.ToLower(t[from+k]) == q[k] {
+			k++
+		}
+		if k < len(q) {
 			continue
 		}
+		run := make([]int, len(q))
+		for i := range run {
+			run[i] = from + i
+		}
+		if s := worth(t, run); s > score {
+			at, score = run, s
+		}
+	}
+	return at, score
+}
+
+// worth adds up what the places at in t are worth to Match.
+func worth(t []rune, at []int) (score int) {
+	for k, i := range at {
 		s := 1
 		switch {
 		case i == 0:
@@ -167,19 +192,16 @@ func Match(query, text string) (score int, ok bool) {
 		case wordStart(t[i-1], t[i]):
 			s += 6
 		}
-		if i == prev+1 {
-			s += 5
-		} else if prev >= 0 {
-			s -= min(i-prev-1, 3)
+		if k > 0 {
+			if gap := i - at[k-1] - 1; gap == 0 {
+				s += 5
+			} else {
+				s -= min(gap, 3)
+			}
 		}
 		score += s
-		prev = i
-		qi++
 	}
-	if qi < len(q) {
-		return 0, false
-	}
-	return score - len(t)/16, true
+	return score
 }
 
 func wordStart(before, at rune) bool {
