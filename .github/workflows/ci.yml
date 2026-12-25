@@ -24,7 +24,7 @@ jobs:
     # and without the race detector) and builds the release; it took 31 minutes at ab5422a, and
     # the shell package alone took from 13 to over 20 minutes under the race detector with
     # coverage at cd0b640, as the runners vary.
-    timeout-minutes: 70
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
@@ -151,7 +151,7 @@ jobs:
       # release build's VCS stamp doesn't see an untracked file.
       - name: Test
         shell: bash
-        run: .github/scripts/run-annotated.sh "go test" go test -race -timeout 35m -coverprofile="$RUNNER_TEMP/coverage.out" -coverpkg=./... ./...
+        run: .github/scripts/run-annotated.sh "go test" .github/scripts/race-tests.sh "$RUNNER_TEMP/coverage.out"
 
       - name: Coverage report
         if: always()
